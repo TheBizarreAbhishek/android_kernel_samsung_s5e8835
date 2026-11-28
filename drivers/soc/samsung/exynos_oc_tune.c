@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * Built-in safe SRAM overclocking, -2% undervolt, and +5C thermal headroom
- * tuner for Exynos 1380 (s5e8835) when vendor modules load from vendor_boot.
+ * Built-in safe SRAM overclocking and +5C thermal headroom tuner for
+ * Exynos 1380 (s5e8835) when vendor modules load from vendor_boot.
+ * Runs at stock voltage (0% margin) for silicon-wide stability; users can
+ * apply custom undervolts post-boot via /sys/kernel/percent_margin/.
  */
 
 #include <linux/errno.h>
@@ -16,7 +18,6 @@
 #include <linux/thermal.h>
 #include <linux/types.h>
 #include <linux/workqueue.h>
-#include <soc/samsung/fvmap.h>
 
 #include "cal-if/cmucal.h"
 
@@ -28,11 +29,14 @@
 #define OC_MFC_MAX_KHZ		666000U
 #define OC_INT_MAX_KHZ		666000U
 #define OC_MFC_HIGH_THRD_MB	1000000U
+#define OC_CPUCL0_BOOT_KHZ	2002000U
+#define OC_CPUCL1_BOOT_KHZ	2400000U
+#define OC_ACME_CPUCL0_CAL_ID	0xb040002U
+#define OC_ACME_CPUCL1_CAL_ID	0xb040003U
+
 #define OC_GPU_DEFAULT_LIT_MIN	1069000U
 #define OC_GPU_COLS		8U
 #define OC_GPU_MAX_ROWS		32U
-
-#define OC_UV_PERCENT		(-2)
 
 #define OC_THERMAL_DELTA_MC	5000
 #define OC_SWITCH_ON_MAX_MC	82000
@@ -428,45 +432,44 @@ out:
 	of_node_put(is_np);
 }
 
-static void oc_apply_cmupmucal_uv(struct module *mod)
+/*
+ * Keep exynos-acme's 40-second boot QoS lock at stock max clocks (2002/2400 MHz)
+ * so early coldboot/dex2oat does not pin all cores to OC clocks during boot.
+ */
+static void __init oc_tune_acme_boot_dt(void)
 {
-	unsigned int i;
-	unsigned long addr;
-	int *pm_table;
-	bool applied = false;
-	static const char * const param_names[] = {
-		"margin_cpucl0", "margin_cpucl1", "margin_g3d",
-	};
-	static const int margin_ids[] = {
-		MARGIN_CPUCL0, MARGIN_CPUCL1, MARGIN_G3D,
-	};
+	struct device_node *acme_np, *dom_np;
+	bool changed = false;
 
-	for (i = 0; i < mod->num_kp; i++) {
-		unsigned int p;
+	acme_np = of_find_compatible_node(NULL, NULL, "samsung,exynos-acme");
+	if (!acme_np)
+		return;
 
-		if (!mod->kp[i].name || !mod->kp[i].arg)
+	for_each_child_of_node(acme_np, dom_np) {
+		u32 cal_id = 0, boot_qos;
+
+		if (of_property_read_u32(dom_np, "cal-id", &cal_id))
 			continue;
 
-		for (p = 0; p < ARRAY_SIZE(param_names); p++) {
-			if (strcmp(mod->kp[i].name, param_names[p]) == 0) {
-				WRITE_ONCE(*(int *)mod->kp[i].arg, OC_UV_PERCENT);
-				applied = true;
-			}
-		}
+		if (cal_id == OC_ACME_CPUCL0_CAL_ID)
+			boot_qos = OC_CPUCL0_BOOT_KHZ;
+		else if (cal_id == OC_ACME_CPUCL1_CAL_ID)
+			boot_qos = OC_CPUCL1_BOOT_KHZ;
+		else
+			continue;
+
+		if (of_find_property(dom_np, "pm_qos-booting", NULL))
+			continue;
+
+		if (!oc_update_dt_u32_array(dom_np, "pm_qos-booting", &boot_qos, 1))
+			changed = true;
 	}
 
-	addr = module_kallsyms_lookup_name("cmupmucal:percent_margin_table");
-	if (addr) {
-		pm_table = (int *)addr;
-		for (i = 0; i < ARRAY_SIZE(margin_ids); i++) {
-			if (margin_ids[i] < MAX_MARGIN_ID)
-				WRITE_ONCE(pm_table[margin_ids[i]], OC_UV_PERCENT);
-		}
-	}
+	if (changed)
+		pr_info("exynos_oc_tune: capped exynos-acme boot QoS to %u/%u kHz\n",
+			OC_CPUCL0_BOOT_KHZ, OC_CPUCL1_BOOT_KHZ);
 
-	if (applied)
-		pr_info("exynos_oc_tune: applied %d%% undervolt to CPUCL0/CPUCL1/G3D\n",
-			OC_UV_PERCENT);
+	of_node_put(acme_np);
 }
 
 static void oc_unlock_cmupmucal_vclk(void)
@@ -592,9 +595,7 @@ static int oc_module_notify(struct notifier_block *nb,
 		return NOTIFY_DONE;
 
 	if (strcmp(mod->name, "cmupmucal") == 0) {
-		if (action == MODULE_STATE_COMING)
-			oc_apply_cmupmucal_uv(mod);
-		else if (action == MODULE_STATE_LIVE)
+		if (action == MODULE_STATE_LIVE)
 			oc_unlock_cmupmucal_vclk();
 	} else if ((strcmp(mod->name, "exynos_acme") == 0 ||
 		    strcmp(mod->name, "exynos_dsufreq") == 0 ||
@@ -619,6 +620,7 @@ static int __init exynos_oc_tune_init(void)
 {
 	int ret;
 
+	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
 	oc_tune_fclamp_dt();
 	oc_tune_ufcc_dt();
