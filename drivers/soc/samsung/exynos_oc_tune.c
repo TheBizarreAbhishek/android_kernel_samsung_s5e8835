@@ -37,45 +37,70 @@
 #define OC_GPU_DEFAULT_LIT_MIN	1069000U
 #define OC_GPU_COLS		8U
 #define OC_GPU_MAX_ROWS		32U
+#define OC_GPU_POLLING_MS	12U
+#define OC_GPU_HIGHSPEED_KHZ	754000U
+#define OC_GPU_HIGHSPEED_LOAD	70U
 
 #define OC_THERMAL_DELTA_MC	5000
 #define OC_SWITCH_ON_MAX_MC	82000
 #define OC_CONTROL_MAX_MC	95000
 
-static int oc_update_dt_u32_array(struct device_node *np, const char *name,
-				  const u32 *vals, size_t count)
+static int oc_update_dt_raw(struct device_node *np, const char *name,
+			    void *value, int length)
 {
 	struct property *prop;
-	__be32 *be_vals;
-	size_t i;
 	int ret;
 
-	prop = kzalloc(sizeof(*prop), GFP_KERNEL);
-	if (!prop)
+	if (!value)
 		return -ENOMEM;
 
+	prop = kzalloc(sizeof(*prop), GFP_KERNEL);
+	if (!prop) {
+		kfree(value);
+		return -ENOMEM;
+	}
+
 	prop->name = kstrdup(name, GFP_KERNEL);
-	be_vals = kcalloc(count, sizeof(*be_vals), GFP_KERNEL);
-	if (!prop->name || !be_vals) {
-		kfree(prop->name);
-		kfree(be_vals);
+	if (!prop->name) {
+		kfree(value);
 		kfree(prop);
 		return -ENOMEM;
 	}
 
-	for (i = 0; i < count; i++)
-		be_vals[i] = cpu_to_be32(vals[i]);
-
-	prop->value = be_vals;
-	prop->length = count * sizeof(*be_vals);
+	prop->value = value;
+	prop->length = length;
 
 	ret = of_update_property(np, prop);
 	if (ret) {
 		kfree(prop->name);
-		kfree(be_vals);
+		kfree(value);
 		kfree(prop);
 	}
 	return ret;
+}
+
+static int oc_update_dt_u32_array(struct device_node *np, const char *name,
+				  const u32 *vals, size_t count)
+{
+	__be32 *be_vals;
+	size_t i;
+
+	be_vals = kcalloc(count, sizeof(*be_vals), GFP_KERNEL);
+	if (!be_vals)
+		return -ENOMEM;
+
+	for (i = 0; i < count; i++)
+		be_vals[i] = cpu_to_be32(vals[i]);
+
+	return oc_update_dt_raw(np, name, be_vals, count * sizeof(*be_vals));
+}
+
+static int oc_update_dt_string(struct device_node *np, const char *name,
+			       const char *val)
+{
+	char *copy = kstrdup(val, GFP_KERNEL);
+
+	return oc_update_dt_raw(np, name, copy, copy ? strlen(copy) + 1 : 0);
 }
 
 /*
@@ -88,9 +113,13 @@ static void __init oc_tune_gpu_dt(void)
 	u32 gpu_max = 0;
 	u32 size[2] = { 0, 0 };
 	u32 *new_table = NULL;
-	u32 rows, cols, total, new_total;
+	u32 rows, cols, total, new_total, row;
 	u32 new_size[2];
 	u32 max_val = OC_GPU_MAX_KHZ;
+	const u32 polling = OC_GPU_POLLING_MS;
+	const u32 interactive[3] = {
+		OC_GPU_HIGHSPEED_KHZ, OC_GPU_HIGHSPEED_LOAD, 0
+	};
 	int ret;
 
 	np = of_find_compatible_node(NULL, NULL, "arm,mali");
@@ -136,6 +165,16 @@ static void __init oc_tune_gpu_dt(void)
 	if (new_table[cols + 2] >= 100)
 		new_table[cols + 2] = 95;
 
+	/* Lower mid-step up-thresholds so 120Hz blur/UI avoids stalling at 221-455 MHz */
+	for (row = 1; row <= rows; row++) {
+		u32 *rowp = new_table + row * cols;
+
+		if (rowp[0] < 552000U && rowp[2] > 75U)
+			rowp[2] = 75U;
+		else if (rowp[0] <= 650000U && rowp[2] > 82U)
+			rowp[2] = 82U;
+	}
+
 	new_size[0] = rows + 1;
 	new_size[1] = cols;
 
@@ -145,8 +184,14 @@ static void __init oc_tune_gpu_dt(void)
 	if (!ret)
 		ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
 
+	if (oc_update_dt_u32_array(np, "gpu_dvfs_polling_time", &polling, 1) ||
+	    oc_update_dt_u32_array(np, "interactive_info", interactive, 3) ||
+	    oc_update_dt_string(np, "governor", "booster"))
+		pr_warn("exynos_oc_tune: failed to apply responsive GPU DVFS DT props\n");
+
 	if (!ret)
-		pr_info("exynos_oc_tune: enabled G3D %u kHz in DT\n", OC_GPU_MAX_KHZ);
+		pr_info("exynos_oc_tune: enabled G3D %u kHz (booster, %ums poll) in DT\n",
+			OC_GPU_MAX_KHZ, OC_GPU_POLLING_MS);
 
 out:
 	kfree(new_table);
