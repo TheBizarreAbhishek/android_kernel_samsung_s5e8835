@@ -39,7 +39,7 @@ struct interactive_boost_info {
 
 int gpexwa_interactive_boost_set(int duration)
 {
-	if (duration > BOOST_MAX_DURATION)
+	if (duration <= 0 || duration > BOOST_MAX_DURATION)
 		return -EINVAL;
 
 	ib_info.duration = duration;
@@ -87,6 +87,7 @@ int gpexwa_interactive_boost_init(void)
 
 void gpexwa_interactive_boost_term(void)
 {
+	cancel_work_sync(&ib_info.set_work);
 	cancel_delayed_work_sync(&ib_info.unset_work);
 
 	gpex_clock_lock_clock(GPU_CLOCK_MIN_UNLOCK, INTERACTIVE_LOCK, 0);
