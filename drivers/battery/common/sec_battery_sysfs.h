@@ -344,6 +344,7 @@ enum sec_bat_attrs {
 #endif
 	ADC_RSENSE, /* for tuning adc_rsense of bat_thm only now */
 	SUPPORT_FUNCTIONS,
+	USB_FAST_CHARGE,
 };
 
 enum sec_pogo_attrs {

@@ -323,6 +323,7 @@ static struct device_attribute sec_battery_attrs[] = {
 #endif
 	SEC_BATTERY_ATTR(adc_rsense), /* for tuning adc_rsense of bat_thm only now */
 	SEC_BATTERY_ATTR(support_functions),
+	SEC_BATTERY_ATTR(usb_fast_charge),
 };
 
 static struct device_attribute sec_pogo_attrs[] = {
@@ -2249,6 +2250,10 @@ ssize_t sec_bat_show_attrs(struct device *dev,
 			pr_info("%s: SUPPORT_FUNCTIONS = %s\n", __func__, temp_buf);
 			i += scnprintf(buf + i, PAGE_SIZE - i, "%s\n", temp_buf);
 		}
+		break;
+	case USB_FAST_CHARGE:
+		i += scnprintf(buf + i, PAGE_SIZE - i, "%d\n",
+			       battery->usb_fast_charge ? 1 : 0);
 		break;
 	default:
 		i = -EINVAL;
@@ -4599,6 +4604,22 @@ ssize_t sec_bat_store_attrs(
 			battery->pdata->bat_thm_info.adc_rsense = x;
 		}
 		ret = count;
+		break;
+	case USB_FAST_CHARGE:
+		if (sscanf(buf, "%10d\n", &x) == 1) {
+			battery->usb_fast_charge = (x != 0);
+			if (battery->cable_type == SEC_BATTERY_CABLE_USB &&
+			    !(battery->current_event & SEC_BAT_CURRENT_EVENT_USB_100MA)) {
+				int usb_icl, usb_fcc;
+
+				sec_bat_get_usb_sdp_currents(battery, &usb_icl, &usb_fcc);
+				sec_vote(battery->fcc_vote, VOTER_CABLE, true, usb_fcc);
+				sec_vote(battery->input_vote, VOTER_CABLE, true, usb_icl);
+			}
+			pr_info("%s: usb_fast_charge = %d\n", __func__,
+				battery->usb_fast_charge ? 1 : 0);
+			ret = count;
+		}
 		break;
 	default:
 		ret = -EINVAL;

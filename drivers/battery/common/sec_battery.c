@@ -4787,10 +4787,11 @@ static void sec_bat_set_usb_configure(struct sec_battery_info *battery, int usb_
 		if (usb_status == USB_CURRENT_HIGH_SPEED) {
 			sec_bat_set_current_event(battery, 0, SEC_BAT_CURRENT_EVENT_USB_STATE);
 			if (battery->cable_type == SEC_BATTERY_CABLE_USB) {
-				sec_vote(battery->fcc_vote, VOTER_CABLE, true,
-						battery->pdata->default_usb_charging_current);
-				sec_vote(battery->input_vote, VOTER_CABLE, true,
-						battery->pdata->default_usb_input_current);
+				int usb_icl, usb_fcc;
+
+				sec_bat_get_usb_sdp_currents(battery, &usb_icl, &usb_fcc);
+				sec_vote(battery->fcc_vote, VOTER_CABLE, true, usb_fcc);
+				sec_vote(battery->input_vote, VOTER_CABLE, true, usb_icl);
 			}
 		} else {
 			sec_bat_set_current_event(battery,
@@ -5217,9 +5218,13 @@ static void cw_nocharge_type(struct sec_battery_info *battery)
 	battery->is_fpdo_dc = false;
 
 	sec_bat_cancel_input_check_work(battery);
-	sec_bat_change_default_current(battery, SEC_BATTERY_CABLE_USB,
-			battery->pdata->default_usb_input_current,
-			battery->pdata->default_usb_charging_current);
+	{
+		int usb_icl, usb_fcc;
+
+		sec_bat_get_usb_sdp_currents(battery, &usb_icl, &usb_fcc);
+		sec_bat_change_default_current(battery, SEC_BATTERY_CABLE_USB,
+				usb_icl, usb_fcc);
+	}
 	sec_bat_change_default_current(battery, SEC_BATTERY_CABLE_TA,
 			battery->pdata->default_input_current,
 			battery->pdata->default_charging_current);
@@ -7804,8 +7809,7 @@ __visible_for_testing void sec_bat_set_rp_current(struct sec_battery_info *batte
 				icl = USB_CURRENT_SUPER_SPEED;
 				fcc = USB_CURRENT_SUPER_SPEED;
 			} else {
-				icl = battery->pdata->default_usb_input_current;
-				fcc = battery->pdata->default_usb_charging_current;
+				sec_bat_get_usb_sdp_currents(battery, &icl, &fcc);
 			}
 		} else if (cable_type == SEC_BATTERY_CABLE_TA) {
 			icl = battery->pdata->default_input_current;
