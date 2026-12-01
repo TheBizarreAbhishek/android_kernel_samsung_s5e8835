@@ -83,6 +83,38 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 
 ---
 
+## Optional Post-Boot Tuning (Root)
+
+### 1. Safe `-2%` Undervolting (`percent_margin`)
+Bizarre Kernel boots at **stock `0%` voltage** for silicon-wide stability. Rooted users can safely apply `-2%` undervolting post-boot via `/sys/kernel/percent_margin/`:
+
+```sh
+echo -2 > /sys/kernel/percent_margin/cpucl0_margin_percent
+echo -2 > /sys/kernel/percent_margin/cpucl1_margin_percent
+echo -2 > /sys/kernel/percent_margin/dsu_margin_percent
+echo -2 > /sys/kernel/percent_margin/g3d_margin_percent
+```
+
+> **Safety Tip:** Test `-2` manually in a root shell first under gaming/benchmark load. Only add these lines to your KernelSU `service.sh` (e.g., `/data/adb/service.d/bizarre_tune.sh`) once confirmed stable on your chip.
+
+### 2. Boeffla Wakelock Blocker
+Block noisy kernel wakelocks to reduce overnight idle drain using **Franco Kernel Manager / EXKM**, or via root shell:
+
+```sh
+echo "wlan_rx_wake;NETLINK" > /sys/class/misc/boeffla_wakelock_blocker/wakelock_blocker
+```
+
+> **Safety Tip:** Check your top wakelocks in BetterBatteryStats / FKM first. **Never block** core wakelocks such as `PowerManagerService.WakeLocks`, `alarmtimer`, `KeyEvents`, or `usb`.
+
+### 3. USB Force Fast Charge (`900 mA`)
+Boost PC/SDP USB charging from stock `500 mA` to `900 mA`:
+
+```sh
+echo 1 > /sys/class/power_supply/battery/usb_fast_charge
+```
+
+---
+
 ## Build Specifications
 
 * **Platform:** Samsung Exynos 1380 (`s5e8835`)
