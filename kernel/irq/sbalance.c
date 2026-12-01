@@ -98,8 +98,8 @@ void sbalance_desc_del(struct irq_desc *desc)
 	spin_unlock(&bal_irq_lock);
 }
 
-static int bal_irq_move_node_cmp(void *priv, struct list_head *lhs_p,
-				 struct list_head *rhs_p)
+static int bal_irq_move_node_cmp(void *priv, const struct list_head *lhs_p,
+				 const struct list_head *rhs_p)
 {
 	const struct bal_irq *lhs = list_entry(lhs_p, typeof(*lhs), move_node);
 	const struct bal_irq *rhs = list_entry(rhs_p, typeof(*rhs), move_node);
@@ -375,7 +375,7 @@ static void sbalance_wait(long poll_jiffies)
 	timer.timer.expires = jiffies + poll_jiffies;
 	add_timer(&timer.timer);
 	schedule();
-	del_singleshot_timer_sync(&timer.timer);
+	del_timer_sync(&timer.timer);
 	destroy_timer_on_stack(&timer.timer);
 	freezer_count();
 }
