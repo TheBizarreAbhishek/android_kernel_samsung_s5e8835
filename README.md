@@ -1,3 +1,5 @@
+![Bizarre Kernel Banner](assets/bizarre_kernel_banner.jpg)
+
 # Bizarre Kernel — Samsung Exynos 1380 (`s5e8835`)
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/TheBizarreAbhishek/android_kernel_samsung_s5e8835/build-kernels.yml?branch=android13-5.15&style=for-the-badge&logo=github)](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/actions)
