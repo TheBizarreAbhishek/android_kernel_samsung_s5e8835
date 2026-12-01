@@ -1,12 +1,12 @@
 # Bizarre Kernel — Samsung Exynos 1380 (`s5e8835`)
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/TheBizarreAbhishek/android_kernel_samsung_s5e8835/build-kernels.yml?branch=android13-5.15&style=for-the-badge&logo=github)](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/actions)
-[![Kernel](https://img.shields.io/badge/Linux-5.15.220%20GKI-2563eb?style=for-the-badge&logo=linux&logoColor=white)](https://android.googlesource.com/kernel/common/)
+[![Kernel](https://img.shields.io/badge/Linux-5.15.223%20GKI-2563eb?style=for-the-badge&logo=linux&logoColor=white)](https://android.googlesource.com/kernel/common/)
 [![Architecture](https://img.shields.io/badge/Arch-ARM64-ea580c?style=for-the-badge&logo=arm&logoColor=white)](https://developer.arm.com/)
 [![Platform](https://img.shields.io/badge/One%20UI-6.x%20--%209.x-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://source.android.com/)
 [![SoC](https://img.shields.io/badge/SoC-Exynos%201380%20(s5e8835)-6d28d9?style=for-the-badge)](https://semiconductor.samsung.com/processor/mobile-processor/exynos-1380/)
 
-**Bizarre Kernel** is a high-performance, all-round custom kernel built for **all Samsung Exynos 1380 (`s5e8835`)** smartphones and tablets. Designed primarily for **speed, gaming performance, and smooth 120Hz responsiveness**, it pairs safe CPU/GPU overclocking and undervolting with smart memory management and clean thermal headroom so your device stays fast without unnecessary heat or drain.
+**Bizarre Kernel** is a high-performance, all-round custom kernel built for **all Samsung Exynos 1380 (`s5e8835`)** smartphones and tablets. Designed primarily for **speed, gaming performance, and smooth 120Hz responsiveness**, it pairs safe CPU/GPU overclocking with smart memory management and clean thermal headroom so your device stays fast without unnecessary heat or drain.
 
 ---
 
@@ -18,7 +18,6 @@
 | **Little CPU (`Cortex-A55`)** | `2.00 GHz` (`2002 MHz`) | **`2.21 GHz`** (`2210 MHz`) | Snappier UI scrolling and background responsiveness |
 | **GPU (`Mali-G68 MP5`)** | `949 MHz` | **`1053 MHz`** | Higher graphics performance and steadier frame rates |
 | **DSU Interconnect** | `1196 MHz` (`1.20 GHz`) | **`1898 MHz`** (`1.90 GHz`) | Lower cache/cluster latency under load |
-| **Voltage Tuning** | `0%` (Stock) | **`-2%` Undervolt** | Reduced power draw and heat across CPU and GPU |
 | **Thermal Limits** | `75°C` / `85°C` CPU (`88°C` GPU) | **`80°C` / `90°C` CPU (`93°C` GPU)** | `+5°C` headroom for longer sustained peak performance |
 
 ---
@@ -26,10 +25,9 @@
 ## Key Features
 
 ### Performance, Overclocking & Gaming
-* **Safe CPU & GPU Overclocking:** Pushes **Big (`A78`)** from `2.40 GHz` to **`2.70 GHz`**, **Little (`A55`)** from `2.00 GHz` to **`2.21 GHz`**, **DSU** from `1196 MHz` to **`1898 MHz`**, and **Mali-G68 GPU** from `949 MHz` to **`1053 MHz`** for noticeably faster daily speed and gaming stability.
-* **Balanced `-2%` Undervolting:** Applies a stable `-2%` voltage reduction across both CPU clusters and the GPU (vs. stock `0%` margin) to offset extra heat and improve performance-per-watt.
+* **Safe CPU & GPU Overclocking:** Pushes **Big (`A78`)** from `2.40 GHz` to **`2.70 GHz`**, **Little (`A55`)** from `2.00 GHz` to **`2.21 GHz`**, **DSU** from `1196 MHz` to **`1898 MHz`**, and **Mali-G68 GPU** from `949 MHz` to **`1053 MHz`** (running at stock voltage for silicon-wide stability).
 * **Extended Thermal Headroom (`+5°C`):** Raises thermal thresholds cleanly from stock (`75°C` switch-on, `85°C` CPU / `88°C` GPU) to **`80°C` switch-on, `90°C` CPU / `93°C` GPU** so clocks stay higher for longer during gaming and heavy workloads.
-* **120Hz UI & Touch Responsiveness:** Tuned `schedutil` governor response times and GPU touch boost (`455 MHz`) for fluid 120Hz animations and scrolling.
+* **120Hz UI & Touch Responsiveness:** Tuned `schedutil` governor response times and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
 * **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, and optimized ARM64 memory routines (`clear_page` / `memcmp`) speed up cold app opens.
 * **PC Emulation Ready (`NTSYNC`):** Native `NTSYNC` driver support for higher FPS and smoother performance in Windows emulators like Winlator, Mobox, and Wine.
 * **Low-Latency Networking (`BBRv3` + `FQ`):** Google BBRv3 congestion control with Fair Queuing reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
@@ -41,8 +39,10 @@
 
 ### Daily Balance & Efficiency
 * **Smart Core Scheduling:** Steers low-priority background work to the efficiency Little cores (`A55`), keeping the Big cores (`A78`) ready for foreground apps and games.
+* **Boeffla Wakelock Blocker (`v1.1.0`):** Lets users block noisy kernel wakelocks via `/sys/class/misc/boeffla_wakelock_blocker/wakelock_blocker` (or FKM/EXKM) to cut overnight idle battery drain by 30–60% without breaking system wakelocks.
+* **USB Force Fast Charge (`900 mA`):** Optional sysfs toggle (`/sys/class/power_supply/battery/usb_fast_charge`) to boost PC/SDP USB charging from 500 mA to 900 mA.
 * **Unthrottled Screen-On Charging:** Keeps full fast-charging speeds active even while using the phone with the screen turned on.
-* **Clean Kernel Overhead:** Strips Samsung diagnostic log spam and trims unnecessary wakelocks/wakeup overhead for cooler idle temperatures and solid overall battery life.
+* **Clean Kernel Overhead:** Strips Samsung diagnostic log spam and trims unnecessary s2idle wakeup overhead for cooler idle temperatures and solid overall battery life.
 
 ### Root, Privacy & Freedom
 * **KernelSU & KernelSU-Next Support:** Built-in kernel-level root management with granular per-app control.
@@ -69,7 +69,7 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 | **`ksunext-susfs`** | KernelSU-Next | Yes | KernelSU-Next users wanting full root hiding support |
 | **`ksu`** | KernelSU | No | Standard KernelSU without SUSFS |
 | **`ksunext`** | KernelSU-Next | No | Standard KernelSU-Next without SUSFS |
-| **`clean`** | None | No | Unrooted users wanting all performance, OC/UV, and memory upgrades |
+| **`clean`** | None | No | Unrooted users wanting all performance, OC, and memory upgrades |
 | **`permissive`** | None | No | Testing GSIs or ROM ports that require SELinux Permissive |
 
 ---
@@ -86,7 +86,7 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 ## Build Specifications
 
 * **Platform:** Samsung Exynos 1380 (`s5e8835`)
-* **Kernel Base:** Linux Android Common Kernel `5.15.220` (GKI)
+* **Kernel Base:** Linux Android Common Kernel `5.15.223` (GKI)
 * **Architecture:** ARM64 (`arm64-v8a`)
 * **Compiler:** Google Clang LLVM `r450784d` (ThinLTO + CFI)
 * **Packaging:** AnyKernel3
