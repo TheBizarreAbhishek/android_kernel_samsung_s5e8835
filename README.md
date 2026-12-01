@@ -29,10 +29,11 @@
 ### Performance, Overclocking & Gaming
 * **Safe CPU & GPU Overclocking:** Pushes **Big (`A78`)** from `2.40 GHz` to **`2.70 GHz`**, **Little (`A55`)** from `2.00 GHz` to **`2.21 GHz`**, **DSU** from `1196 MHz` to **`1898 MHz`**, and **Mali-G68 GPU** from `949 MHz` to **`1053 MHz`** (running at stock voltage for silicon-wide stability).
 * **Extended Thermal Headroom (`+5°C`):** Raises thermal thresholds cleanly from stock (`75°C` switch-on, `85°C` CPU / `88°C` GPU) to **`80°C` switch-on, `90°C` CPU / `93°C` GPU** so clocks stay higher for longer during gaming and heavy workloads.
-* **120Hz UI & Touch Responsiveness:** Tuned `schedutil` governor response times and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
-* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, and optimized ARM64 memory routines (`clear_page` / `memcmp`) speed up cold app opens.
+* **120Hz UI & Touch Responsiveness:** Tuned Samsung **EMS (`energy_aware`)** governor rate limits (`2ms` up / `4ms` down on Big cores) and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
+* **Sultan's SBalance IRQ Balancer:** Automatically balances hardware interrupts across Little cores (`0–3`), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
+* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `8-byte` aligned `struct file`, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 memory routines (`clear_page` / `memcmp`).
 * **PC Emulation Ready (`NTSYNC`):** Native `NTSYNC` driver support for higher FPS and smoother performance in Windows emulators like Winlator, Mobox, and Wine.
-* **Low-Latency Networking (`BBRv3` + `FQ`):** Google BBRv3 congestion control with Fair Queuing reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
+* **Low-Latency Networking (`BBRv3` + `FQ` / `CAKE`):** Google BBRv3 congestion control with Fair Queuing and `SCH_CAKE` qdisc support reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
 
 ### Memory & Multitasking
 * **Dual-Stage ZRAM (`LZ4` + `ZSTD`):** Uses fast `LZ4` while the screen is on for zero-lag responsiveness, and compresses idle memory deeper with `ZSTD` when the screen turns off to free extra RAM.
@@ -44,7 +45,7 @@
 * **Boeffla Wakelock Blocker (`v1.1.0`):** Lets users block noisy kernel wakelocks via `/sys/class/misc/boeffla_wakelock_blocker/wakelock_blocker` (or FKM/EXKM) to cut overnight idle battery drain by 30–60% without breaking system wakelocks.
 * **USB Force Fast Charge (`900 mA`):** Optional sysfs toggle (`/sys/class/power_supply/battery/usb_fast_charge`) to boost PC/SDP USB charging from 500 mA to 900 mA.
 * **Unthrottled Screen-On Charging:** Keeps full fast-charging speeds active even while using the phone with the screen turned on.
-* **Clean Kernel Overhead:** Strips Samsung diagnostic log spam and trims unnecessary s2idle wakeup overhead for cooler idle temperatures and solid overall battery life.
+* **Clean Kernel Overhead:** Strips Samsung diagnostic log spam, trims unnecessary `s2idle` wakeup overhead, and reduces Android process freeze timeout to `1s` for faster deep sleep and cooler idle temperatures.
 
 ### Root, Privacy & Freedom
 * **KernelSU & KernelSU-Next Support:** Built-in kernel-level root management with granular per-app control.
