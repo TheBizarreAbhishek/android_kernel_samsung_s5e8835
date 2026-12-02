@@ -11,6 +11,7 @@
 #include <linux/device.h>
 #include <linux/miscdevice.h>
 #include <linux/spinlock.h>
+#include <linux/slab.h>
 #include <linux/string.h>
 
 #include "boeffla_wl_blocker.h"
@@ -76,7 +77,11 @@ static ssize_t wakelock_blocker_store(struct device *dev,
 {
 	unsigned long flags;
 	size_t len = min(count, sizeof(list_wl) - 1);
-	char tmp[LENGTH_LIST_WL];
+	char *tmp;
+
+	tmp = kmalloc(LENGTH_LIST_WL, GFP_KERNEL);
+	if (!tmp)
+		return -ENOMEM;
 
 	memcpy(tmp, buf, len);
 	tmp[len] = '\0';
@@ -88,6 +93,7 @@ static ssize_t wakelock_blocker_store(struct device *dev,
 	WRITE_ONCE(wl_blocker_active, list_wl_search[0] != '\0');
 	spin_unlock_irqrestore(&wl_blocker_lock, flags);
 
+	kfree(tmp);
 	return count;
 }
 
