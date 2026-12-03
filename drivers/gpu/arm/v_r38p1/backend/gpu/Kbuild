@@ -19,37 +19,37 @@
 #
 
 mali_kbase_r38p1-y += \
-    backend/gpu/mali_kbase_r38p1_cache_policy_backend.o \
-    backend/gpu/mali_kbase_r38p1_gpuprops_backend.o \
-    backend/gpu/mali_kbase_r38p1_irq_linux.o \
-    backend/gpu/mali_kbase_r38p1_js_backend.o \
-    backend/gpu/mali_kbase_r38p1_pm_backend.o \
-    backend/gpu/mali_kbase_r38p1_pm_driver.o \
-    backend/gpu/mali_kbase_r38p1_pm_metrics.o \
-    backend/gpu/mali_kbase_r38p1_pm_ca.o \
-    backend/gpu/mali_kbase_r38p1_pm_always_on.o \
-    backend/gpu/mali_kbase_r38p1_pm_coarse_demand.o \
-    backend/gpu/mali_kbase_r38p1_pm_policy.o \
-    backend/gpu/mali_kbase_r38p1_time.o \
-    backend/gpu/mali_kbase_r38p1_l2_mmu_config.o \
-    backend/gpu/mali_kbase_r38p1_clk_rate_trace_mgr.o \
+    backend/gpu/mali_kbase_cache_policy_backend.o \
+    backend/gpu/mali_kbase_gpuprops_backend.o \
+    backend/gpu/mali_kbase_irq_linux.o \
+    backend/gpu/mali_kbase_js_backend.o \
+    backend/gpu/mali_kbase_pm_backend.o \
+    backend/gpu/mali_kbase_pm_driver.o \
+    backend/gpu/mali_kbase_pm_metrics.o \
+    backend/gpu/mali_kbase_pm_ca.o \
+    backend/gpu/mali_kbase_pm_always_on.o \
+    backend/gpu/mali_kbase_pm_coarse_demand.o \
+    backend/gpu/mali_kbase_pm_policy.o \
+    backend/gpu/mali_kbase_time.o \
+    backend/gpu/mali_kbase_l2_mmu_config.o \
+    backend/gpu/mali_kbase_clk_rate_trace_mgr.o \
     backend/gpu/gpu_job_fence_debug.o
 
 ifeq ($(MALI_USE_CSF),0)
     mali_kbase_r38p1-y += \
-        backend/gpu/mali_kbase_r38p1_instr_backend.o \
-        backend/gpu/mali_kbase_r38p1_jm_as.o \
-        backend/gpu/mali_kbase_r38p1_debug_job_fault_backend.o \
-        backend/gpu/mali_kbase_r38p1_jm_hw.o \
-        backend/gpu/mali_kbase_r38p1_jm_rb.o
+        backend/gpu/mali_kbase_instr_backend.o \
+        backend/gpu/mali_kbase_jm_as.o \
+        backend/gpu/mali_kbase_debug_job_fault_backend.o \
+        backend/gpu/mali_kbase_jm_hw.o \
+        backend/gpu/mali_kbase_jm_rb.o
 endif
 
 
 mali_kbase_r38p1-$(CONFIG_MALI_DEVFREQ) += \
-    backend/gpu/mali_kbase_r38p1_devfreq.o
+    backend/gpu/mali_kbase_devfreq.o
 
 # Dummy model
-mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_r38p1_model_dummy.o
-mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_r38p1_model_linux.o
+mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_model_dummy.o
+mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_model_linux.o
 # HW error simulation
-mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_r38p1_model_error_generator.o
+mali_kbase_r38p1-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_model_error_generator.o

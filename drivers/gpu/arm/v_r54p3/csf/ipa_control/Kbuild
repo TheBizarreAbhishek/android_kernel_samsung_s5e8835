@@ -19,4 +19,4 @@
 #
 
 mali_kbase_r54p3-y += \
-    csf/ipa_control/mali_kbase_r54p3_csf_ipa_control.o
+    csf/ipa_control/mali_kbase_csf_ipa_control.o

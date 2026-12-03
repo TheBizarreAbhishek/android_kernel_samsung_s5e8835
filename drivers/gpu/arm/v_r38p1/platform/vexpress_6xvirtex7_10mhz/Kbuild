@@ -19,6 +19,6 @@
 #
 
 mali_kbase_r38p1-y += \
-    platform/$(MALI_PLATFORM_DIR)/mali_kbase_r38p1_config_vexpress.o \
-    platform/$(MALI_PLATFORM_DIR)/mali_kbase_r38p1_cpu_vexpress.o \
-    mali_kbase_r38p1_platform_fake.o
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_config_vexpress.o \
+    platform/$(MALI_PLATFORM_DIR)/mali_kbase_cpu_vexpress.o \
+    mali_kbase_platform_fake.o
