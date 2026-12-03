@@ -378,7 +378,7 @@ jobs:
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
             MOD_DST="$HOME/AnyKernel3/modules/system/vendor/lib/modules"
             mkdir -p "$MOD_DST"
-            for mod in btusb.ko btrtl.ko btintel.ko btbcm.ko \
+            for mod in mali_kbase.ko btusb.ko btrtl.ko btintel.ko btbcm.ko \
                        mac80211.ko ath.ko ath9k_hw.ko ath9k_common.ko ath9k_htc.ko \
                        rtl8187.ko eeprom_93cx6.ko \
                        rt2x00lib.ko rt2x00usb.ko rt2800lib.ko rt2800usb.ko rt73usb.ko rt2500usb.ko; do
