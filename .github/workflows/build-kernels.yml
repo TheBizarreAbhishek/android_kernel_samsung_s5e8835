@@ -157,7 +157,7 @@ jobs:
         uses: hendrikmuhs/ccache-action@v1.2
         with:
           key: kbuild-s5e8835
-          max-size: "2.5G"
+          max-size: "3.5G"
 
       - name: Fetch AnyKernel3
         run: git clone --depth=1 --branch bizarre https://github.com/TheBizarreAbhishek/AnyKernel3.git "$HOME/AnyKernel3"
