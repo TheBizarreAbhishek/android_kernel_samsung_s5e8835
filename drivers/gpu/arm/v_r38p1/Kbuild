@@ -145,89 +145,90 @@ subdir-ccflags-y += $(ccflags-y)
 #
 # Kernel Modules
 #
-obj-$(CONFIG_MALI_MIDGARD) += mali_kbase.o
+KBASE_MODULE_NAME = mali_kbase_r38p1
+obj-$(CONFIG_MALI_MIDGARD_R38P1) += $(KBASE_MODULE_NAME).o
 # obj-$(CONFIG_MALI_ARBITRATION) += arbitration/
 obj-$(CONFIG_MALI_KUTF)    += tests/
 
-mali_kbase-y := \
-    mali_kbase_cache_policy.o \
-    mali_kbase_ccswe.o \
-    mali_kbase_mem.o \
-    mali_kbase_mem_pool_group.o \
-    mali_kbase_native_mgm.o \
-    mali_kbase_ctx_sched.o \
-    mali_kbase_gpuprops.o \
-    mali_kbase_pm.o \
-    mali_kbase_config.o \
-    mali_kbase_kinstr_prfcnt.o \
-    mali_kbase_vinstr.o \
-    mali_kbase_hwcnt.o \
-    mali_kbase_hwcnt_gpu.o \
-    mali_kbase_hwcnt_gpu_narrow.o \
-    mali_kbase_hwcnt_types.o \
-    mali_kbase_hwcnt_virtualizer.o \
-    mali_kbase_hwcnt_watchdog_if_timer.o \
-    mali_kbase_softjobs.o \
-    mali_kbase_hw.o \
-    mali_kbase_debug.o \
-    mali_kbase_gpu_memory_debugfs.o \
-    mali_kbase_mem_linux.o \
-    mali_kbase_core_linux.o \
-    mali_kbase_mem_profile_debugfs.o \
-    mali_kbase_disjoint_events.o \
-    mali_kbase_debug_mem_view.o \
-    mali_kbase_debug_mem_zones.o \
-    mali_kbase_smc.o \
-    mali_kbase_mem_pool.o \
-    mali_kbase_mem_pool_debugfs.o \
-    mali_kbase_debugfs_helper.o \
-    mali_kbase_strings.o \
-    mali_kbase_as_fault_debugfs.o \
-    mali_kbase_regs_history_debugfs.o \
-    mali_kbase_dvfs_debugfs.o \
+mali_kbase_r38p1-y := \
+    mali_kbase_r38p1_cache_policy.o \
+    mali_kbase_r38p1_ccswe.o \
+    mali_kbase_r38p1_mem.o \
+    mali_kbase_r38p1_mem_pool_group.o \
+    mali_kbase_r38p1_native_mgm.o \
+    mali_kbase_r38p1_ctx_sched.o \
+    mali_kbase_r38p1_gpuprops.o \
+    mali_kbase_r38p1_pm.o \
+    mali_kbase_r38p1_config.o \
+    mali_kbase_r38p1_kinstr_prfcnt.o \
+    mali_kbase_r38p1_vinstr.o \
+    mali_kbase_r38p1_hwcnt.o \
+    mali_kbase_r38p1_hwcnt_gpu.o \
+    mali_kbase_r38p1_hwcnt_gpu_narrow.o \
+    mali_kbase_r38p1_hwcnt_types.o \
+    mali_kbase_r38p1_hwcnt_virtualizer.o \
+    mali_kbase_r38p1_hwcnt_watchdog_if_timer.o \
+    mali_kbase_r38p1_softjobs.o \
+    mali_kbase_r38p1_hw.o \
+    mali_kbase_r38p1_debug.o \
+    mali_kbase_r38p1_gpu_memory_debugfs.o \
+    mali_kbase_r38p1_mem_linux.o \
+    mali_kbase_r38p1_core_linux.o \
+    mali_kbase_r38p1_mem_profile_debugfs.o \
+    mali_kbase_r38p1_disjoint_events.o \
+    mali_kbase_r38p1_debug_mem_view.o \
+    mali_kbase_r38p1_debug_mem_zones.o \
+    mali_kbase_r38p1_smc.o \
+    mali_kbase_r38p1_mem_pool.o \
+    mali_kbase_r38p1_mem_pool_debugfs.o \
+    mali_kbase_r38p1_debugfs_helper.o \
+    mali_kbase_r38p1_strings.o \
+    mali_kbase_r38p1_as_fault_debugfs.o \
+    mali_kbase_r38p1_regs_history_debugfs.o \
+    mali_kbase_r38p1_dvfs_debugfs.o \
     mali_power_gpu_frequency_trace.o \
-    mali_kbase_trace_gpu_mem.o \
-    mali_kbase_pbha.o
+    mali_kbase_r38p1_trace_gpu_mem.o \
+    mali_kbase_r38p1_pbha.o
 
-mali_kbase-$(CONFIG_DEBUG_FS) += mali_kbase_pbha_debugfs.o
+mali_kbase_r38p1-$(CONFIG_DEBUG_FS) += mali_kbase_r38p1_pbha_debugfs.o
 
-mali_kbase-$(CONFIG_MALI_CINSTR_GWT) += mali_kbase_gwt.o
+mali_kbase_r38p1-$(CONFIG_MALI_CINSTR_GWT) += mali_kbase_r38p1_gwt.o
 
-mali_kbase-$(CONFIG_SYNC) += \
-    mali_kbase_sync_android.o \
-    mali_kbase_sync_common.o
+mali_kbase_r38p1-$(CONFIG_SYNC) += \
+    mali_kbase_r38p1_sync_android.o \
+    mali_kbase_r38p1_sync_common.o
 
-mali_kbase-$(CONFIG_SYNC_FILE) += \
-    mali_kbase_fence_ops.o \
-    mali_kbase_sync_file.o \
-    mali_kbase_sync_common.o
+mali_kbase_r38p1-$(CONFIG_SYNC_FILE) += \
+    mali_kbase_r38p1_fence_ops.o \
+    mali_kbase_r38p1_sync_file.o \
+    mali_kbase_r38p1_sync_common.o
 
 ifeq ($(CONFIG_MALI_CSF_SUPPORT),y)
-    mali_kbase-y += \
-        mali_kbase_hwcnt_backend_csf.o \
-        mali_kbase_hwcnt_backend_csf_if_fw.o
+    mali_kbase_r38p1-y += \
+        mali_kbase_r38p1_hwcnt_backend_csf.o \
+        mali_kbase_r38p1_hwcnt_backend_csf_if_fw.o
 else
-    mali_kbase-y += \
-        mali_kbase_jm.o \
-        mali_kbase_hwcnt_backend_jm.o \
-        mali_kbase_hwcnt_backend_jm_watchdog.o \
-        mali_kbase_dummy_job_wa.o \
-        mali_kbase_debug_job_fault.o \
-        mali_kbase_event.o \
-        mali_kbase_jd.o \
-        mali_kbase_jd_debugfs.o \
-        mali_kbase_js.o \
-        mali_kbase_js_ctx_attr.o \
-        mali_kbase_kinstr_jm.o
+    mali_kbase_r38p1-y += \
+        mali_kbase_r38p1_jm.o \
+        mali_kbase_r38p1_hwcnt_backend_jm.o \
+        mali_kbase_r38p1_hwcnt_backend_jm_watchdog.o \
+        mali_kbase_r38p1_dummy_job_wa.o \
+        mali_kbase_r38p1_debug_job_fault.o \
+        mali_kbase_r38p1_event.o \
+        mali_kbase_r38p1_jd.o \
+        mali_kbase_r38p1_jd_debugfs.o \
+        mali_kbase_r38p1_js.o \
+        mali_kbase_r38p1_js_ctx_attr.o \
+        mali_kbase_r38p1_kinstr_jm.o
 
-    mali_kbase-$(CONFIG_MALI_DMA_FENCE) += \
-        mali_kbase_fence_ops.o \
-        mali_kbase_dma_fence.o \
-        mali_kbase_fence.o
+    mali_kbase_r38p1-$(CONFIG_MALI_DMA_FENCE) += \
+        mali_kbase_r38p1_fence_ops.o \
+        mali_kbase_r38p1_dma_fence.o \
+        mali_kbase_r38p1_fence.o
 
-    mali_kbase-$(CONFIG_SYNC_FILE) += \
-        mali_kbase_fence_ops.o \
-        mali_kbase_fence.o
+    mali_kbase_r38p1-$(CONFIG_SYNC_FILE) += \
+        mali_kbase_r38p1_fence_ops.o \
+        mali_kbase_r38p1_fence.o
 endif
 
 

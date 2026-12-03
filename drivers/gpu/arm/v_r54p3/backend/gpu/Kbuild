@@ -18,36 +18,36 @@
 #
 #
 
-mali_kbase-y += \
-    backend/gpu/mali_kbase_cache_policy_backend.o \
-    backend/gpu/mali_kbase_gpuprops_backend.o \
-    backend/gpu/mali_kbase_irq_linux.o \
-    backend/gpu/mali_kbase_pm_backend.o \
-    backend/gpu/mali_kbase_pm_driver.o \
-    backend/gpu/mali_kbase_pm_metrics.o \
-    backend/gpu/mali_kbase_pm_ca.o \
-    backend/gpu/mali_kbase_pm_always_on.o \
-    backend/gpu/mali_kbase_pm_coarse_demand.o \
-    backend/gpu/mali_kbase_pm_policy.o \
-    backend/gpu/mali_kbase_time.o \
-    backend/gpu/mali_kbase_l2_mmu_config.o \
-    backend/gpu/mali_kbase_clk_rate_trace_mgr.o
+mali_kbase_r54p3-y += \
+    backend/gpu/mali_kbase_r54p3_cache_policy_backend.o \
+    backend/gpu/mali_kbase_r54p3_gpuprops_backend.o \
+    backend/gpu/mali_kbase_r54p3_irq_linux.o \
+    backend/gpu/mali_kbase_r54p3_pm_backend.o \
+    backend/gpu/mali_kbase_r54p3_pm_driver.o \
+    backend/gpu/mali_kbase_r54p3_pm_metrics.o \
+    backend/gpu/mali_kbase_r54p3_pm_ca.o \
+    backend/gpu/mali_kbase_r54p3_pm_always_on.o \
+    backend/gpu/mali_kbase_r54p3_pm_coarse_demand.o \
+    backend/gpu/mali_kbase_r54p3_pm_policy.o \
+    backend/gpu/mali_kbase_r54p3_time.o \
+    backend/gpu/mali_kbase_r54p3_l2_mmu_config.o \
+    backend/gpu/mali_kbase_r54p3_clk_rate_trace_mgr.o
 
 ifeq ($(MALI_USE_CSF),0)
-    mali_kbase-y += \
-        backend/gpu/mali_kbase_instr_backend.o \
-        backend/gpu/mali_kbase_jm_as.o \
-        backend/gpu/mali_kbase_debug_job_fault_backend.o \
-        backend/gpu/mali_kbase_jm_hw.o \
-        backend/gpu/mali_kbase_jm_rb.o \
-        backend/gpu/mali_kbase_js_backend.o
+    mali_kbase_r54p3-y += \
+        backend/gpu/mali_kbase_r54p3_instr_backend.o \
+        backend/gpu/mali_kbase_r54p3_jm_as.o \
+        backend/gpu/mali_kbase_r54p3_debug_job_fault_backend.o \
+        backend/gpu/mali_kbase_r54p3_jm_hw.o \
+        backend/gpu/mali_kbase_r54p3_jm_rb.o \
+        backend/gpu/mali_kbase_r54p3_js_backend.o
 endif
 
 
-mali_kbase-$(CONFIG_MALI_DEVFREQ) += \
-    backend/gpu/mali_kbase_devfreq.o
+mali_kbase_r54p3-$(CONFIG_MALI_DEVFREQ) += \
+    backend/gpu/mali_kbase_r54p3_devfreq.o
 
-mali_kbase-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_model_linux.o
+mali_kbase_r54p3-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_r54p3_model_linux.o
 
 # NO_MALI Dummy model interface
-mali_kbase-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_model_dummy.o
+mali_kbase_r54p3-$(CONFIG_MALI_NO_MALI) += backend/gpu/mali_kbase_r54p3_model_dummy.o
