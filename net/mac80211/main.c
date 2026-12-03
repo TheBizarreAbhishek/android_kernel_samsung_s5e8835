@@ -267,6 +267,7 @@ static void ieee80211_restart_work(struct work_struct *work)
 	flush_workqueue(local->workqueue);
 	flush_work(&local->sched_scan_stopped_work);
 	flush_work(&local->radar_detected_work);
+	flush_work(&local->compat_wiphy_work);
 
 	rtnl_lock();
 	/* we might do interface manipulations, so need both */
@@ -549,6 +550,81 @@ static const struct ieee80211_vht_cap mac80211_vht_capa_mod_mask = {
 	},
 };
 
+static void mac80211_compat_wiphy_work(struct work_struct *work)
+{
+	struct ieee80211_local *local =
+		container_of(work, struct ieee80211_local, compat_wiphy_work);
+	struct wiphy_work *wk;
+
+	wiphy_lock(local->hw.wiphy);
+	spin_lock_irq(&local->compat_wiphy_work_lock);
+	wk = list_first_entry_or_null(&local->compat_wiphy_work_list,
+				      struct wiphy_work, entry);
+	if (wk) {
+		list_del_init(&wk->entry);
+		if (!list_empty(&local->compat_wiphy_work_list))
+			queue_work(system_unbound_wq, work);
+		spin_unlock_irq(&local->compat_wiphy_work_lock);
+
+		wk->func(local->hw.wiphy, wk);
+	} else {
+		spin_unlock_irq(&local->compat_wiphy_work_lock);
+	}
+	wiphy_unlock(local->hw.wiphy);
+}
+
+void mac80211_wiphy_work_queue(struct wiphy *wiphy, struct wiphy_work *work)
+{
+	struct ieee80211_local *local = hw_to_local(wiphy_to_ieee80211_hw(wiphy));
+	unsigned long flags;
+
+	spin_lock_irqsave(&local->compat_wiphy_work_lock, flags);
+	if (list_empty(&work->entry))
+		list_add_tail(&work->entry, &local->compat_wiphy_work_list);
+	spin_unlock_irqrestore(&local->compat_wiphy_work_lock, flags);
+
+	queue_work(system_unbound_wq, &local->compat_wiphy_work);
+}
+
+void mac80211_wiphy_work_cancel(struct wiphy *wiphy, struct wiphy_work *work)
+{
+	struct ieee80211_local *local = hw_to_local(wiphy_to_ieee80211_hw(wiphy));
+	unsigned long flags;
+
+	spin_lock_irqsave(&local->compat_wiphy_work_lock, flags);
+	if (!list_empty(&work->entry))
+		list_del_init(&work->entry);
+	spin_unlock_irqrestore(&local->compat_wiphy_work_lock, flags);
+}
+
+void mac80211_wiphy_delayed_work_timer(struct timer_list *t)
+{
+	struct wiphy_delayed_work *dwork = from_timer(dwork, t, timer);
+
+	mac80211_wiphy_work_queue(dwork->wiphy, &dwork->work);
+}
+
+void mac80211_wiphy_delayed_work_queue(struct wiphy *wiphy,
+				       struct wiphy_delayed_work *dwork,
+				       unsigned long delay)
+{
+	if (!delay) {
+		del_timer(&dwork->timer);
+		mac80211_wiphy_work_queue(wiphy, &dwork->work);
+		return;
+	}
+
+	dwork->wiphy = wiphy;
+	mod_timer(&dwork->timer, jiffies + delay);
+}
+
+void mac80211_wiphy_delayed_work_cancel(struct wiphy *wiphy,
+					struct wiphy_delayed_work *dwork)
+{
+	del_timer_sync(&dwork->timer);
+	mac80211_wiphy_work_cancel(wiphy, &dwork->work);
+}
+
 struct ieee80211_hw *ieee80211_alloc_hw_nm(size_t priv_data_len,
 					   const struct ieee80211_ops *ops,
 					   const char *requested_name)
@@ -739,6 +815,9 @@ struct ieee80211_hw *ieee80211_alloc_hw_nm(size_t priv_data_len,
 
 	INIT_WORK(&local->radar_detected_work,
 		  ieee80211_dfs_radar_detected_work);
+	INIT_WORK(&local->compat_wiphy_work, mac80211_compat_wiphy_work);
+	INIT_LIST_HEAD(&local->compat_wiphy_work_list);
+	spin_lock_init(&local->compat_wiphy_work_lock);
 
 	INIT_WORK(&local->reconfig_filter, ieee80211_reconfig_filter);
 	local->smps_mode = IEEE80211_SMPS_OFF;
@@ -1406,6 +1485,7 @@ void ieee80211_unregister_hw(struct ieee80211_hw *hw)
 	cancel_work_sync(&local->reconfig_filter);
 	flush_work(&local->sched_scan_stopped_work);
 	flush_work(&local->radar_detected_work);
+	cancel_work_sync(&local->compat_wiphy_work);
 
 	ieee80211_clear_tx_pending(local);
 	rate_control_deinitialize(local);
