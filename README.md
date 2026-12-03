@@ -30,8 +30,8 @@
 * **Safe CPU & GPU Overclocking:** Pushes **Big (`A78`)** from `2.40 GHz` to **`2.70 GHz`**, **Little (`A55`)** from `2.00 GHz` to **`2.21 GHz`**, **DSU** from `1196 MHz` to **`1898 MHz`**, and **Mali-G68 GPU** from `949 MHz` to **`1053 MHz`** (running at stock voltage for silicon-wide stability).
 * **Extended Thermal Headroom (`+5°C`):** Raises thermal thresholds cleanly from stock (`75°C` switch-on, `85°C` CPU / `88°C` GPU) to **`80°C` switch-on, `90°C` CPU / `93°C` GPU** so clocks stay higher for longer during gaming and heavy workloads.
 * **120Hz UI & Touch Responsiveness:** Tuned Samsung **EMS (`energy_aware`)** governor rate limits (`2ms` up / `4ms` down on Big cores) and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
-* **Sultan's SBalance IRQ Balancer:** Automatically balances hardware interrupts across Little cores (`0–3`), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
-* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `8-byte` aligned `struct file`, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 memory routines (`clear_page` / `memcmp`).
+* **Sultan's SBalance IRQ Balancer (KABI-Safe):** Automatically balances hardware interrupts across Little cores (`0–3`) using an external `last_cpu` table (preserving full stock vendor DLKM KABI compatibility), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
+* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 memory routines (`clear_page` / `memcmp`).
 * **PC Emulation Ready (`NTSYNC`):** Native `NTSYNC` driver support for higher FPS and smoother performance in Windows emulators like Winlator, Mobox, and Wine.
 * **Low-Latency Networking (`BBRv3` + `FQ` / `CAKE`):** Google BBRv3 congestion control with Fair Queuing and `SCH_CAKE` qdisc support reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
 
@@ -52,6 +52,15 @@
 * **SUSFS Stealth Integration:** Hides root, mounts, and modifications cleanly for banking apps, UPI payments, and work profiles.
 * **Knox Restrictions Removed:** Disables restrictive Samsung security modules (`DEFEX`, `PROCA`, `FIVE`) for seamless root and module compatibility.
 * **Built-In WireGuard & Hotspot Freedom:** Native in-kernel WireGuard VPN support and carrier tethering/hotspot restriction bypass.
+
+### Kali NetHunter Support (Rooted Variants)
+All rooted variants (`ksu`, `ksunext`, `ksu-susfs`, `ksunext-susfs`) ship with NetHunter kernel support and systemless module auto-loading via AnyKernel3 (`ak3-helper`):
+
+* **External USB Wi-Fi (Monitor Mode & Injection):** Built-in `mac80211` (with `wiphy_work` compat shim for stock `vendor_dlkm/cfg80211`) plus stripped `.ko` modules for **Realtek RTL8812AU/8821AU/8814AU** (`88XXau.ko`), **Atheros AR9271** (`ath9k_htc.ko`), **Ralink RT2800/RT3070/RT5370/RT73/RT2500** (`rt2800usb.ko`, `rt73usb.ko`, `rt2500usb.ko`), and **Realtek RTL8187L** (`rtl8187.ko`).
+* **External USB Bluetooth & PAN:** `btusb.ko`, `btrtl.ko`, `btintel.ko`, and `btbcm.ko` with `BT_RFCOMM`, `BT_BNEP`, and `BT_HIDP`.
+* **USB HID / BadUSB & Mass Storage:** `CONFIG_USB_CONFIGFS_F_HID=y` (`/dev/hidg0` & `/dev/hidg1`), `USB_CONFIGFS_MASS_STORAGE=y`, `RNDIS` / `ECM` / `NCM`, `USB_ACM`, and `USB_SERIAL`.
+* **Chroot & SDR Framework:** Full namespace/IPC support (`SYSVIPC`, `POSIX_MQUEUE`, `USER_NS`, `PID_NS`, `NET_NS`) and `MEDIA_SDR_SUPPORT=y`.
+* **Zero-Config `ak3-helper` Module:** Automatically installs and loads all external `.ko` modules on boot (compatible with KernelSU v3.x, KernelSU-Next, and Magisk) and auto-patches NetHunter's `chrootmgr` (modern Android FUSE storage check) and `usbarsenal` (Samsung USB HAL).
 
 ---
 
@@ -136,6 +145,7 @@ echo 1 > /sys/class/power_supply/battery/usb_fast_charge
 * **tiann** — KernelSU
 * **rifsxd & KernelSU-Next Team** — KernelSU-Next
 * **simonpunk** — SUSFS
+* **Sultan Alsawaf** — SBalance IRQ Balancer
 * **Linux MM / ZRAM Contributors**
 
 ---
