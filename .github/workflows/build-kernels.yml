@@ -238,14 +238,13 @@ jobs:
           fi
 
           if ! grep -q "SUSFS_VERSION" kernel/Makefile 2>/dev/null; then
-            cat << 'EOF' >> kernel/Makefile
-
-## For susfs stuff ##
-ifeq ($(shell test -e $(srctree)/fs/susfs.c; echo $$?),0)
-$(eval SUSFS_VERSION=$(shell grep -E '^#define SUSFS_VERSION' $(srctree)/include/linux/susfs.h | cut -d' ' -f3 | tr -d '"'))
-$(info -- SUSFS_VERSION: $(SUSFS_VERSION))
-endif
-EOF
+            printf '%s\n' \
+              '' \
+              '## For susfs stuff ##' \
+              'ifeq ($(shell test -e $(srctree)/fs/susfs.c; echo $$?),0)' \
+              '$(eval SUSFS_VERSION=$(shell grep -E '\''^#define SUSFS_VERSION'\'' $(srctree)/include/linux/susfs.h | cut -d'\'' '\'' -f3 | tr -d '\''"'\''))' \
+              '$(info -- SUSFS_VERSION: $(SUSFS_VERSION))' \
+              'endif' >> kernel/Makefile
           fi
           find . -name '*.rej' -delete 2>/dev/null || true
 
