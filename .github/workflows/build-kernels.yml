@@ -128,8 +128,8 @@ jobs:
                   remove_android: true
                   remove_dotnet: true
                   remove_haskell: true
-                  remove_tool_cache: true
-                  remove_swap: true
+                  remove_tool_cache: false
+                  remove_swap: false
 
             - name: Checkout Kernel Source
               uses: actions/checkout@v4
@@ -144,24 +144,38 @@ jobs:
               env:
                   DEBIAN_FRONTEND: noninteractive
               run: |
-                  echo "📦 Updating package lists..."
-                  sudo apt-get update -qq
                   echo "📦 Installing build dependencies..."
+                  sudo apt-get update -qq
                   sudo apt-get install -y -qq \
-                    git device-tree-compiler lz4 xz-utils zlib1g-dev openjdk-17-jdk gcc g++ python3 python-is-python3 \
-                    p7zip-full android-sdk-libsparse-utils erofs-utils default-jdk gnupg flex bison gperf build-essential \
-                    zip curl libc6-dev libncurses-dev libx11-dev libreadline-dev libgl1 libgl1-mesa-dev bc grep tofrodos \
-                    python3-markdown libxml2-utils xsltproc libtinfo6 make repo cpio kmod openssl libelf-dev pahole \
-                    libssl-dev libarchive-tools zstd rsync --fix-missing
+                    git device-tree-compiler lz4 xz-utils zlib1g-dev gcc g++ python3 python-is-python3 \
+                    p7zip-full flex bison gperf build-essential zip curl libc6-dev libncurses-dev \
+                    bc grep libtinfo6 make cpio kmod openssl libelf-dev pahole libssl-dev zstd rsync ccache
                   echo "✅ All dependencies installed"
+
+            - name: Cache Clang Toolchain
+              id: cache-clang
+              uses: actions/cache@v4
+              with:
+                  path: /home/runner/toolchain/clang-r450784d
+                  key: clang-r450784d-v1
 
             - name: Setup Clang Toolchain
               run: |
-                  mkdir -p "${{ env.TOOLCHAIN_DIR }}"
-                  echo "⬇️  Cloning Bizarre Clang r450784d toolchain..."
-                  git clone --depth=1 https://github.com/TheBizarreAbhishek/clang-r450784d.git "${{ env.TOOLCHAIN_DIR }}"
+                  if [ "${{ steps.cache-clang.outputs.cache-hit }}" != "true" ]; then
+                    mkdir -p "${{ env.TOOLCHAIN_DIR }}"
+                    echo "⬇️  Cloning Bizarre Clang r450784d toolchain..."
+                    git clone --depth=1 https://github.com/TheBizarreAbhishek/clang-r450784d.git "${{ env.TOOLCHAIN_DIR }}"
+                  else
+                    echo "⚡ Restored Clang r450784d from cache"
+                  fi
                   echo "${{ env.TOOLCHAIN_DIR }}/bin" >> $GITHUB_PATH
                   echo "✅ Toolchain ready"
+
+            - name: Setup ccache
+              uses: hendrikmuhs/ccache-action@v1.2
+              with:
+                  key: kbuild-${{ matrix.variant }}
+                  max-size: "4G"
 
             - name: Fetch AnyKernel3
               run: |
@@ -452,7 +466,7 @@ jobs:
                   export PLATFORM_VERSION=16
                   export TARGET_SOC=s5e8835
 
-                  MAKE_PARAMS="-j$(nproc --all) ARCH=arm64 KBUILD_OUTPUT=$GITHUB_WORKSPACE/out CC=clang LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LOCALVERSION="
+                  MAKE_PARAMS="-j$(nproc --all) ARCH=arm64 KBUILD_OUTPUT=$GITHUB_WORKSPACE/out LLVM=1 LLVM_IAS=1 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- LOCALVERSION="
 
                   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
                   echo "🏗️  Starting Bizarre Kernel build"
@@ -463,13 +477,15 @@ jobs:
                   echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
                   echo "⚙️  Generating .config from bizarre_defconfig + custom.config..."
-                  make $MAKE_PARAMS bizarre_defconfig custom.config
+                  make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" bizarre_defconfig custom.config
 
                   echo ""
-                  echo "🔨 Compiling kernel & DTBs..."
+                  echo "🔨 Compiling kernel, DTBs & modules..."
                   BUILD_START=$(date +%s)
-                  make $MAKE_PARAMS
-                  make $MAKE_PARAMS dtbs
+                  make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc"
+                  make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" dtbs
+                  rm -rf "$HOME/mod_out"
+                  make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" INSTALL_MOD_PATH="$HOME/mod_out" INSTALL_MOD_STRIP=1 modules_install
                   BUILD_END=$(date +%s)
                   BUILD_ELAPSED=$(( BUILD_END - BUILD_START ))
 
@@ -517,10 +533,14 @@ jobs:
                   cp dtbo-m35x.img "$HOME/AnyKernel3/"
                   cp dtbo-a35x.img "$HOME/AnyKernel3/"
 
-                  # Remove module processing from main AnyKernel3 to keep kernel size small (~21MB)
+                  # Package stripped kernel modules for AK3 systemless/module flashing
                   rm -rf "$HOME/AnyKernel3/modules"
-                  sed -i 's/do.modules=1/do.modules=0/g' "$HOME/AnyKernel3/anykernel.sh"
-                  sed -i 's/do.systemless=1/do.systemless=0/g' "$HOME/AnyKernel3/anykernel.sh"
+                  mkdir -p "$HOME/AnyKernel3/modules/system/vendor/lib/modules"
+                  find "$HOME/mod_out/lib/modules" -name "*.ko" -exec cp -t "$HOME/AnyKernel3/modules/system/vendor/lib/modules/" {} +
+                  MOD_COUNT=$(ls -1 "$HOME/AnyKernel3/modules/system/vendor/lib/modules/" | wc -l)
+                  echo "📦 Packaged $MOD_COUNT stripped kernel modules into AK3"
+                  sed -i 's/do.modules=0/do.modules=1/g' "$HOME/AnyKernel3/anykernel.sh"
+                  sed -i 's/do.systemless=0/do.systemless=1/g' "$HOME/AnyKernel3/anykernel.sh"
 
                   cd "$HOME/AnyKernel3"
                   7z a "$ZIP_NAME" . -xr'!*.git*' | tail -1
