@@ -351,8 +351,9 @@ jobs:
             make -C "$GITHUB_WORKSPACE" $MAKE_PARAMS M="$HOME/rtl8812au" \
               TopDIR="$HOME/rtl8812au" CONFIG_88XXAU=m \
               CC="ccache clang" HOSTCC="ccache gcc" \
+              KCFLAGS="-Wno-unknown-warning-option" \
               CONFIG_PLATFORM_I386_PC=n CONFIG_PLATFORM_ARM64_RPI=n CONFIG_PLATFORM_ANDROID_ARM64=y \
-              USER_EXTRA_CFLAGS="-DCONFIG_LITTLE_ENDIAN -Wno-error" modules || true
+              USER_EXTRA_CFLAGS="-DCONFIG_LITTLE_ENDIAN -Wno-error -Wno-unknown-warning-option" modules || true
             if [[ -f "$HOME/rtl8812au/88XXau.ko" ]]; then
               llvm-strip --strip-debug "$HOME/rtl8812au/88XXau.ko"
               echo "Built 88XXau.ko cleanly"
