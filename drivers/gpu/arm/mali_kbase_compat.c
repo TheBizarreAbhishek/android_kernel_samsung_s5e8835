@@ -16,7 +16,7 @@
 
 MODULE_DESCRIPTION("Mali KMD compatibility stub");
 MODULE_LICENSE("GPL");
-MODULE_SOFTDEP("pre: mali_kbase_r38p1 mali_kbase_r54p3");
+MODULE_SOFTDEP("pre: mali_kbase_r38p1 mali_kbase_r44p1 mali_kbase_r49p1 mali_kbase_r54p1 mali_kbase_r54p3");
 MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
 
 extern char mali_selected_version[];
