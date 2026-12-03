@@ -156,8 +156,8 @@ jobs:
       - name: Setup ccache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
-          key: kbuild-${{ matrix.variant }}
-          max-size: "4G"
+          key: kbuild-s5e8835
+          max-size: "2.5G"
 
       - name: Fetch AnyKernel3
         run: git clone --depth=1 --branch bizarre https://github.com/TheBizarreAbhishek/AnyKernel3.git "$HOME/AnyKernel3"
@@ -408,6 +408,9 @@ jobs:
     name: Publish GitHub Release
     needs: [build]
     runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
     if: always() && !cancelled() && (needs.build.result == 'success' || contains(needs.build.result, 'success'))
     steps:
       - uses: actions/checkout@v4
@@ -444,6 +447,15 @@ jobs:
             - **Source:** https://github.com/${{ github.repository }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prune old ccache entries
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh cache list --repo "${{ github.repository }}" --limit 100 --json id,key,createdAt \
+            --jq '[.[] | select(.key | startswith("ccache-kbuild-"))] | sort_by(.createdAt) | reverse | .[2:][].id' \
+            | xargs -r -n1 gh cache delete --repo "${{ github.repository }}" || true
 
   notify-release:
     name: Send Release Notification
