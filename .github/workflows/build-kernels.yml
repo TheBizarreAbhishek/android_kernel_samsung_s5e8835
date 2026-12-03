@@ -417,7 +417,7 @@ jobs:
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
           overwrite_files: true
           body: |
-            **Bizarre Kernel** — Samsung Exynos 1380 (`s5e8835`: Galaxy M35 / A35)
+            **Bizarre Kernel** (`s5e8835`)
 
             - **Base:** `android13-${{ steps.meta.outputs.KVER }}` (GKI) | **Targets:** One UI 6–9 (Android 14–17)
             - **Variants:** `clean`, `permissive`, `ksu`, `ksunext`, `ksu+susfs`, `ksunext+susfs`
@@ -445,7 +445,7 @@ jobs:
             -F text="$(printf '%s\n' \
               '🎉 *New Bizarre Kernel Release*' \
               '━━━━━━━━━━━━━━━━━━━━━━' \
-              '🗓️ *Date:* \`${{ steps.date.outputs.DATE }}\`' \
-              '📱 *Devices:* \`Galaxy M35 + A35 (s5e8835)\`' \
+              '🗓️ *Date:* \`${{ steps.meta.outputs.DATE }}\`' \
+              '📱 *Platform:* \`s5e8835\`' \
               '━━━━━━━━━━━━━━━━━━━━━━' \
               '📥 [Download from GitHub Releases](https://github.com/${{ github.repository }}/releases/tag/${{ steps.date.outputs.DATE }})')"
