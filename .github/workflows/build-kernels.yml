@@ -418,22 +418,12 @@ EOF
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
           overwrite_files: true
           body: |
-            ### Bizarre Kernel for Exynos 1380 (s5e8835)
+            **Bizarre Kernel** — Samsung Exynos 1380 (`s5e8835`: Galaxy M35 / A35)
 
-            ### Dynamic Features
-            - **KernelSU-Next / KernelSU (tiann stable):** Dynamic build-time integrations with systemless AK3 module packaging.
-            - **SUSFS Spoofing:** Stealth root hiding.
-            - **Droidspace & Docker Support:** Full isolated namespace routing & System V IPC kABI preservation.
-            - **NetHunter Support:** Native USB HID (BadUSB) injection support.
-            - **Optimizations:** BBRv3, NTSYNC, MGLRU, disabled Knox (`DEFEX`, `PROCA`, `FIVE`), and Play Integrity stealth.
-
-            ### Flashing Instructions
-            1. Download and flash the matching ZIP (e.g. `bizarrekernel-ksu+susfs-${{ steps.meta.outputs.DATE }}.zip`) in TWRP / OrangeFox or FKM.
-
-            ### Build Specs
-            - **Kernel Base:** android13-${{ steps.meta.outputs.KVER }} (GKI)
-            - **Toolchain:** Google Clang r450784d (LTO + ccache)
-            - **Target Platforms:** One UI 6.x - 9.x (Android 14 - 17)
+            - **Base:** `android13-${{ steps.meta.outputs.KVER }}` (GKI) | **Targets:** One UI 6–9 (Android 14–17)
+            - **Variants:** `clean`, `permissive`, `ksu`, `ksunext`, `ksu+susfs`, `ksunext+susfs`
+            - **Flash:** Flash the matching `.zip` in TWRP / OrangeFox or FKM
+            - **Source:** https://github.com/${{ github.repository }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
