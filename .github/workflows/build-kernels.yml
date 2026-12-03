@@ -445,7 +445,7 @@ jobs:
             -F text="$(printf '%s\n' \
               '🎉 *New Bizarre Kernel Release*' \
               '━━━━━━━━━━━━━━━━━━━━━━' \
-              '🗓️ *Date:* \`${{ steps.meta.outputs.DATE }}\`' \
+              '🗓️ *Date:* \`${{ steps.date.outputs.DATE }}\`' \
               '📱 *Platform:* \`s5e8835\`' \
               '━━━━━━━━━━━━━━━━━━━━━━' \
               '📥 [Download from GitHub Releases](https://github.com/${{ github.repository }}/releases/tag/${{ steps.date.outputs.DATE }})')"
