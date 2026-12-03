@@ -297,7 +297,7 @@ jobs:
               --disable CONFIG_KSU_DEBUG \
               --enable CONFIG_KSU_ALLOWLIST_WORKAROUND \
               --enable CONFIG_KSU_MULTI_MANAGER_SUPPORT \
-              --enable CONFIG_KSU_DISABLE_POLICY
+              --disable CONFIG_KSU_DISABLE_POLICY
             if [[ "${{ matrix.kernelsu }}" == "ksu" ]]; then
               ./scripts/config --file "$CFG" --enable CONFIG_KSU_KPROBES_HOOK
             else
