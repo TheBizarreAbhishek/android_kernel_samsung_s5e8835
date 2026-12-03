@@ -339,8 +339,19 @@ jobs:
           make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc"
           make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" dtbs
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
-            rm -rf "$HOME/mod_out"
+            rm -rf "$HOME/mod_out" "$HOME/rtl8812au"
             make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" INSTALL_MOD_PATH="$HOME/mod_out" INSTALL_MOD_STRIP=1 modules_install
+
+            echo "Building RTL8812AU (88XXau.ko) NetHunter Wi-Fi module..."
+            git clone --depth=1 --branch v5.6.4.2 https://github.com/aircrack-ng/rtl8812au.git "$HOME/rtl8812au"
+            make -C "$GITHUB_WORKSPACE" $MAKE_PARAMS M="$HOME/rtl8812au" \
+              CC="ccache clang" HOSTCC="ccache gcc" \
+              CONFIG_PLATFORM_I386_PC=n CONFIG_PLATFORM_ARM64_RPI=n CONFIG_PLATFORM_ANDROID_ARM64=y \
+              USER_EXTRA_CFLAGS="-DCONFIG_LITTLE_ENDIAN -Wno-error" modules || true
+            if [[ -f "$HOME/rtl8812au/88XXau.ko" ]]; then
+              llvm-strip --strip-debug "$HOME/rtl8812au/88XXau.ko"
+              echo "Built 88XXau.ko cleanly"
+            fi
           fi
           BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
           echo "Compiled in $(( BUILD_ELAPSED / 60 ))m $(( BUILD_ELAPSED % 60 ))s"
@@ -364,10 +375,17 @@ jobs:
 
           rm -rf "$HOME/AnyKernel3/modules"
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
-            mkdir -p "$HOME/AnyKernel3/modules/system/vendor/lib/modules"
-            find "$HOME/mod_out/lib/modules" -name "*.ko" -exec cp -t "$HOME/AnyKernel3/modules/system/vendor/lib/modules/" {} +
-            MOD_COUNT=$(ls -1 "$HOME/AnyKernel3/modules/system/vendor/lib/modules/" | wc -l)
-            echo "Packaged $MOD_COUNT stripped modules for AK3 systemless install"
+            MOD_DST="$HOME/AnyKernel3/modules/system/vendor/lib/modules"
+            mkdir -p "$MOD_DST"
+            for mod in btusb.ko btrtl.ko btintel.ko btbcm.ko \
+                       mac80211.ko ath.ko ath9k_hw.ko ath9k_common.ko ath9k_htc.ko \
+                       rtl8187.ko eeprom_93cx6.ko \
+                       rt2x00lib.ko rt2x00usb.ko rt2800lib.ko rt2800usb.ko rt73usb.ko rt2500usb.ko; do
+              find "$HOME/mod_out/lib/modules" -name "$mod" -exec cp -t "$MOD_DST/" {} +
+            done
+            [[ -f "$HOME/rtl8812au/88XXau.ko" ]] && cp "$HOME/rtl8812au/88XXau.ko" "$MOD_DST/"
+            MOD_COUNT=$(ls -1 "$MOD_DST/" | wc -l)
+            echo "Packaged $MOD_COUNT stripped NetHunter modules for AK3 systemless install"
             sed -i -e 's/do.modules=0/do.modules=1/g' -e 's/do.systemless=0/do.systemless=1/g' "$HOME/AnyKernel3/anykernel.sh"
           else
             sed -i -e 's/do.modules=1/do.modules=0/g' -e 's/do.systemless=1/do.systemless=0/g' "$HOME/AnyKernel3/anykernel.sh"
