@@ -209,6 +209,7 @@ jobs:
               -e "s|KSU_VERSION_FALLBACK := [0-9][0-9]*|KSU_VERSION_FALLBACK := $KSU_VERSION|g" \
               -e "s|KSU_VERSION_TAG_FALLBACK := v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*|KSU_VERSION_TAG_FALLBACK := $KSU_GIT_TAG|g" \
               "$kfile" || true
+            echo "ccflags-y += -Wno-unused-variable" >> "$kfile"
           done
 
           if [[ "${{ matrix.kernelsu }}" == "ksu" ]]; then
