@@ -1293,6 +1293,9 @@ struct ieee80211_local {
 	bool wowlan;
 
 	struct work_struct radar_detected_work;
+	struct work_struct compat_wiphy_work;
+	struct list_head compat_wiphy_work_list;
+	spinlock_t compat_wiphy_work_lock;
 
 	/* number of RX chains the hardware has */
 	u8 rx_chains;
@@ -2528,5 +2531,27 @@ u32 ieee80211_calc_expected_tx_airtime(struct ieee80211_hw *hw,
 
 void ieee80211_init_frag_cache(struct ieee80211_fragment_cache *cache);
 void ieee80211_destroy_frag_cache(struct ieee80211_fragment_cache *cache);
+
+/* Compat wiphy_work shim so mac80211.ko loads against older stock vendor_dlkm cfg80211.ko */
+void mac80211_wiphy_work_queue(struct wiphy *wiphy, struct wiphy_work *work);
+void mac80211_wiphy_work_cancel(struct wiphy *wiphy, struct wiphy_work *work);
+void mac80211_wiphy_delayed_work_timer(struct timer_list *t);
+void mac80211_wiphy_delayed_work_queue(struct wiphy *wiphy,
+				       struct wiphy_delayed_work *dwork,
+				       unsigned long delay);
+void mac80211_wiphy_delayed_work_cancel(struct wiphy *wiphy,
+					struct wiphy_delayed_work *dwork);
+
+#define wiphy_work_queue mac80211_wiphy_work_queue
+#define wiphy_work_cancel mac80211_wiphy_work_cancel
+#define wiphy_delayed_work_timer mac80211_wiphy_delayed_work_timer
+#define wiphy_delayed_work_queue mac80211_wiphy_delayed_work_queue
+#define wiphy_delayed_work_cancel mac80211_wiphy_delayed_work_cancel
+#undef wiphy_delayed_work_init
+#define wiphy_delayed_work_init(dwork, fn) do {				\
+	struct wiphy_delayed_work *__dw = (dwork);			\
+	timer_setup(&__dw->timer, mac80211_wiphy_delayed_work_timer, 0); \
+	wiphy_work_init(&__dw->work, (fn));				\
+} while (0)
 
 #endif /* IEEE80211_I_H */
