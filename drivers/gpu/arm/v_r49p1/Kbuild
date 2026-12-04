@@ -142,7 +142,8 @@ ccflags-y += \
 subdir-ccflags-y += $(ccflags-y)
 
 # Suppress all EXPORT_SYMBOL from this version module. This prevents non-selected modules from defining conflicting symbols.
-ccflags-y += -include $(srctree)/drivers/gpu/arm/mali_no_export.h
+# Disabled: only one Mali KMD module is loaded into vendor_boot at a time
+# ccflags-y += -include $(srctree)/drivers/gpu/arm/mali_no_export.h
 
 #
 # Kernel Modules
