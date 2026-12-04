@@ -40,7 +40,7 @@ subdir-ccflags-y += -I$(UAPI_INCLUDE_PATH)
 
 soc_name := $(shell echo $(CONFIG_EXYNOS_SOC_NAME))
 
-PLATFORM_DIR := ../exynos
+PLATFORM_DIR ?= ../exynos
 FRONTEND_DIR := $(PLATFORM_DIR)/frontend
 COMMON_DIR := $(PLATFORM_DIR)/common
 BACKEND_DIR := $(PLATFORM_DIR)/backend
