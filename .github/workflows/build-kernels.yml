@@ -343,8 +343,28 @@ jobs:
           make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc"
           make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" dtbs
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
-            rm -rf "$HOME/mod_out" "$HOME/rtl8812au"
+            rm -rf "$HOME/mod_out" "$HOME/rtl8812au" "$HOME/mali_extra"
             make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" INSTALL_MOD_PATH="$HOME/mod_out" INSTALL_MOD_STRIP=1 modules_install
+
+            if [[ -d "$GITHUB_WORKSPACE/drivers/gpu/arm/v_r54p1" ]]; then
+              mkdir -p "$HOME/mali_extra"
+              for pair in "v_r44p1:R44P1" "v_r49p1:R49P1" "v_r54p1:R54P1" "v_r54p3:R54P3"; do
+                vdir="${pair%%:*}"
+                vcfg="${pair##*:}"
+                if [[ -d "$GITHUB_WORKSPACE/drivers/gpu/arm/$vdir" ]]; then
+                  echo "Building extra Mali KMD ($vdir) with full symbol exports..."
+                  make -C "$GITHUB_WORKSPACE" $MAKE_PARAMS \
+                    M="$GITHUB_WORKSPACE/drivers/gpu/arm/$vdir" \
+                    CONFIG_MALI_MIDGARD_${vcfg}=m \
+                    CC="ccache clang" HOSTCC="ccache gcc" modules
+                  ko="$GITHUB_WORKSPACE/drivers/gpu/arm/$vdir/mali_kbase_${vdir#v_}.ko"
+                  if [[ -f "$ko" ]]; then
+                    llvm-strip --strip-debug "$ko"
+                    cp "$ko" "$HOME/mali_extra/"
+                  fi
+                fi
+              done
+            fi
 
             echo "Building RTL8812AU (88XXau.ko) NetHunter Wi-Fi module..."
             git clone --depth=1 --branch v5.6.4.2 https://github.com/aircrack-ng/rtl8812au.git "$HOME/rtl8812au"
@@ -390,6 +410,7 @@ jobs:
               find "$HOME/mod_out/lib/modules" -name "$mod" -exec cp -t "$MOD_DST/" {} +
             done
             [[ -f "$HOME/rtl8812au/88XXau.ko" ]] && cp "$HOME/rtl8812au/88XXau.ko" "$MOD_DST/"
+            [[ -d "$HOME/mali_extra" ]] && cp -f "$HOME/mali_extra/"*.ko "$MOD_DST/" 2>/dev/null || true
             MOD_COUNT=$(ls -1 "$MOD_DST/" | wc -l)
             echo "Packaged $MOD_COUNT stripped NetHunter modules for AK3 systemless install"
             sed -i -e 's/do.modules=0/do.modules=1/g' -e 's/do.systemless=0/do.systemless=1/g' "$HOME/AnyKernel3/anykernel.sh"
