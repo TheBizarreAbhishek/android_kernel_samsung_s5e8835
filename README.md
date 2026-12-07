@@ -3,7 +3,7 @@
 # Bizarre Kernel — Samsung Exynos 1380 (`s5e8835`)
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/TheBizarreAbhishek/android_kernel_samsung_s5e8835/build-kernels.yml?branch=android13-5.15&style=for-the-badge&logo=github)](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/actions)
-[![Kernel](https://img.shields.io/badge/Linux-5.15.223%20GKI-2563eb?style=for-the-badge&logo=linux&logoColor=white)](https://android.googlesource.com/kernel/common/)
+[![Kernel](https://img.shields.io/badge/Linux-5.15.227%20GKI-2563eb?style=for-the-badge&logo=linux&logoColor=white)](https://android.googlesource.com/kernel/common/)
 [![Architecture](https://img.shields.io/badge/Arch-ARM64-ea580c?style=for-the-badge&logo=arm&logoColor=white)](https://developer.arm.com/)
 [![Platform](https://img.shields.io/badge/One%20UI-9.x-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://source.android.com/)
 [![SoC](https://img.shields.io/badge/SoC-Exynos%201380%20(s5e8835)-6d28d9?style=for-the-badge)](https://semiconductor.samsung.com/processor/mobile-processor/exynos-1380/)
@@ -130,7 +130,7 @@ echo 1 > /sys/class/power_supply/battery/usb_fast_charge
 ## Build Specifications
 
 * **Platform:** Samsung Exynos 1380 (`s5e8835`)
-* **Kernel Base:** Linux Android Common Kernel `5.15.223` (GKI)
+* **Kernel Base:** Linux Android Common Kernel `5.15.227` (GKI)
 * **Architecture:** ARM64 (`arm64-v8a`)
 * **Compiler:** Google Clang LLVM `r450784d` (ThinLTO + CFI)
 * **Packaging:** AnyKernel3
