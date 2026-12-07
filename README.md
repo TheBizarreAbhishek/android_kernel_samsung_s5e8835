@@ -5,7 +5,7 @@
 [![Build Status](https://img.shields.io/github/actions/workflow/status/TheBizarreAbhishek/android_kernel_samsung_s5e8835/build-kernels.yml?branch=android13-5.15&style=for-the-badge&logo=github)](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/actions)
 [![Kernel](https://img.shields.io/badge/Linux-5.15.223%20GKI-2563eb?style=for-the-badge&logo=linux&logoColor=white)](https://android.googlesource.com/kernel/common/)
 [![Architecture](https://img.shields.io/badge/Arch-ARM64-ea580c?style=for-the-badge&logo=arm&logoColor=white)](https://developer.arm.com/)
-[![Platform](https://img.shields.io/badge/One%20UI-6.x%20--%209.x-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://source.android.com/)
+[![Platform](https://img.shields.io/badge/One%20UI-9.x-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://source.android.com/)
 [![SoC](https://img.shields.io/badge/SoC-Exynos%201380%20(s5e8835)-6d28d9?style=for-the-badge)](https://semiconductor.samsung.com/processor/mobile-processor/exynos-1380/)
 
 **Bizarre Kernel** is a high-performance, all-round custom kernel built for **all Samsung Exynos 1380 (`s5e8835`)** smartphones and tablets. Designed primarily for **speed, gaming performance, and smooth 120Hz responsiveness**, it pairs safe CPU/GPU overclocking with smart memory management and clean thermal headroom so your device stays fast without unnecessary heat or drain.
@@ -67,7 +67,7 @@ All rooted variants (`ksu`, `ksunext`, `ksu-susfs`, `ksunext-susfs`) ship with N
 ## Compatibility
 
 * **Supported Platform:** All Samsung devices powered by the **Exynos 1380** SoC (Codename: **`s5e8835`**)
-* **OS / ROM Support:** **One UI 6.x – 9.x** (`Android 14 – 17`), as well as GSIs and custom ROMs
+* **OS / ROM Support:** **One UI 9.x** (`Android 17`), as well as GSIs and custom ROMs
 
 ---
 
