@@ -1487,6 +1487,8 @@ void ieee80211_unregister_hw(struct ieee80211_hw *hw)
 	flush_work(&local->radar_detected_work);
 	cancel_work_sync(&local->compat_wiphy_work);
 
+	tasklet_kill(&local->wake_txqs_tasklet);
+
 	ieee80211_clear_tx_pending(local);
 	rate_control_deinitialize(local);
 
