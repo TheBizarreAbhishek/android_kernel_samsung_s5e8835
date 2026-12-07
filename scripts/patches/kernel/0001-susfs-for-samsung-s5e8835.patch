@@ -2040,7 +2040,7 @@ index 357a1db410ec..832c497db65f 100644
  
  	if (flags & ~(AT_SYMLINK_NOFOLLOW | AT_NO_AUTOMOUNT | AT_EMPTY_PATH |
  		      AT_STATX_SYNC_TYPE))
-@@ -218,14 +282,40 @@ static int vfs_statx(int dfd, const char __user *filename, int flags,
+@@ -218,14 +282,39 @@ static int vfs_statx(int dfd, const char __user *filename, int flags,
  		lookup_flags |= LOOKUP_EMPTY;
  
  retry:
@@ -2065,9 +2065,8 @@ index 357a1db410ec..832c497db65f 100644
  		goto out;
  
  	error = vfs_getattr(&path, stat, request_mask, flags);
-+	if (error)
-+		goto out_path;
-+
+ 	if (error)
+ 		goto out_path;
 +#ifdef CONFIG_KSU_SUSFS_SUS_KSTAT
 +	if (stat->result_mask & (STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT)) {
 +		stat->result_mask &= ~(STATX_SUS_KSTAT_FUSE | STATX_SUS_KSTAT);
