@@ -25,7 +25,7 @@
 static struct s5m3700x_jack *p_s5m3700x_jack;
 
 #if IS_ENABLED(CONFIG_USB_SW_MAX20328B)
-extern max20328_switch_mode_event(enum max_function event);
+extern int max20328_switch_mode_event(enum max_function event);
 #endif
 
 static void s5m3700x_usbjackstate_set(struct s5m3700x_priv *s5m3700x, unsigned int change_state);

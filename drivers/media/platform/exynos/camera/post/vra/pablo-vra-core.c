@@ -648,7 +648,7 @@ static dma_addr_t vra_get_pa_from_fd(struct vra_dev *vra, struct vra_ctx *ctx, e
 	dma_addr_t addr;
 #ifdef FILE_DUMP
 	char *dump;
-	static dumpCount = 0;
+	static int dumpCount = 0;
 	char pname[128];
 	struct dma_buf_map map;
 	int ret_dma_buf_vmap;
@@ -1369,7 +1369,7 @@ static void vra_fill_curr_frame(struct vra_dev *vra, struct vra_ctx *ctx)
 
 #ifdef FILE_DUMP
 	char *inBuf;
-	static dumpInputCount = 0;
+	static int dumpInputCount = 0;
 	char pname[128];
 	int inBufSize = 0;
 #endif
