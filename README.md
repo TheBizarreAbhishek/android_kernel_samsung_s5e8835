@@ -31,18 +31,21 @@
 * **Extended Thermal Headroom (`+5°C`):** Raises thermal thresholds cleanly from stock (`75°C` switch-on, `85°C` CPU / `88°C` GPU) to **`80°C` switch-on, `90°C` CPU / `93°C` GPU** so clocks stay higher for longer during gaming and heavy workloads.
 * **120Hz UI & Touch Responsiveness:** Tuned Samsung **EMS (`energy_aware`)** governor rate limits (`2ms` up / `4ms` down on Big cores) and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
 * **EEVDF CPU Scheduler (Linux 6.6 Backport, KABI-Safe):** Replaces legacy CFS heuristics with Earliest Eligible Virtual Deadline First scheduling (`avg_vruntime`, `vlag`, and augmented RB-tree deadline picking) while preserving full `vendor_dlkm` / `ems.ko` KABI compatibility for lower wakeup latency and steadier frame pacing under load.
+* **Sultan's CASS + Schedutil Runnable Boost:** Capacity Aware Superset Scheduler (`CONFIG_SCHED_CASS`) optimizes task placement across Little (`A55`) and Big (`A78`) clusters, paired with Linux 6.5 `cpu_util_cfs_boost()` for instant frequency ramp under multi-task contention.
 * **Sultan's SBalance IRQ Balancer (KABI-Safe):** Automatically balances hardware interrupts across Little cores (`0–3`) using an external `last_cpu` table (preserving full stock vendor DLKM KABI compatibility), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
-* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 memory routines (`clear_page` / `memcmp`).
+* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 routines (`clear_page`, `memcmp`, and Linux 6.12 4-way PMULL-interleaved `CRC32`/`CRC32C` + `crc32_be`).
 * **PC Emulation Ready (`NTSYNC`):** Native `NTSYNC` driver support for higher FPS and smoother performance in Windows emulators like Winlator, Mobox, and Wine.
 * **Low-Latency Networking (`BBRv3` + `FQ` / `CAKE`):** Google BBRv3 congestion control with Fair Queuing and `SCH_CAKE` qdisc support reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
 
 ### <ins>Memory & Multitasking</ins>
 * **Dual-Stage ZRAM (`LZ4` + `ZSTD`):** Uses fast `LZ4` while the screen is on for zero-lag responsiveness, and compresses idle memory deeper with `ZSTD` when the screen turns off to free extra RAM.
-* **Fewer App Reloads (`MGLRU` + `KSM`):** Multi-Gen LRU memory management and duplicate page merging keep more apps alive in the background during heavy multitasking.
+* **Fewer App Reloads (`MGLRU` + `KSM`):** Multi-Gen LRU memory management (with Linux 6.8 `VM_SPECIAL` VMA skip) and duplicate page merging keep more apps alive in the background during heavy multitasking.
+* **ZRAM & Memory Compaction Backports (Linux 6.4/6.6):** `zsmalloc` `copy_page()` migration, early empty-zspage exit, and minimum-waste chain sizing paired with `mm/compaction` `fast_isolate_freepages()` target filtering and `cc->order` cap to reduce allocation stalls.
 * **Automatic Memory Defragmentation:** Compacts fragmented memory blocks during idle screen-off states to maintain long-term smoothness across multi-day uptime.
 
 ### <ins>Daily Balance & Efficiency</ins>
 * **Smart Core Scheduling:** Steers low-priority background work to the efficiency Little cores (`A55`), keeping the Big cores (`A78`) ready for foreground apps and games.
+* **Lazy RCU (`CONFIG_RCU_LAZY`):** Enabled by default to batch non-urgent RCU callbacks on idle CPUs, reducing background wakeups and standby power draw.
 * **Boeffla Wakelock Blocker (`v1.1.0`):** Lets users block noisy kernel wakelocks via `/sys/class/misc/boeffla_wakelock_blocker/wakelock_blocker` (or FKM/EXKM) to cut overnight idle battery drain by 30–60% without breaking system wakelocks.
 * **USB Force Fast Charge (`900 mA`):** Optional sysfs toggle (`/sys/class/power_supply/battery/usb_fast_charge`) to boost PC/SDP USB charging from 500 mA to 900 mA.
 * **Unthrottled Screen-On Charging:** Keeps full fast-charging speeds active even while using the phone with the screen turned on.
