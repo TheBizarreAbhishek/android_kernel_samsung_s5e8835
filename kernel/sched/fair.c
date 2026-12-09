@@ -645,6 +645,8 @@ static inline int entity_eligible(struct cfs_rq *cfs_rq, struct sched_entity *se
 	return vruntime_eligible(cfs_rq, se->vruntime);
 }
 
+static inline u64 calc_delta_fair(u64 delta, struct sched_entity *se);
+
 static void update_entity_lag(struct cfs_rq *cfs_rq, struct sched_entity *se)
 {
 	s64 lag, limit;
