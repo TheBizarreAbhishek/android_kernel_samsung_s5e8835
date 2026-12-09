@@ -341,7 +341,6 @@ jobs:
 
           BUILD_START=$(date +%s)
           make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc"
-          make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" dtbs
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
             rm -rf "$HOME/mod_out" "$HOME/rtl8812au"
             make $MAKE_PARAMS CC="ccache clang" HOSTCC="ccache gcc" INSTALL_MOD_PATH="$HOME/mod_out" INSTALL_MOD_STRIP=1 modules_install
@@ -362,13 +361,11 @@ jobs:
           BUILD_ELAPSED=$(( $(date +%s) - BUILD_START ))
           echo "Compiled in $(( BUILD_ELAPSED / 60 ))m $(( BUILD_ELAPSED % 60 ))s"
 
-      - name: Verify kernel & pack DTBOs
+      - name: Verify kernel Image
         run: |
           set -euo pipefail
           OUT="$GITHUB_WORKSPACE/out/arch/arm64/boot"
           [[ -f "$OUT/Image" ]] || { echo "Kernel Image missing!"; exit 1; }
-          python3 scripts/mkdtboimg.py create dtbo-m35x.img $(ls "$OUT/dts/samsung/m35x/"*.dtbo | sort)
-          python3 scripts/mkdtboimg.py create dtbo-a35x.img $(ls "$OUT/dts/samsung/a35x/"*.dtbo | sort)
 
       - name: Create AnyKernel3 flashable zip
         run: |
@@ -377,7 +374,6 @@ jobs:
           ZIP_NAME="${KERNEL_NAME#-}-${{ env.DATE }}.zip"
 
           cp "$GITHUB_WORKSPACE/out/arch/arm64/boot/Image" "$HOME/AnyKernel3/"
-          cp dtbo-m35x.img dtbo-a35x.img "$HOME/AnyKernel3/"
 
           rm -rf "$HOME/AnyKernel3/modules"
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
