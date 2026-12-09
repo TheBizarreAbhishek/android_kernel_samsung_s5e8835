@@ -3118,6 +3118,20 @@ static inline unsigned long cpu_util_cfs(struct rq *rq)
 	return util;
 }
 
+static inline unsigned long cpu_util_cfs_boost(struct rq *rq)
+{
+	unsigned long util = READ_ONCE(rq->cfs.avg.util_avg);
+	unsigned long runnable = READ_ONCE(rq->cfs.avg.runnable_avg);
+
+	util = max_t(unsigned long, util, runnable);
+	if (sched_feat(UTIL_EST)) {
+		util = max_t(unsigned long, util,
+			     READ_ONCE(rq->cfs.avg.util_est.enqueued));
+	}
+
+	return util;
+}
+
 static inline unsigned long cpu_util_rt(struct rq *rq)
 {
 	return READ_ONCE(rq->avg_rt.util_avg);
