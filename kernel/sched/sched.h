@@ -548,8 +548,6 @@ struct cfs_rq {
 	unsigned int		forceidle_seq;
 	u64			min_vruntime_fi;
 #endif
-	s64			avg_vruntime;
-	u64			avg_load;
 
 #ifndef CONFIG_64BIT
 	u64			min_vruntime_copy;
@@ -563,8 +561,8 @@ struct cfs_rq {
 	 */
 	struct sched_entity	*curr;
 	struct sched_entity	*next;
-	struct sched_entity	*last;
-	struct sched_entity	*skip;
+	_ANDROID_KABI_REPLACE(struct sched_entity *last, s64 avg_vruntime);
+	_ANDROID_KABI_REPLACE(struct sched_entity *skip, u64 avg_load);
 
 #ifdef	CONFIG_SCHED_DEBUG
 	unsigned int		nr_spread_over;
