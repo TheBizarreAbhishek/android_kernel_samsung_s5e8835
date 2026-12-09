@@ -74,6 +74,11 @@ static unsigned int normalized_sysctl_sched_min_granularity	= 750000ULL;
 unsigned int sysctl_sched_base_slice			= 750000ULL;
 static unsigned int normalized_sysctl_sched_base_slice	= 750000ULL;
 
+/* EEVDF feature toggles (kept out of features.h to preserve sched_feat_keys KABI) */
+static const bool eevdf_place_lag		= true;
+static const bool eevdf_place_deadline_initial	= true;
+static const bool eevdf_run_to_parity		= true;
+
 /*
  * This value is kept at sysctl_sched_latency/sysctl_sched_min_granularity
  */
@@ -4586,7 +4591,7 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 	 *
 	 * EEVDF: placement strategy #1 / #2
 	 */
-	if (sched_feat(PLACE_LAG) && cfs_rq->nr_running) {
+	if (eevdf_place_lag && cfs_rq->nr_running) {
 		struct sched_entity *curr = cfs_rq->curr;
 		unsigned long load;
 
@@ -4614,7 +4619,7 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 	 * When joining the runqueue, a task's virtual deadline is
 	 * computed from its virtual runtime + virtual slice.
 	 */
-	if (initial && sched_feat(PLACE_DEADLINE_INITIAL))
+	if (initial && eevdf_place_deadline_initial)
 		vslice /= 2;
 
 	/*
@@ -4920,7 +4925,7 @@ static struct sched_entity *pick_eevdf(struct cfs_rq *cfs_rq)
 	 * Once selected, run a task until it either becomes ineligible or
 	 * until it gets preempted by an eligible task with an earlier deadline.
 	 */
-	if (sched_feat(RUN_TO_PARITY) && curr && entity_eligible(cfs_rq, curr))
+	if (eevdf_run_to_parity && curr && entity_eligible(cfs_rq, curr))
 		return curr;
 
 	/*
