@@ -6,6 +6,7 @@
  * apply custom undervolts post-boot via /sys/kernel/percent_margin/.
  */
 
+#include <linux/cpufreq.h>
 #include <linux/errno.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
@@ -44,6 +45,10 @@
 #define OC_THERMAL_DELTA_MC	5000
 #define OC_SWITCH_ON_MAX_MC	82000
 #define OC_CONTROL_MAX_MC	95000
+
+static bool enable_oc;
+module_param(enable_oc, bool, 0444);
+MODULE_PARM_DESC(enable_oc, "Start CPU/GPU at OC max and booster governor on boot (default: 0 / stock boot max, OC steps still exposed)");
 
 static int oc_update_dt_raw(struct device_node *np, const char *name,
 			    void *value, int length)
@@ -181,17 +186,21 @@ static void __init oc_tune_gpu_dt(void)
 	ret = oc_update_dt_u32_array(np, "gpu_dvfs_table", new_table, new_total);
 	if (!ret)
 		ret = oc_update_dt_u32_array(np, "gpu_dvfs_table_size", new_size, 2);
-	if (!ret)
-		ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
 
-	if (oc_update_dt_u32_array(np, "gpu_dvfs_polling_time", &polling, 1) ||
-	    oc_update_dt_u32_array(np, "interactive_info", interactive, 3) ||
-	    oc_update_dt_string(np, "governor", "booster"))
-		pr_warn("exynos_oc_tune: failed to apply responsive GPU DVFS DT props\n");
+	if (enable_oc) {
+		if (!ret)
+			ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
+
+		if (oc_update_dt_u32_array(np, "gpu_dvfs_polling_time", &polling, 1) ||
+		    oc_update_dt_u32_array(np, "interactive_info", interactive, 3) ||
+		    oc_update_dt_string(np, "governor", "booster"))
+			pr_warn("exynos_oc_tune: failed to apply responsive GPU DVFS DT props\n");
+	}
 
 	if (!ret)
-		pr_info("exynos_oc_tune: enabled G3D %u kHz (booster, %ums poll) in DT\n",
-			OC_GPU_MAX_KHZ, OC_GPU_POLLING_MS);
+		pr_info("exynos_oc_tune: exposed G3D %u kHz in DT (boot_max=%u kHz, gov=%s)\n",
+			OC_GPU_MAX_KHZ, enable_oc ? OC_GPU_MAX_KHZ : gpu_max,
+			enable_oc ? "booster" : "stock");
 
 out:
 	kfree(new_table);
@@ -661,18 +670,37 @@ static struct notifier_block oc_module_nb = {
 	.priority = INT_MAX,
 };
 
-static bool enable_oc;
-module_param(enable_oc, bool, 0444);
-MODULE_PARM_DESC(enable_oc, "Enable built-in CPU/GPU/DSU overclock and +5C thermal headroom (default: 0 / stock)");
+static int oc_cpufreq_policy_notify(struct notifier_block *nb,
+				    unsigned long val, void *data)
+{
+	struct cpufreq_policy *policy = data;
+	u32 boot_max = 0;
+
+	if (val != CPUFREQ_CREATE_POLICY || !policy)
+		return NOTIFY_DONE;
+
+	if (policy->cpu == 0)
+		boot_max = OC_CPUCL0_BOOT_KHZ;
+	else if (policy->cpu == 4)
+		boot_max = OC_CPUCL1_BOOT_KHZ;
+
+	if (boot_max && policy->max_freq_req && policy->max > boot_max) {
+		freq_qos_update_request(policy->max_freq_req, boot_max);
+		policy->user_policy.max = boot_max;
+		pr_info("exynos_oc_tune: cpu%u boot scaling_max capped to %u kHz (OC %u kHz exposed)\n",
+			policy->cpu, boot_max, policy->cpuinfo.max_freq);
+	}
+
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block oc_cpufreq_nb = {
+	.notifier_call = oc_cpufreq_policy_notify,
+};
 
 static int __init exynos_oc_tune_init(void)
 {
 	int ret;
-
-	if (!enable_oc) {
-		pr_info("exynos_oc_tune: disabled by default (stock clocks, GPU DVFS, and thermals; set exynos_oc_tune.enable_oc=1 to enable)\n");
-		return 0;
-	}
 
 	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
@@ -680,6 +708,12 @@ static int __init exynos_oc_tune_init(void)
 	oc_tune_ufcc_dt();
 	oc_tune_mfc_dt();
 	oc_tune_is_dvfs_dt();
+
+	if (!enable_oc) {
+		ret = cpufreq_register_notifier(&oc_cpufreq_nb, CPUFREQ_POLICY_NOTIFIER);
+		if (ret)
+			pr_warn("exynos_oc_tune: cpufreq_register_notifier failed (%d)\n", ret);
+	}
 
 	ret = register_module_notifier(&oc_module_nb);
 	if (ret)
