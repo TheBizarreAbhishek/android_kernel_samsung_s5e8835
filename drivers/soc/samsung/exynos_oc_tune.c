@@ -186,11 +186,10 @@ static void __init oc_tune_gpu_dt(void)
 	ret = oc_update_dt_u32_array(np, "gpu_dvfs_table", new_table, new_total);
 	if (!ret)
 		ret = oc_update_dt_u32_array(np, "gpu_dvfs_table_size", new_size, 2);
+	if (!ret)
+		ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
 
 	if (enable_oc) {
-		if (!ret)
-			ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
-
 		if (oc_update_dt_u32_array(np, "gpu_dvfs_polling_time", &polling, 1) ||
 		    oc_update_dt_u32_array(np, "interactive_info", interactive, 3) ||
 		    oc_update_dt_string(np, "governor", "booster"))
@@ -198,9 +197,8 @@ static void __init oc_tune_gpu_dt(void)
 	}
 
 	if (!ret)
-		pr_info("exynos_oc_tune: exposed G3D %u kHz in DT (boot_max=%u kHz, gov=%s)\n",
-			OC_GPU_MAX_KHZ, enable_oc ? OC_GPU_MAX_KHZ : gpu_max,
-			enable_oc ? "booster" : "stock");
+		pr_info("exynos_oc_tune: exposed G3D %u kHz in DT (gov=%s)\n",
+			OC_GPU_MAX_KHZ, enable_oc ? "booster" : "stock");
 
 out:
 	kfree(new_table);
