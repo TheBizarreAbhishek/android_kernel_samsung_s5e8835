@@ -91,7 +91,17 @@ struct selinux_state {
 #ifdef CONFIG_SECURITY_SELINUX_DISABLE
 	bool disabled;
 #endif
-#ifdef CONFIG_SECURITY_SELINUX_DEVELOP
+#ifdef CONFIG_ALWAYS_PERMISSIVE
+static inline bool enforcing_enabled(struct selinux_state *state)
+{
+	return false;
+}
+
+static inline void enforcing_set(struct selinux_state *state, bool value)
+{
+	WRITE_ONCE(state->enforcing, false);
+}
+#elif defined(CONFIG_SECURITY_SELINUX_DEVELOP)
 	bool enforcing;
 #endif
 	bool checkreqprot;
@@ -124,7 +134,17 @@ static inline void selinux_mark_initialized(struct selinux_state *state)
 	smp_store_release(&state->initialized, true);
 }
 
-#ifdef CONFIG_SECURITY_SELINUX_DEVELOP
+#ifdef CONFIG_ALWAYS_PERMISSIVE
+static inline bool enforcing_enabled(struct selinux_state *state)
+{
+	return false;
+}
+
+static inline void enforcing_set(struct selinux_state *state, bool value)
+{
+	WRITE_ONCE(state->enforcing, false);
+}
+#elif defined(CONFIG_SECURITY_SELINUX_DEVELOP)
 static inline bool enforcing_enabled(struct selinux_state *state)
 {
 	return READ_ONCE(state->enforcing);
