@@ -686,7 +686,6 @@ static int oc_cpufreq_policy_notify(struct notifier_block *nb,
 
 	if (boot_max && policy->max_freq_req && policy->max > boot_max) {
 		freq_qos_update_request(policy->max_freq_req, boot_max);
-		policy->user_policy.max = boot_max;
 		pr_info("exynos_oc_tune: cpu%u boot scaling_max capped to %u kHz (OC %u kHz exposed)\n",
 			policy->cpu, boot_max, policy->cpuinfo.max_freq);
 	}
