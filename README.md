@@ -14,22 +14,23 @@
 
 ## Performance & Clocks at a Glance
 
-| Domain | Stock Max | Bizarre Kernel | Benefit |
+Bizarre Kernel boots at **100% stock clocks, stock GPU DVFS, and stock `0%` voltages** by default for universal silicon stability and smooth 120Hz UI animations. Overclocking and undervolting are **opt-in** via kernel boot parameter or userspace tuning.
+
+| Domain | Default (Stock) | Optional OC (`exynos_oc_tune.enable_oc=1`) | Benefit |
 | :--- | :---: | :---: | :--- |
-| **Big CPU (`Cortex-A78`)** | `2.40 GHz` (`2400 MHz`) | **`2.70 GHz`** (`2704 MHz`) | Faster app launches, gaming FPS, and heavy multitasking |
-| **Little CPU (`Cortex-A55`)** | `2.00 GHz` (`2002 MHz`) | **`2.21 GHz`** (`2210 MHz`) | Snappier UI scrolling and background responsiveness |
-| **GPU (`Mali-G68 MP5`)** | `949 MHz` | **`1053 MHz`** | Higher graphics performance and steadier frame rates |
-| **DSU Interconnect** | `1196 MHz` (`1.20 GHz`) | **`1898 MHz`** (`1.90 GHz`) | Lower cache/cluster latency under load |
-| **Thermal Limits** | `75°C` / `85°C` CPU (`88°C` GPU) | **`80°C` / `90°C` CPU (`93°C` GPU)** | `+5°C` headroom for longer sustained peak performance |
+| **Big CPU (`Cortex-A78`)** | `2.40 GHz` (`2400 MHz`) | `2.70 GHz` (`2704 MHz`) | Universal boot stability; optional peak burst |
+| **Little CPU (`Cortex-A55`)** | `2.00 GHz` (`2002 MHz`) | `2.21 GHz` (`2210 MHz`) | Stock efficiency; optional UI/background boost |
+| **GPU (`Mali-G68 MP5`)** | `949 MHz` (Stock DVFS) | `1053 MHz` (`booster`) | Jitter-free stock UI animations; optional gaming OC |
+| **DSU Interconnect** | `1196 MHz` (`1.20 GHz`) | `1898 MHz` (`1.90 GHz`) | Lower cache/cluster latency when OC enabled |
+| **Thermal Limits** | `75°C` / `85°C` CPU (`88°C` GPU) | `80°C` / `90°C` CPU (`93°C` GPU) | Safe stock thermals; optional `+5°C` headroom |
 
 ---
 
 ## Key Features
 
-### <ins>Performance, Overclocking & Gaming</ins>
-* **Safe CPU & GPU Overclocking:** Pushes **Big (`A78`)** from `2.40 GHz` to **`2.70 GHz`**, **Little (`A55`)** from `2.00 GHz` to **`2.21 GHz`**, **DSU** from `1196 MHz` to **`1898 MHz`**, and **Mali-G68 GPU** from `949 MHz` to **`1053 MHz`** (running at stock voltage for silicon-wide stability).
-* **Extended Thermal Headroom (`+5°C`):** Raises thermal thresholds cleanly from stock (`75°C` switch-on, `85°C` CPU / `88°C` GPU) to **`80°C` switch-on, `90°C` CPU / `93°C` GPU** so clocks stay higher for longer during gaming and heavy workloads.
-* **120Hz UI & Touch Responsiveness:** Tuned Samsung **EMS (`energy_aware`)** governor rate limits (`2ms` up / `4ms` down on Big cores) and GPU `booster` DVFS (`12ms` polling + IOCTL interactive boost) for fluid 120Hz animations and scrolling.
+### <ins>Performance, Tuning & Gaming</ins>
+* **Stock Defaults for Universal Stability:** Boots at stock CPU/GPU/DSU frequencies, stock GPU DVFS governor/thresholds (for stutter-free 120Hz app animations), and `0%` voltage margin so every Exynos 1380 unit boots reliably without silicon-lottery crashes.
+* **Opt-In Overclocking & `+5°C` Thermal Headroom:** Power users can opt into **Big `2.70 GHz`**, **Little `2.21 GHz`**, **DSU `1898 MHz`**, **GPU `1053 MHz`**, and `+5°C` thermal limits via `exynos_oc_tune.enable_oc=1` in kernel cmdline.
 * **EEVDF CPU Scheduler (Linux 6.6 Backport, KABI-Safe):** Replaces legacy CFS heuristics with Earliest Eligible Virtual Deadline First scheduling (`avg_vruntime`, `vlag`, and augmented RB-tree deadline picking) while preserving full `vendor_dlkm` / `ems.ko` KABI compatibility for lower wakeup latency and steadier frame pacing under load.
 * **Sultan's CASS + Schedutil Runnable Boost:** Capacity Aware Superset Scheduler (`CONFIG_SCHED_CASS`) optimizes task placement across Little (`A55`) and Big (`A78`) clusters, paired with Linux 6.5 `cpu_util_cfs_boost()` for instant frequency ramp under multi-task contention.
 * **Sultan's SBalance IRQ Balancer (KABI-Safe):** Automatically balances hardware interrupts across Little cores (`0–3`) using an external `last_cpu` table (preserving full stock vendor DLKM KABI compatibility), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
@@ -101,8 +102,8 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 
 ## Optional Post-Boot Tuning (Root)
 
-### 1. Safe `-2%` Undervolting (`percent_margin`)
-Bizarre Kernel boots at **stock `0%` voltage** for silicon-wide stability. Rooted users can safely apply `-2%` undervolting post-boot via `/sys/kernel/percent_margin/`:
+### 1. Userspace Undervolting (`percent_margin`) & Frequency Control
+Bizarre Kernel boots at **stock clocks and `0%` voltage** for silicon-wide stability. Rooted users can apply custom undervolting post-boot via `/sys/kernel/percent_margin/` (or using **Franco Kernel Manager / Konabess / EXKM**):
 
 ```sh
 echo -2 > /sys/kernel/percent_margin/cpucl0_margin_percent
@@ -111,7 +112,20 @@ echo -2 > /sys/kernel/percent_margin/dsu_margin_percent
 echo -2 > /sys/kernel/percent_margin/g3d_margin_percent
 ```
 
-> **Safety Tip:** Test `-2` manually in a root shell first under gaming/benchmark load. Only add these lines to your KernelSU `service.sh` (e.g., `/data/adb/service.d/bizarre_tune.sh`) once confirmed stable on your chip.
+To adjust CPU/GPU max frequencies from userspace (e.g., in `/data/adb/service.d/bizarre_tune.sh`):
+
+```sh
+# CPU cluster max frequencies (kHz)
+echo 2002000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
+echo 2400000 > /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq
+
+# GPU max clock (kHz)
+echo 949000 > /sys/kernel/gpu/gpu_max_clock
+```
+
+To opt into the built-in CPU/GPU/DSU overclock + `+5°C` thermal headroom at boot, append `exynos_oc_tune.enable_oc=1` to your boot image kernel cmdline.
+
+> **Safety Tip:** Test `-2` undervolt manually in a root shell first under gaming/benchmark load. Only add these lines to your KernelSU `service.sh` (e.g., `/data/adb/service.d/bizarre_tune.sh`) once confirmed stable on your chip.
 
 ### 2. Boeffla Wakelock Blocker
 Block noisy kernel wakelocks to reduce overnight idle drain using **Franco Kernel Manager / EXKM**, or via root shell:

@@ -178,7 +178,7 @@ jobs:
               curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
             fi
           else
-            curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash
+            curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s 6f02d30148555d8bed2ac4a2da8e8063013bfa59
           fi
 
           if [[ "${{ matrix.kernelsu }}" == "ksu" && "${{ matrix.susfs }}" == "true" ]]; then

@@ -661,9 +661,18 @@ static struct notifier_block oc_module_nb = {
 	.priority = INT_MAX,
 };
 
+static bool enable_oc;
+module_param(enable_oc, bool, 0444);
+MODULE_PARM_DESC(enable_oc, "Enable built-in CPU/GPU/DSU overclock and +5C thermal headroom (default: 0 / stock)");
+
 static int __init exynos_oc_tune_init(void)
 {
 	int ret;
+
+	if (!enable_oc) {
+		pr_info("exynos_oc_tune: disabled by default (stock clocks, GPU DVFS, and thermals; set exynos_oc_tune.enable_oc=1 to enable)\n");
+		return 0;
+	}
 
 	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
