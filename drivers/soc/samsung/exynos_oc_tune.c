@@ -50,6 +50,38 @@ static bool enable_oc;
 module_param(enable_oc, bool, 0444);
 MODULE_PARM_DESC(enable_oc, "Start CPU/GPU at OC max and booster governor on boot (default: 0 / stock boot max, OC steps still exposed)");
 
+static bool oc;
+static void oc_apply_cpu_cap(unsigned int cpu, u32 target_khz)
+{
+	struct cpufreq_policy *policy = cpufreq_cpu_get(cpu);
+
+	if (!policy)
+		return;
+	if (policy->max_freq_req)
+		freq_qos_update_request(policy->max_freq_req, target_khz);
+	cpufreq_cpu_put(policy);
+}
+
+static int oc_param_set(const char *val, const struct kernel_param *kp)
+{
+	int ret = param_set_bool(val, kp);
+
+	if (ret)
+		return ret;
+
+	oc_apply_cpu_cap(0, oc ? OC_CPUCL0_MAX_KHZ : OC_CPUCL0_BOOT_KHZ);
+	oc_apply_cpu_cap(4, oc ? OC_CPUCL1_MAX_KHZ : OC_CPUCL1_BOOT_KHZ);
+	pr_info("exynos_oc_tune: runtime CPU OC %s\n", oc ? "enabled" : "disabled (stock)");
+	return 0;
+}
+
+static const struct kernel_param_ops oc_param_ops = {
+	.set = oc_param_set,
+	.get = param_get_bool,
+};
+module_param_cb(oc, &oc_param_ops, &oc, 0644);
+MODULE_PARM_DESC(oc, "Runtime CPU OC toggle: 1=2.21/2.70GHz, 0=stock 2.00/2.40GHz");
+
 static int oc_update_dt_raw(struct device_node *np, const char *name,
 			    void *value, int length)
 {
@@ -694,7 +726,7 @@ static int oc_cpufreq_policy_notify(struct notifier_block *nb,
 	struct cpufreq_policy *policy = data;
 	u32 boot_max = 0;
 
-	if (val != CPUFREQ_CREATE_POLICY || !policy)
+	if (val != CPUFREQ_CREATE_POLICY || !policy || oc)
 		return NOTIFY_DONE;
 
 	if (policy->cpu == 0)
@@ -718,6 +750,9 @@ static struct notifier_block oc_cpufreq_nb = {
 static int __init exynos_oc_tune_init(void)
 {
 	int ret;
+
+	if (enable_oc)
+		oc = true;
 
 	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
