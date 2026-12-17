@@ -205,6 +205,26 @@ out:
 	of_node_put(np);
 }
 
+/* Expose 1898 MHz DSU OPP in exynos-dsufreq DT before exynos_dsufreq.ko probes. */
+static void __init oc_tune_dsufreq_dt(void)
+{
+	struct device_node *np;
+	u32 cur_max = 0;
+	const u32 target = OC_DSU_MAX_KHZ;
+
+	np = of_find_compatible_node(NULL, NULL, "samsung,exynos-dsufreq");
+	if (!np)
+		return;
+
+	if (!of_property_read_u32(np, "max-freq", &cur_max) && cur_max < target) {
+		if (!oc_update_dt_u32_array(np, "max-freq", &target, 1))
+			pr_info("exynos_oc_tune: exposed DSU %u kHz in DT (was %u kHz)\n",
+				target, cur_max);
+	}
+
+	of_node_put(np);
+}
+
 /* Lift top-app fclamp ceilings from 2002/2400 MHz to 2210/2704 MHz. */
 static void __init oc_tune_fclamp_dt(void)
 {
@@ -701,6 +721,7 @@ static int __init exynos_oc_tune_init(void)
 
 	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
+	oc_tune_dsufreq_dt();
 	oc_tune_fclamp_dt();
 	oc_tune_ufcc_dt();
 	oc_tune_mfc_dt();
