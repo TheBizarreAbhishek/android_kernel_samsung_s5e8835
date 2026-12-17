@@ -1,0 +1,6 @@
+id=bizarre_companion
+name=Bizarre Kernel Companion
+version=v1.0.0
+versionCode=100
+author=TheBizarreAbhishek
+description=WebUI & boot persistence for Bizarre Kernel (CPU/GPU/DSU OC, UV, USB Fast Charge, Wakelock Blocker) with 45s bootloop protection.

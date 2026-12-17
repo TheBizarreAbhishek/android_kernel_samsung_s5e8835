@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+  <title>Bizarre Kernel Companion</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --card: #151923;
+      --border: #232938;
+      --text: #eef1f7;
+      --muted: #8b95ab;
+      --accent: #4c8dff;
+      --ok: #34c759;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
+    h1 { font-size: 20px; margin: 4px 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 16px; word-break: break-word; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+    .stat .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .4px; }
+    .stat .v { font-size: 15px; font-weight: 600; margin-top: 3px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 14px; }
+    .row { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); gap: 12px; }
+    .row:last-child { border-bottom: none; }
+    .title { font-size: 15px; font-weight: 600; }
+    .desc { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #2c3345; border-radius: 999px; transition: .2s; cursor: pointer; }
+    .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    input:checked + .slider { background: var(--accent); }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .pills { display: flex; gap: 6px; flex-shrink: 0; }
+    .pill { border: 1px solid var(--border); background: #1c2230; color: var(--text); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1e2534; border: 1px solid var(--border); padding: 8px 14px; border-radius: 999px; font-size: 12px; opacity: 0; transition: .2s; pointer-events: none; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <h1>Bizarre Kernel Companion</h1>
+  <div class="sub" id="kver">Loading kernel info...</div>
+
+  <div class="grid">
+    <div class="stat"><div class="k">CPU Big Max</div><div class="v" id="s-cpu">--</div></div>
+    <div class="stat"><div class="k">GPU Max</div><div class="v" id="s-gpu">--</div></div>
+    <div class="stat"><div class="k">DSU Max</div><div class="v" id="s-dsu">--</div></div>
+    <div class="stat"><div class="k">Voltage Margin</div><div class="v" id="s-uv">--</div></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><div class="title">CPU Overclock</div><div class="desc">2.21 GHz LITTLE / 2.70 GHz BIG (vs 2.00 / 2.40 GHz)</div></div>
+      <label class="switch"><input type="checkbox" id="OC" onchange="setOpt('OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="title">GPU Overclock</div><div class="desc">1053 MHz Mali-G68 (vs stock 949 MHz)</div></div>
+      <label class="switch"><input type="checkbox" id="GPU_OC" onchange="setOpt('GPU_OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="title">DSU Overclock</div><div class="desc">1898 MHz interconnect (vs stock 1196 MHz)</div></div>
+      <label class="switch"><input type="checkbox" id="DSU_OC" onchange="setOpt('DSU_OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="title">Undervolt</div><div class="desc">CPU, DSU &amp; GPU percent_margin (-2% recommended)</div></div>
+      <div class="pills" id="uv-pills">
+        <button class="pill" data-v="0" onclick="setOpt('UV', 0)">0%</button>
+        <button class="pill" data-v="-1" onclick="setOpt('UV', -1)">-1%</button>
+        <button class="pill" data-v="-2" onclick="setOpt('UV', -2)">-2%</button>
+        <button class="pill" data-v="-3" onclick="setOpt('UV', -3)">-3%</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><div class="title">USB Fast Charge (900 mA)</div><div class="desc">Boost PC/SDP USB charging from 500 mA to 900 mA</div></div>
+      <label class="switch"><input type="checkbox" id="FAST_CHARGE" onchange="setOpt('FAST_CHARGE', this.checked ? 1 : 0)"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div><div class="title">Wakelock Blocker</div><div class="desc">Block wlan_rx_wake;NETLINK for lower idle drain</div></div>
+      <label class="switch"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="sub">45s bootloop protection active: if OC/UV causes a crash within 45s of boot, settings reset to stock automatically.</div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const APPLY = "/data/adb/modules/bizarre_companion/apply.sh";
+    let cbId = 0;
+    function execKsu(cmd) {
+      return new Promise((resolve, reject) => {
+        if (typeof ksu === "undefined" || !ksu.exec) {
+          reject(new Error("KernelSU WebUI bridge not available"));
+          return;
+        }
+        const name = "ksu_cb_" + (++cbId);
+        window[name] = (errno, stdout, stderr) => {
+          delete window[name];
+          if (errno !== 0) reject(new Error(stderr || "exec failed"));
+          else resolve(stdout);
+        };
+        ksu.exec(cmd, "{}", name);
+      });
+    }
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+    async function refresh() {
+      try {
+        const out = await execKsu(`sh ${APPLY} status`);
+        const d = JSON.parse(out.trim());
+        document.getElementById("kver").textContent = d.kernel || "Bizarre Kernel";
+        document.getElementById("s-cpu").textContent = Math.round(Number(d.cpu_big) / 1000) + " MHz";
+        document.getElementById("s-gpu").textContent = Math.round(Number(d.gpu_max) / 1000) + " MHz";
+        document.getElementById("s-dsu").textContent = Math.round(Number(d.dsu_max) / 1000) + " MHz";
+        document.getElementById("s-uv").textContent = d.uv_cur + "%";
+        ["OC", "GPU_OC", "DSU_OC", "FAST_CHARGE", "WL_BLOCK"].forEach(k => {
+          document.getElementById(k).checked = Number(d[k]) === 1;
+        });
+        document.querySelectorAll("#uv-pills .pill").forEach(btn => {
+          btn.classList.toggle("active", Number(btn.dataset.v) === Number(d.UV));
+        });
+      } catch (e) {
+        document.getElementById("kver").textContent = e.message;
+      }
+    }
+    async function setOpt(key, val) {
+      try {
+        await execKsu(`sh ${APPLY} set ${key} ${val}`);
+        toast(`Applied ${key}=${val}`);
+        await refresh();
+      } catch (e) {
+        toast("Failed: " + e.message);
+      }
+    }
+    refresh();
+  </script>
+</body>
+</html>

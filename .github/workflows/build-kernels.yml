@@ -416,7 +416,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: Makefile
+          sparse-checkout: |
+            Makefile
+            companion
 
       - id: meta
         run: |
@@ -430,6 +432,11 @@ jobs:
           pattern: Bizarre-Kernel-*
           path: /home/runner/release
           merge-multiple: true
+
+      - name: Package Bizarre Companion module
+        run: |
+          mkdir -p /home/runner/release
+          (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.meta.outputs.DATE }}.zip" .)
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2.6.1
