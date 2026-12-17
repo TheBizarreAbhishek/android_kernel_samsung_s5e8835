@@ -102,30 +102,29 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 
 ## Optional Post-Boot Tuning (Root)
 
-### 1. Userspace Undervolting (`percent_margin`) & Frequency Control
-Bizarre Kernel boots at **stock clocks and `0%` voltage** for silicon-wide stability. Rooted users can apply custom undervolting post-boot via `/sys/kernel/percent_margin/` (or using **Franco Kernel Manager / Konabess / EXKM**):
+### 1. Userspace Overclock (`exynos_oc_tune`) & Undervolting (`percent_margin`)
+Bizarre Kernel exposes all OC OPP steps (`2.21 / 2.70 GHz` CPU, `1053 MHz` GPU, `1898 MHz` DSU) and `+5°C` thermal headroom by default while capping CPU & DSU to stock clocks at boot (`0%` voltage) for silicon-wide stability.
+
+**One-command runtime CPU OC toggle (root):**
 
 ```sh
-echo -2 > /sys/kernel/percent_margin/cpucl0_margin_percent
-echo -2 > /sys/kernel/percent_margin/cpucl1_margin_percent
-echo -2 > /sys/kernel/percent_margin/dsu_margin_percent
-echo -2 > /sys/kernel/percent_margin/g3d_margin_percent
+# Enable CPU OC (2.21 GHz LITTLE / 2.70 GHz BIG); use 0 to restore stock (2.00 / 2.40 GHz)
+echo 1 > /sys/module/exynos_oc_tune/parameters/oc
+
+# Optional: GPU & DSU max clocks (kHz)
+echo 1053000 > /sys/kernel/gpu/gpu_max_clock
+echo 1898000 > /sys/devices/platform/exynos-dsufreq/dsufreq/scaling_max_freq
 ```
 
-To adjust CPU/GPU max frequencies from userspace (e.g., in `/data/adb/service.d/bizarre_tune.sh`):
+**Safe `-2%` undervolting (root):**
 
 ```sh
-# CPU cluster max frequencies (kHz)
-echo 2002000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq
-echo 2400000 > /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq
-
-# GPU max clock (kHz)
-echo 949000 > /sys/kernel/gpu/gpu_max_clock
+for f in cpucl0 cpucl1 dsu g3d; do echo -2 > /sys/kernel/percent_margin/${f}_margin_percent; done
 ```
 
-To opt into the built-in CPU/GPU/DSU overclock + `+5°C` thermal headroom at boot, append `exynos_oc_tune.enable_oc=1` to your boot image kernel cmdline.
+To start at full OC clocks + `booster` GPU governor from boot, append `exynos_oc_tune.enable_oc=1` to your boot image kernel cmdline (or use **Franco Kernel Manager / EXKM**).
 
-> **Safety Tip:** Test `-2` undervolt manually in a root shell first under gaming/benchmark load. Only add these lines to your KernelSU `service.sh` (e.g., `/data/adb/service.d/bizarre_tune.sh`) once confirmed stable on your chip.
+> **Safety Tip:** Test OC and `-2` undervolt manually in a root shell first under gaming/benchmark load. Only add these lines to your KernelSU `service.sh` (e.g., `/data/adb/service.d/bizarre_tune.sh`) once confirmed stable on your chip.
 
 ### 2. Boeffla Wakelock Blocker
 Block noisy kernel wakelocks to reduce overnight idle drain using **Franco Kernel Manager / EXKM**, or via root shell:
