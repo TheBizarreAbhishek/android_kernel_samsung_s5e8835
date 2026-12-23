@@ -2,18 +2,30 @@
 /*
  * Built-in safe SRAM overclocking and +5C thermal headroom tuner for
  * Exynos 1380 (s5e8835) when vendor modules load from vendor_boot.
- * Runs at stock voltage (0% margin) for silicon-wide stability; users can
- * apply custom undervolts post-boot via /sys/kernel/percent_margin/.
+ *
+ * Boots at stock CPU/GPU/DSU clocks, stock GPU DVFS, stock thermals, and
+ * stock voltage (0% margin) by default while keeping OC OPP steps exposed.
+ * Userspace / Bizarre Kernel Companion can toggle OC domains live via:
+ *   /sys/module/exynos_oc_tune/parameters/oc          (CPU 2.21/2.70 GHz)
+ *   /sys/module/exynos_oc_tune/parameters/gpu_oc      (GPU 1053 MHz)
+ *   /sys/module/exynos_oc_tune/parameters/dsu_oc      (DSU 1898 MHz)
+ *   /sys/module/exynos_oc_tune/parameters/thermal_oc  (+5C BIG/LITTLE/G3D)
+ * Or start fully overclocked at boot with cmdline: exynos_oc_tune.enable_oc=1
  */
 
 #include <linux/cpufreq.h>
+#include <linux/device.h>
 #include <linux/errno.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/moduleparam.h>
+#include <linux/mutex.h>
 #include <linux/notifier.h>
 #include <linux/of.h>
+#include <linux/of_platform.h>
+#include <linux/platform_device.h>
+#include <linux/pm_qos.h>
 #include <linux/slab.h>
 #include <linux/string.h>
 #include <linux/thermal.h>
@@ -22,16 +34,21 @@
 
 #include "cal-if/cmucal.h"
 
+#define OC_CPUCL0_BOOT_KHZ	2002000U
+#define OC_CPUCL1_BOOT_KHZ	2400000U
 #define OC_CPUCL0_MAX_KHZ	2210000U
 #define OC_CPUCL1_MAX_KHZ	2704000U
+
+#define OC_DSU_BOOT_KHZ		1196000U
 #define OC_DSU_MAX_KHZ		1898000U
+
+#define OC_GPU_BOOT_KHZ		949000U
 #define OC_GPU_MAX_KHZ		1053000U
 #define OC_MIF_SAFE_MAX_KHZ	2093000U
 #define OC_MFC_MAX_KHZ		666000U
 #define OC_INT_MAX_KHZ		666000U
 #define OC_MFC_HIGH_THRD_MB	1000000U
-#define OC_CPUCL0_BOOT_KHZ	2002000U
-#define OC_CPUCL1_BOOT_KHZ	2400000U
+
 #define OC_ACME_CPUCL0_CAL_ID	0xb040002U
 #define OC_ACME_CPUCL1_CAL_ID	0xb040003U
 
@@ -42,37 +59,336 @@
 #define OC_GPU_HIGHSPEED_KHZ	754000U
 #define OC_GPU_HIGHSPEED_LOAD	70U
 
+/* Must match gpex_clock.h (mali_kbase.ko vendor module ABI). */
+#define OC_GPU_CMD_MAX_LOCK	0
+#define OC_GPU_CMD_MAX_UNLOCK	2
+#define OC_GPU_LOCK_CLBOOST	3
+
 #define OC_THERMAL_DELTA_MC	5000
 #define OC_SWITCH_ON_MAX_MC	82000
 #define OC_CONTROL_MAX_MC	95000
+#define OC_INIT_MAX_RETRIES	15
+
+static DEFINE_MUTEX(oc_lock);
 
 static bool enable_oc;
 module_param(enable_oc, bool, 0444);
-MODULE_PARM_DESC(enable_oc, "Start CPU/GPU at OC max and booster governor on boot (default: 0 / stock boot max, OC steps still exposed)");
+MODULE_PARM_DESC(enable_oc, "Start with CPU/GPU/DSU OC, +5C thermals, and booster GPU governor on boot (default: 0 / stock)");
 
 static bool oc;
-static void oc_apply_cpu_cap(unsigned int cpu, u32 target_khz)
-{
-	struct cpufreq_policy *policy = cpufreq_cpu_get(cpu);
+static bool gpu_oc;
+static bool dsu_oc;
+static bool thermal_oc;
 
-	if (!policy)
-		return;
-	if (policy->max_freq_req)
-		freq_qos_update_request(policy->max_freq_req, target_khz);
-	cpufreq_cpu_put(policy);
+/* Dedicated CPU FREQ_QOS_MAX requests so userspace/daemons cannot bypass oc=0. */
+struct oc_cpu_cluster {
+	unsigned int cpu;
+	u32 boot_khz;
+	u32 max_khz;
+	bool active;
+	struct freq_qos_request req;
+};
+
+static struct oc_cpu_cluster oc_clusters[2] = {
+	{ .cpu = 0, .boot_khz = OC_CPUCL0_BOOT_KHZ, .max_khz = OC_CPUCL0_MAX_KHZ },
+	{ .cpu = 4, .boot_khz = OC_CPUCL1_BOOT_KHZ, .max_khz = OC_CPUCL1_MAX_KHZ },
+};
+
+/* Dedicated DSU DEV_PM_QOS_MAX_FREQUENCY request against exynos-dsufreq. */
+static struct dev_pm_qos_request oc_dsu_max_qos;
+static bool oc_dsu_qos_added;
+static int oc_dsu_retries;
+
+/* Mali GPU CLBOOST_LOCK state (unused for MAX_LOCK by stock mali_kbase.ko). */
+static int (*oc_gpu_lock_fn)(int lock_command, int lock_type, int clock);
+static int (*oc_gpu_get_max_fn)(void);
+static bool oc_gpu_ready;
+static int oc_gpu_retries;
+
+/* Saved stock thermal trips per zone so thermal_oc can be toggled live. */
+struct oc_thermal_trip_state {
+	enum thermal_trip_type expected_type;
+	int trip_idx;
+	int min_cur;
+	int max_cur;
+	int hard_cap;
+	bool saved;
+	int orig_temp;
+};
+
+struct oc_thermal_zone_state {
+	const char *name;
+	struct oc_thermal_trip_state trips[2];
+};
+
+static struct oc_thermal_zone_state oc_thermal_zones[] = {
+	{
+		.name = "BIG",
+		.trips = {
+			{ THERMAL_TRIP_ACTIVE, 1, 60000, 77000, OC_SWITCH_ON_MAX_MC },
+			{ THERMAL_TRIP_PASSIVE, 2, 75000, 89000, OC_CONTROL_MAX_MC },
+		},
+	},
+	{
+		.name = "LITTLE",
+		.trips = {
+			{ THERMAL_TRIP_ACTIVE, 1, 60000, 77000, OC_SWITCH_ON_MAX_MC },
+			{ THERMAL_TRIP_PASSIVE, 2, 75000, 89000, OC_CONTROL_MAX_MC },
+		},
+	},
+	{
+		.name = "G3D",
+		.trips = {
+			{ THERMAL_TRIP_ACTIVE, 1, 60000, 77000, OC_SWITCH_ON_MAX_MC },
+			{ THERMAL_TRIP_PASSIVE, 2, 75000, 89000, OC_CONTROL_MAX_MC },
+		},
+	},
+};
+
+static void oc_apply_cpu_caps_locked(bool enabled)
+{
+	unsigned int i;
+
+	for (i = 0; i < ARRAY_SIZE(oc_clusters); i++) {
+		struct oc_cpu_cluster *cl = &oc_clusters[i];
+		u32 target = enabled ? cl->max_khz : cl->boot_khz;
+		int ret;
+
+		if (!cl->active)
+			continue;
+
+		ret = freq_qos_update_request(&cl->req, target);
+		if (ret < 0)
+			pr_warn("exynos_oc_tune: failed to update cpu%u max cap to %u kHz (%d)\n",
+				cl->cpu, target, ret);
+	}
+}
+
+static bool oc_apply_gpu_cap_locked(bool enabled)
+{
+	struct device_node *np;
+	struct platform_device *pdev;
+	int max_clk, ret;
+
+	if (!oc_gpu_ready) {
+		np = of_find_compatible_node(NULL, NULL, "arm,mali");
+		if (!np)
+			return false;
+
+		pdev = of_find_device_by_node(np);
+		of_node_put(np);
+		if (!pdev)
+			return false;
+
+		if (!device_is_bound(&pdev->dev)) {
+			put_device(&pdev->dev);
+			return false;
+		}
+		put_device(&pdev->dev);
+
+		oc_gpu_lock_fn = (void *)module_kallsyms_lookup_name(
+			"mali_kbase:gpex_clock_lock_clock");
+		oc_gpu_get_max_fn = (void *)module_kallsyms_lookup_name(
+			"mali_kbase:gpex_clock_get_max_clock");
+		if (!oc_gpu_lock_fn || !oc_gpu_get_max_fn) {
+			pr_warn_once("exynos_oc_tune: mali_kbase clock lock symbols not found\n");
+			return true;
+		}
+
+		max_clk = oc_gpu_get_max_fn();
+		if (max_clk < (int)OC_GPU_BOOT_KHZ)
+			return false;
+
+		oc_gpu_ready = true;
+	}
+
+	if (!oc_gpu_lock_fn)
+		return true;
+
+	if (enabled)
+		ret = oc_gpu_lock_fn(OC_GPU_CMD_MAX_UNLOCK, OC_GPU_LOCK_CLBOOST, 0);
+	else
+		ret = oc_gpu_lock_fn(OC_GPU_CMD_MAX_LOCK, OC_GPU_LOCK_CLBOOST,
+				     OC_GPU_BOOT_KHZ);
+
+	if (ret)
+		pr_warn("exynos_oc_tune: failed to %s GPU cap (%d)\n",
+			enabled ? "unlock" : "apply stock", ret);
+	else
+		pr_info("exynos_oc_tune: GPU max %s (%u kHz)\n",
+			enabled ? "unlocked" : "capped to stock",
+			enabled ? OC_GPU_MAX_KHZ : OC_GPU_BOOT_KHZ);
+
+	return true;
+}
+
+static bool oc_apply_dsu_cap_locked(bool enabled)
+{
+	u32 target = enabled ? OC_DSU_MAX_KHZ : OC_DSU_BOOT_KHZ;
+	int ret;
+
+	if (!oc_dsu_qos_added) {
+		struct device_node *np;
+		struct platform_device *pdev;
+
+		np = of_find_compatible_node(NULL, NULL, "samsung,exynos-dsufreq");
+		if (!np)
+			return false;
+
+		pdev = of_find_device_by_node(np);
+		of_node_put(np);
+		if (!pdev)
+			return false;
+
+		if (!device_is_bound(&pdev->dev)) {
+			put_device(&pdev->dev);
+			return false;
+		}
+
+		ret = dev_pm_qos_add_request(&pdev->dev, &oc_dsu_max_qos,
+					     DEV_PM_QOS_MAX_FREQUENCY, target);
+		if (ret < 0) {
+			put_device(&pdev->dev);
+			pr_warn("exynos_oc_tune: dev_pm_qos_add_request failed for DSU (%d)\n",
+				ret);
+			return false;
+		}
+
+		/* Keep device reference while oc_dsu_max_qos is registered. */
+		oc_dsu_qos_added = true;
+		pr_info("exynos_oc_tune: DSU max %s (%u kHz)\n",
+			enabled ? "unlocked" : "capped to stock", target);
+		return true;
+	}
+
+	ret = dev_pm_qos_update_request(&oc_dsu_max_qos, target);
+	if (ret < 0)
+		pr_warn("exynos_oc_tune: failed to update DSU max cap to %u kHz (%d)\n",
+			target, ret);
+	else
+		pr_info("exynos_oc_tune: DSU max %s (%u kHz)\n",
+			enabled ? "unlocked" : "capped to stock", target);
+
+	return true;
+}
+
+static int oc_thermal_retries;
+
+static bool oc_apply_thermal_zones_locked(bool enabled)
+{
+	unsigned int i, j;
+	bool all_saved = true;
+
+	for (i = 0; i < ARRAY_SIZE(oc_thermal_zones); i++) {
+		struct oc_thermal_zone_state *zs = &oc_thermal_zones[i];
+		struct thermal_zone_device *tz;
+		bool changed = false;
+
+		tz = thermal_zone_get_zone_by_name(zs->name);
+		if (IS_ERR(tz) || !tz->ops ||
+		    !tz->ops->get_trip_temp || !tz->ops->set_trip_temp) {
+			all_saved = false;
+			continue;
+		}
+
+		for (j = 0; j < ARRAY_SIZE(zs->trips); j++) {
+			struct oc_thermal_trip_state *ts = &zs->trips[j];
+			enum thermal_trip_type type;
+			int cur_temp, target;
+
+			if (!ts->saved) {
+				if (tz->ops->get_trip_type &&
+				    (tz->ops->get_trip_type(tz, ts->trip_idx, &type) ||
+				     type != ts->expected_type)) {
+					all_saved = false;
+					continue;
+				}
+
+				if (tz->ops->get_trip_temp(tz, ts->trip_idx, &cur_temp)) {
+					all_saved = false;
+					continue;
+				}
+
+				if (cur_temp < ts->min_cur || cur_temp > ts->max_cur) {
+					all_saved = false;
+					continue;
+				}
+
+				ts->orig_temp = cur_temp;
+				ts->saved = true;
+			} else if (tz->ops->get_trip_temp(tz, ts->trip_idx, &cur_temp)) {
+				continue;
+			}
+
+			target = enabled ? min(ts->orig_temp + OC_THERMAL_DELTA_MC,
+					       ts->hard_cap)
+					 : ts->orig_temp;
+			if (target == cur_temp)
+				continue;
+
+			if (!tz->ops->set_trip_temp(tz, ts->trip_idx, target))
+				changed = true;
+		}
+
+		if (changed) {
+			thermal_zone_device_update(tz, THERMAL_EVENT_UNSPECIFIED);
+			pr_info("exynos_oc_tune: %s thermal trips %s\n",
+				zs->name, enabled ? "raised (+5C)" : "restored to stock");
+		}
+	}
+
+	return all_saved;
 }
 
 static int oc_param_set(const char *val, const struct kernel_param *kp)
 {
-	int ret = param_set_bool(val, kp);
+	int ret;
 
-	if (ret)
-		return ret;
+	mutex_lock(&oc_lock);
+	ret = param_set_bool(val, kp);
+	if (!ret) {
+		oc_apply_cpu_caps_locked(oc);
+		pr_info("exynos_oc_tune: runtime CPU OC %s\n",
+			oc ? "enabled (2.21/2.70 GHz)" : "disabled (stock 2.00/2.40 GHz)");
+	}
+	mutex_unlock(&oc_lock);
+	return ret;
+}
 
-	oc_apply_cpu_cap(0, oc ? OC_CPUCL0_MAX_KHZ : OC_CPUCL0_BOOT_KHZ);
-	oc_apply_cpu_cap(4, oc ? OC_CPUCL1_MAX_KHZ : OC_CPUCL1_BOOT_KHZ);
-	pr_info("exynos_oc_tune: runtime CPU OC %s\n", oc ? "enabled" : "disabled (stock)");
-	return 0;
+static int gpu_oc_param_set(const char *val, const struct kernel_param *kp)
+{
+	int ret;
+
+	mutex_lock(&oc_lock);
+	ret = param_set_bool(val, kp);
+	if (!ret)
+		oc_apply_gpu_cap_locked(gpu_oc);
+	mutex_unlock(&oc_lock);
+	return ret;
+}
+
+static int dsu_oc_param_set(const char *val, const struct kernel_param *kp)
+{
+	int ret;
+
+	mutex_lock(&oc_lock);
+	ret = param_set_bool(val, kp);
+	if (!ret)
+		oc_apply_dsu_cap_locked(dsu_oc);
+	mutex_unlock(&oc_lock);
+	return ret;
+}
+
+static int thermal_oc_param_set(const char *val, const struct kernel_param *kp)
+{
+	int ret;
+
+	mutex_lock(&oc_lock);
+	ret = param_set_bool(val, kp);
+	if (!ret)
+		oc_apply_thermal_zones_locked(thermal_oc);
+	mutex_unlock(&oc_lock);
+	return ret;
 }
 
 static const struct kernel_param_ops oc_param_ops = {
@@ -81,6 +397,27 @@ static const struct kernel_param_ops oc_param_ops = {
 };
 module_param_cb(oc, &oc_param_ops, &oc, 0644);
 MODULE_PARM_DESC(oc, "Runtime CPU OC toggle: 1=2.21/2.70GHz, 0=stock 2.00/2.40GHz");
+
+static const struct kernel_param_ops gpu_oc_param_ops = {
+	.set = gpu_oc_param_set,
+	.get = param_get_bool,
+};
+module_param_cb(gpu_oc, &gpu_oc_param_ops, &gpu_oc, 0644);
+MODULE_PARM_DESC(gpu_oc, "Runtime GPU OC toggle: 1=1053MHz, 0=stock 949MHz");
+
+static const struct kernel_param_ops dsu_oc_param_ops = {
+	.set = dsu_oc_param_set,
+	.get = param_get_bool,
+};
+module_param_cb(dsu_oc, &dsu_oc_param_ops, &dsu_oc, 0644);
+MODULE_PARM_DESC(dsu_oc, "Runtime DSU OC toggle: 1=1898MHz, 0=stock 1196MHz");
+
+static const struct kernel_param_ops thermal_oc_param_ops = {
+	.set = thermal_oc_param_set,
+	.get = param_get_bool,
+};
+module_param_cb(thermal_oc, &thermal_oc_param_ops, &thermal_oc, 0644);
+MODULE_PARM_DESC(thermal_oc, "Runtime +5C thermal headroom toggle: 1=+5C, 0=stock");
 
 static int oc_update_dt_raw(struct device_node *np, const char *name,
 			    void *value, int length)
@@ -143,6 +480,8 @@ static int oc_update_dt_string(struct device_node *np, const char *name,
 /*
  * Prepend the SRAM-native 1053 MHz G3D step into the in-memory Mali DT node
  * before mali_kbase.ko probes, keeping MIF capped at the LPDDR4X 2093 MHz limit.
+ * Stock governor, polling, and 221-949 MHz thresholds remain untouched unless
+ * enable_oc=1; runtime gpu_oc=0 holds CLBOOST_LOCK at 949 MHz until enabled.
  */
 static void __init oc_tune_gpu_dt(void)
 {
@@ -188,7 +527,7 @@ static void __init oc_tune_gpu_dt(void)
 	if (new_table[cols] >= OC_GPU_MAX_KHZ)
 		goto out;
 
-	/* New top GPU step: 1053 MHz with 82% down / 100% up thresholds */
+	/* New top GPU step: 1053 MHz with 82% down / 100% up thresholds. */
 	new_table[0] = OC_GPU_MAX_KHZ;
 	new_table[1] = 82;
 	new_table[2] = 100;
@@ -198,18 +537,20 @@ static void __init oc_tune_gpu_dt(void)
 	new_table[6] = 0;
 	new_table[7] = 0;
 
-	/* Allow 949 MHz to step up to 1053 MHz above 95% GPU load */
+	/* Allow 949 MHz -> 1053 MHz when gpu_oc=1 (blocked while capped at 949 MHz). */
 	if (new_table[cols + 2] >= 100)
 		new_table[cols + 2] = 95;
 
-	/* Lower mid-step up-thresholds so 120Hz blur/UI avoids stalling at 221-455 MHz */
-	for (row = 1; row <= rows; row++) {
-		u32 *rowp = new_table + row * cols;
+	/* Keep mid-step DVFS thresholds strictly stock unless enable_oc=1. */
+	if (enable_oc) {
+		for (row = 1; row <= rows; row++) {
+			u32 *rowp = new_table + row * cols;
 
-		if (rowp[0] < 552000U && rowp[2] > 75U)
-			rowp[2] = 75U;
-		else if (rowp[0] <= 650000U && rowp[2] > 82U)
-			rowp[2] = 82U;
+			if (rowp[0] < 552000U && rowp[2] > 75U)
+				rowp[2] = 75U;
+			else if (rowp[0] <= 650000U && rowp[2] > 82U)
+				rowp[2] = 82U;
+		}
 	}
 
 	new_size[0] = rows + 1;
@@ -221,6 +562,12 @@ static void __init oc_tune_gpu_dt(void)
 	if (!ret)
 		ret = oc_update_dt_u32_array(np, "gpu_max_clock", &max_val, 1);
 
+	if (ret) {
+		pr_warn("exynos_oc_tune: failed to expose G3D %u kHz in DT (%d)\n",
+			OC_GPU_MAX_KHZ, ret);
+		goto out;
+	}
+
 	if (enable_oc) {
 		if (oc_update_dt_u32_array(np, "gpu_dvfs_polling_time", &polling, 1) ||
 		    oc_update_dt_u32_array(np, "interactive_info", interactive, 3) ||
@@ -228,9 +575,9 @@ static void __init oc_tune_gpu_dt(void)
 			pr_warn("exynos_oc_tune: failed to apply responsive GPU DVFS DT props\n");
 	}
 
-	if (!ret)
-		pr_info("exynos_oc_tune: exposed G3D %u kHz in DT (gov=%s)\n",
-			OC_GPU_MAX_KHZ, enable_oc ? "booster" : "stock");
+	pr_info("exynos_oc_tune: exposed G3D %u kHz in DT (boot_cap=%s, gov=%s)\n",
+		OC_GPU_MAX_KHZ, gpu_oc ? "off" : "949000 kHz",
+		enable_oc ? "booster" : "stock");
 
 out:
 	kfree(new_table);
@@ -257,7 +604,7 @@ static void __init oc_tune_dsufreq_dt(void)
 	of_node_put(np);
 }
 
-/* Lift top-app fclamp ceilings from 2002/2400 MHz to 2210/2704 MHz. */
+/* Lift top-app fclamp ceilings from 2002/2400 MHz to 2210/2704 MHz for runtime oc=1. */
 static void __init oc_tune_fclamp_dt(void)
 {
 	struct device_node *np = NULL;
@@ -267,7 +614,7 @@ static void __init oc_tune_fclamp_dt(void)
 	for_each_node_by_name(np, "fclamp") {
 		if (of_property_read_u32_array(np, "max-freq", freqs, 2))
 			continue;
-		if (freqs[0] == 2002000U && freqs[1] == 2400000U)
+		if (freqs[0] == OC_CPUCL0_BOOT_KHZ && freqs[1] == OC_CPUCL1_BOOT_KHZ)
 			oc_update_dt_u32_array(np, "max-freq", target, 2);
 	}
 }
@@ -282,6 +629,7 @@ static void __init oc_patch_ufcc_limit_table(struct device_node *limits_np,
 	struct device_node *np;
 	u32 *buf;
 	int n, extra, new_n, i;
+	bool changed = false;
 
 	np = of_get_child_by_name(limits_np, child_name);
 	if (!np)
@@ -291,18 +639,20 @@ static void __init oc_patch_ufcc_limit_table(struct device_node *limits_np,
 	if (n <= 0 || (n % 5) != 0 || n > 512)
 		goto out_put;
 
-	/* Inspect first element to avoid double-prepending if already patched. */
-	buf = kcalloc(n + ARRAY_SIZE(oc_freqs) * 5, sizeof(u32), GFP_KERNEL);
+	extra = ARRAY_SIZE(oc_freqs);
+	buf = kcalloc(n + extra * 5, sizeof(u32), GFP_KERNEL);
 	if (!buf)
 		goto out_put;
 
-	extra = ARRAY_SIZE(oc_freqs);
 	if (of_property_read_u32_array(np, "table", buf + extra * 5, n))
 		goto out_free;
 
+	/* Avoid double-prepending if already patched. */
 	if (buf[extra * 5] >= 2496000U) {
 		memmove(buf, buf + extra * 5, n * sizeof(u32));
 		extra = 0;
+	} else {
+		changed = true;
 	}
 
 	new_n = n + extra * 5;
@@ -318,11 +668,14 @@ static void __init oc_patch_ufcc_limit_table(struct device_node *limits_np,
 
 	/* Replace obsolete 2002 MHz LITTLE ceiling (snaps down to 1920 in max-limit). */
 	for (i = extra * 5; i < new_n; i += 5) {
-		if (buf[i + 2] == 2002000U)
+		if (buf[i + 2] == OC_CPUCL0_BOOT_KHZ) {
 			buf[i + 2] = is_min ? 2016000U : OC_CPUCL0_MAX_KHZ;
+			changed = true;
+		}
 	}
 
-	oc_update_dt_u32_array(np, "table", buf, new_n);
+	if (changed)
+		oc_update_dt_u32_array(np, "table", buf, new_n);
 
 out_free:
 	kfree(buf);
@@ -348,35 +701,6 @@ static void __init oc_tune_ufcc_dt(void)
 	}
 	of_node_put(ufc_np);
 	of_node_put(ufcc_np);
-}
-
-static int __init oc_update_dt_str(struct device_node *np, const char *name,
-				    const char *val)
-{
-	struct property *prop;
-	int ret;
-
-	prop = kzalloc(sizeof(*prop), GFP_KERNEL);
-	if (!prop)
-		return -ENOMEM;
-
-	prop->name = kstrdup(name, GFP_KERNEL);
-	prop->value = kstrdup(val, GFP_KERNEL);
-	if (!prop->name || !prop->value) {
-		kfree(prop->name);
-		kfree(prop->value);
-		kfree(prop);
-		return -ENOMEM;
-	}
-	prop->length = strlen(val) + 1;
-
-	ret = of_update_property(np, prop);
-	if (ret) {
-		kfree(prop->name);
-		kfree(prop->value);
-		kfree(prop);
-	}
-	return ret;
 }
 
 static void __init oc_patch_mfc_variant(struct device_node *mfc_np,
@@ -496,7 +820,7 @@ static void __init oc_tune_is_dvfs_dt(void)
 
 		snprintf(prop_name, sizeof(prop_name), "%scpu", uhd60_prefixes[p]);
 		if (of_property_read_string(tbl_np, prop_name, &cur_str) &&
-		    !oc_update_dt_str(tbl_np, prop_name, "0-7"))
+		    !oc_update_dt_string(tbl_np, prop_name, "0-7"))
 			changed = true;
 	}
 
@@ -523,7 +847,7 @@ static void __init oc_tune_is_dvfs_dt(void)
 			cpu_props[n_cpu++] = pp->name;
 	}
 	for (i = 0; i < n_cpu; i++) {
-		if (!oc_update_dt_str(tbl_np, cpu_props[i], "0-7"))
+		if (!oc_update_dt_string(tbl_np, cpu_props[i], "0-7"))
 			changed = true;
 	}
 
@@ -595,7 +919,7 @@ static void oc_unlock_cmupmucal_vclk(void)
 	    vclk_list[3].id != (ACPM_VCLK_TYPE | 3) ||
 	    vclk_list[4].id != (ACPM_VCLK_TYPE | 4) ||
 	    vclk_list[8].id != (ACPM_VCLK_TYPE | 8)) {
-		pr_warn("exynos_oc_tune: unexpected vclk layout, skipping CPU/GPU unlock\n");
+		pr_warn("exynos_oc_tune: unexpected vclk layout, skipping CPU/GPU/DSU unlock\n");
 		return;
 	}
 
@@ -618,76 +942,52 @@ static void oc_unlock_cmupmucal_vclk(void)
 		vclk_list[4].max_freq = OC_DSU_MAX_KHZ;
 	vclk_list[8].max_freq = OC_GPU_MAX_KHZ;
 
-	pr_info("exynos_oc_tune: unlocked SRAM limits LITTLE=%u BIG=%u DSU=%u G3D=%u kHz\n",
+	pr_info("exynos_oc_tune: exposed SRAM limits LITTLE=%u BIG=%u DSU=%u G3D=%u kHz\n",
 		vclk_list[2].max_freq, vclk_list[3].max_freq,
 		vclk_list[4].max_freq, vclk_list[8].max_freq);
 }
 
-static bool oc_bump_trip(struct thermal_zone_device *tz, int trip,
-			 enum thermal_trip_type expected_type,
-			 int min_cur, int max_cur, int hard_cap)
+static void oc_dsu_work_fn(struct work_struct *work)
 {
-	enum thermal_trip_type type;
-	int temp, target;
+	bool ready;
 
-	if (tz->ops->get_trip_type &&
-	    (tz->ops->get_trip_type(tz, trip, &type) || type != expected_type))
-		return false;
-
-	if (tz->ops->get_trip_temp(tz, trip, &temp))
-		return false;
-
-	if (temp < min_cur || temp > max_cur)
-		return false;
-
-	target = min(temp + OC_THERMAL_DELTA_MC, hard_cap);
-	if (target == temp)
-		return false;
-
-	if (tz->ops->set_trip_temp(tz, trip, target))
-		return false;
-
-	return true;
+	mutex_lock(&oc_lock);
+	ready = oc_apply_dsu_cap_locked(dsu_oc);
+	if (!ready && oc_dsu_retries < OC_INIT_MAX_RETRIES) {
+		oc_dsu_retries++;
+		schedule_delayed_work(to_delayed_work(work), HZ);
+	}
+	mutex_unlock(&oc_lock);
 }
 
-static void oc_tune_thermal_zones(void)
+static void oc_gpu_work_fn(struct work_struct *work)
 {
-	static const char * const zone_names[] = { "BIG", "LITTLE", "G3D" };
-	static bool zone_tuned[ARRAY_SIZE(zone_names)];
-	unsigned int i;
+	bool ready;
 
-	for (i = 0; i < ARRAY_SIZE(zone_names); i++) {
-		struct thermal_zone_device *tz;
-		bool changed = false;
-
-		if (zone_tuned[i])
-			continue;
-
-		tz = thermal_zone_get_zone_by_name(zone_names[i]);
-		if (IS_ERR(tz) || !tz->ops ||
-		    !tz->ops->get_trip_temp || !tz->ops->set_trip_temp)
-			continue;
-
-		/* trip 1: switch_on (75C -> 80C), trip 2: control_temp (85/88C -> 90/93C) */
-		changed |= oc_bump_trip(tz, 1, THERMAL_TRIP_ACTIVE,
-					60000, 77000, OC_SWITCH_ON_MAX_MC);
-		changed |= oc_bump_trip(tz, 2, THERMAL_TRIP_PASSIVE,
-					75000, 89000, OC_CONTROL_MAX_MC);
-		zone_tuned[i] = true;
-
-		if (changed) {
-			thermal_zone_device_update(tz, THERMAL_EVENT_UNSPECIFIED);
-			pr_info("exynos_oc_tune: raised thermal trips (+5C) for %s\n",
-				zone_names[i]);
-		}
+	mutex_lock(&oc_lock);
+	ready = oc_apply_gpu_cap_locked(gpu_oc);
+	if (!ready && oc_gpu_retries < OC_INIT_MAX_RETRIES) {
+		oc_gpu_retries++;
+		schedule_delayed_work(to_delayed_work(work), HZ);
 	}
+	mutex_unlock(&oc_lock);
 }
 
 static void oc_thermal_work_fn(struct work_struct *work)
 {
-	oc_tune_thermal_zones();
+	bool all_saved;
+
+	mutex_lock(&oc_lock);
+	all_saved = oc_apply_thermal_zones_locked(thermal_oc);
+	if (!all_saved && oc_thermal_retries < OC_INIT_MAX_RETRIES) {
+		oc_thermal_retries++;
+		schedule_delayed_work(to_delayed_work(work), HZ);
+	}
+	mutex_unlock(&oc_lock);
 }
 
+static DECLARE_DELAYED_WORK(oc_dsu_work, oc_dsu_work_fn);
+static DECLARE_DELAYED_WORK(oc_gpu_work, oc_gpu_work_fn);
 static DECLARE_DELAYED_WORK(oc_thermal_work, oc_thermal_work_fn);
 
 static int oc_module_notify(struct notifier_block *nb,
@@ -706,10 +1006,15 @@ static int oc_module_notify(struct notifier_block *nb,
 		    strcmp(mod->name, "mali_kbase") == 0) &&
 		   action == MODULE_STATE_COMING) {
 		oc_unlock_cmupmucal_vclk();
+	} else if (strcmp(mod->name, "exynos_dsufreq") == 0 &&
+		   action == MODULE_STATE_LIVE) {
+		schedule_delayed_work(&oc_dsu_work, 0);
+	} else if (strcmp(mod->name, "mali_kbase") == 0 &&
+		   action == MODULE_STATE_LIVE) {
+		schedule_delayed_work(&oc_gpu_work, 0);
 	} else if (strcmp(mod->name, "exynos_thermal_v2") == 0 &&
 		   action == MODULE_STATE_LIVE) {
-		oc_tune_thermal_zones();
-		schedule_delayed_work(&oc_thermal_work, 5 * HZ);
+		schedule_delayed_work(&oc_thermal_work, HZ);
 	}
 
 	return NOTIFY_DONE;
@@ -724,21 +1029,45 @@ static int oc_cpufreq_policy_notify(struct notifier_block *nb,
 				    unsigned long val, void *data)
 {
 	struct cpufreq_policy *policy = data;
-	u32 boot_max = 0;
+	struct oc_cpu_cluster *cl = NULL;
+	unsigned int i;
+	int ret;
 
-	if (val != CPUFREQ_CREATE_POLICY || !policy || oc)
+	if (!policy)
 		return NOTIFY_DONE;
 
-	if (policy->cpu == 0)
-		boot_max = OC_CPUCL0_BOOT_KHZ;
-	else if (policy->cpu == 4)
-		boot_max = OC_CPUCL1_BOOT_KHZ;
-
-	if (boot_max && policy->max_freq_req && policy->max > boot_max) {
-		freq_qos_update_request(policy->max_freq_req, boot_max);
-		pr_info("exynos_oc_tune: cpu%u boot scaling_max capped to %u kHz (OC %u kHz exposed)\n",
-			policy->cpu, boot_max, policy->cpuinfo.max_freq);
+	for (i = 0; i < ARRAY_SIZE(oc_clusters); i++) {
+		if (oc_clusters[i].cpu == policy->cpu) {
+			cl = &oc_clusters[i];
+			break;
+		}
 	}
+	if (!cl)
+		return NOTIFY_DONE;
+
+	mutex_lock(&oc_lock);
+	if (val == CPUFREQ_CREATE_POLICY) {
+		u32 target = oc ? cl->max_khz : cl->boot_khz;
+
+		if (!cl->active) {
+			ret = freq_qos_add_request(&policy->constraints, &cl->req,
+						   FREQ_QOS_MAX, target);
+			if (ret < 0) {
+				pr_warn("exynos_oc_tune: freq_qos_add_request failed for cpu%u (%d)\n",
+					cl->cpu, ret);
+			} else {
+				cl->active = true;
+				pr_info("exynos_oc_tune: cpu%u boot scaling_max set to %u kHz (OC %u kHz exposed)\n",
+					policy->cpu, target, policy->cpuinfo.max_freq);
+			}
+		}
+	} else if (val == CPUFREQ_REMOVE_POLICY) {
+		if (cl->active) {
+			freq_qos_remove_request(&cl->req);
+			cl->active = false;
+		}
+	}
+	mutex_unlock(&oc_lock);
 
 	return NOTIFY_DONE;
 }
@@ -751,8 +1080,12 @@ static int __init exynos_oc_tune_init(void)
 {
 	int ret;
 
-	if (enable_oc)
+	if (enable_oc) {
 		oc = true;
+		gpu_oc = true;
+		dsu_oc = true;
+		thermal_oc = true;
+	}
 
 	oc_tune_acme_boot_dt();
 	oc_tune_gpu_dt();
@@ -762,11 +1095,10 @@ static int __init exynos_oc_tune_init(void)
 	oc_tune_mfc_dt();
 	oc_tune_is_dvfs_dt();
 
-	if (!enable_oc) {
-		ret = cpufreq_register_notifier(&oc_cpufreq_nb, CPUFREQ_POLICY_NOTIFIER);
-		if (ret)
-			pr_warn("exynos_oc_tune: cpufreq_register_notifier failed (%d)\n", ret);
-	}
+	/* Always register so runtime oc=0/1 toggles work cleanly even if enable_oc=1. */
+	ret = cpufreq_register_notifier(&oc_cpufreq_nb, CPUFREQ_POLICY_NOTIFIER);
+	if (ret)
+		pr_warn("exynos_oc_tune: cpufreq_register_notifier failed (%d)\n", ret);
 
 	ret = register_module_notifier(&oc_module_nb);
 	if (ret)
