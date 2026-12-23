@@ -12,11 +12,22 @@
 
 ---
 
+## Bizarre Kernel Companion (`v2.1.0`)
+
+Flash the **`Bizarre-Companion-<DATE>.zip`** module from [Releases](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases) in **KernelSU / KernelSU-Next / Magisk** and open its WebUI (also supported in MMRL):
+
+* **`Tune`:** Tappable Profile Picker (`Stock Balanced`, `Balanced UV`, `Gaming`, `Battery Saver`, `Benchmark MAX`, `Custom` + custom saved snapshots), live temp strip (`A55` / `A78` / `GPU` / `Bat`), `CPU` / `GPU` / `DSU` OC & `+5°C` thermal toggles, all **7 CPU** & **6 GPU** governor dropdowns, collapsible **Undervolt** sliders (`0%` to `-5%` per rail), and collapsible **Wakelock Blocker** dropdown.
+* **`Cores`:** FKM-style **8-core live hotplug box grid** (`CPU 0..7` live frequency & online/offline toggle), live `CPU Load %`, `Deep Sleep %`, `Battery`, `RAM`, `ZRAM`, and `Uptime & Load`.
+* **`Network`:** Separate **Wi-Fi (`wlan0`)** and **Cellular (`rmnet`)** profiles for `TCP Congestion Control` (`bbr3`, `cubic`, `reno`) and all compiled packet schedulers (`fq`, `cake`, `fq_codel`, `codel`, `sfq`, `prio`, `pfifo_fast`), plus `TCP Fast Open` and `TCP ECN`.
+* **`Settings`:** Auto-checked opt-in **Kernel & Companion OTA Updater** (with popup & SHA-256 verification), `Save on Boot` / `Test Mode`, **`Bootloop Protection (45s)`** toggle, optional **`Liquid Glass UI`** theme, `USB Fast Charge (900 mA)`, and 2-tap `Reset to Stock`.
+
+---
+
 ## Performance & Clocks at a Glance
 
-Bizarre Kernel boots at **100% stock clocks, stock GPU DVFS, and stock `0%` voltages** by default for universal silicon stability and smooth 120Hz UI animations. Overclocking and undervolting are **opt-in** via kernel boot parameter or userspace tuning.
+Bizarre Kernel boots at **100% stock clocks, stock GPU DVFS, stock thermals, and stock `0%` voltages** by default for universal silicon stability and smooth 120Hz UI animations. Overclocking, `+5°C` thermal headroom, and undervolting are **opt-in** via **Bizarre Kernel Companion**, runtime sysfs toggles, or kernel boot parameter.
 
-| Domain | Default (Stock) | Optional OC (`exynos_oc_tune.enable_oc=1`) | Benefit |
+| Domain | Default (Stock) | Optional OC (`exynos_oc_tune`) | Benefit |
 | :--- | :---: | :---: | :--- |
 | **Big CPU (`Cortex-A78`)** | `2.40 GHz` (`2400 MHz`) | `2.70 GHz` (`2704 MHz`) | Universal boot stability; optional peak burst |
 | **Little CPU (`Cortex-A55`)** | `2.00 GHz` (`2002 MHz`) | `2.21 GHz` (`2210 MHz`) | Stock efficiency; optional UI/background boost |
@@ -103,17 +114,22 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 ## Optional Post-Boot Tuning (Root)
 
 ### 1. Userspace Overclock (`exynos_oc_tune`) & Undervolting (`percent_margin`)
-Bizarre Kernel exposes all OC OPP steps (`2.21 / 2.70 GHz` CPU, `1053 MHz` GPU, `1898 MHz` DSU) and `+5°C` thermal headroom by default while capping CPU & DSU to stock clocks at boot (`0%` voltage) for silicon-wide stability.
+Bizarre Kernel exposes all OC OPP steps (`2.21 / 2.70 GHz` CPU, `1053 MHz` GPU, `1898 MHz` DSU) silently while booting at **100% stock clocks, stock GPU DVFS, stock thermals, and `0%` voltage** for silicon-wide stability.
 
-**One-command runtime CPU OC toggle (root):**
+**Live runtime OC toggles (root, no reboot needed):**
 
 ```sh
-# Enable CPU OC (2.21 GHz LITTLE / 2.70 GHz BIG); use 0 to restore stock (2.00 / 2.40 GHz)
+# CPU OC (2.21 GHz LITTLE / 2.70 GHz BIG); use 0 for stock (2.00 / 2.40 GHz)
 echo 1 > /sys/module/exynos_oc_tune/parameters/oc
 
-# Optional: GPU & DSU max clocks (kHz)
-echo 1053000 > /sys/kernel/gpu/gpu_max_clock
-echo 1898000 > /sys/devices/platform/exynos-dsufreq/dsufreq/scaling_max_freq
+# GPU OC (1053 MHz); use 0 for stock (949 MHz)
+echo 1 > /sys/module/exynos_oc_tune/parameters/gpu_oc
+
+# DSU OC (1898 MHz); use 0 for stock (1196 MHz)
+echo 1 > /sys/module/exynos_oc_tune/parameters/dsu_oc
+
+# +5°C thermal headroom (BIG/LITTLE/G3D); use 0 to restore stock trip temps
+echo 1 > /sys/module/exynos_oc_tune/parameters/thermal_oc
 ```
 
 **Safe `-2%` undervolting (root):**
