@@ -3,4 +3,4 @@ name=Bizarre Kernel Companion
 version=v2.1.0
 versionCode=210
 author=TheBizarreAbhishek
-description=Industrial OLED 4-tab WebUI (Tune, Cores, Network, Settings) for Bizarre Kernel: OC, +5C thermals, per-rail UV, hotplug cores, Wi-Fi/Cellular BBRv3/qdisc, and opt-in OTA updates.
+description=Official companion app for Bizarre Kernel — tune performance, battery, network, and install updates.
