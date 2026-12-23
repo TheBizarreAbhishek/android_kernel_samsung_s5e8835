@@ -319,7 +319,7 @@ validate_kv() {
             ;;
         OTA_VARIANT)
             case "$v" in
-                clean|permissive|ksu|ksunext|ksu-susfs|ksunext-susfs) echo "$v" ;;
+                clean|permissive|apatch|ksu|ksunext|ksu-susfs|ksunext-susfs) echo "$v" ;;
                 *) echo "ksu-susfs" ;;
             esac
             ;;
@@ -668,6 +668,8 @@ case "$1" in
         if [ "$KIND" = "companion" ]; then
             if command -v ksud >/dev/null 2>&1; then
                 ksud module install "$ZIP" >/dev/null 2>&1 || { echo '{"ok":0,"error":"ksud_install_failed"}'; exit 1; }
+            elif command -v apd >/dev/null 2>&1; then
+                apd module install "$ZIP" >/dev/null 2>&1 || { echo '{"ok":0,"error":"apd_install_failed"}'; exit 1; }
             elif command -v magisk >/dev/null 2>&1; then
                 magisk --install-module "$ZIP" >/dev/null 2>&1 || { echo '{"ok":0,"error":"magisk_install_failed"}'; exit 1; }
             else

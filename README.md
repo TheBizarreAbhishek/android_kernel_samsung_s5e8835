@@ -99,6 +99,9 @@ Pre-built AnyKernel3 flashable `.zip` packages are published on the [Releases](h
 | **`ksunext`** | KernelSU-Next | No | Standard KernelSU-Next without SUSFS |
 | **`clean`** | None | No | Unrooted users wanting all performance, OC, and memory upgrades |
 | **`permissive`** | None | No | Testing GSIs or ROM ports that require SELinux Permissive |
+| **`apatch`** *(Experimental)* | APatch *(user-patched)* | No | Built without KSU and with `UH`/`RKP`/`KDP`/`CFI_CLANG` disabled for APatch/KernelPatch testing |
+
+> **Experimental APatch Note:** Flash `Bizarre-Kernel-apatch-*.zip` (AnyKernel3) first, then patch **your device's own `boot.img`** in the **APatch Manager** app using your own private **SuperKey**. Never mix APatch with KernelSU / KernelSU-Next on the same boot image. Because `CONFIG_UH`/`RKP`/`KDP`/`CFI_CLANG` are disabled on this experimental build, always keep a stock `boot.img` backup handy before testing.
 
 ---
 

@@ -38,6 +38,11 @@ on:
         required: false
         default: false
         type: boolean
+      build_apatch:
+        description: "Build: apatch (Experimental — UH/RKP/KDP/CFI disabled)"
+        required: false
+        default: false
+        type: boolean
       prerelease:
         description: "Mark the GitHub release as a prerelease"
         required: false
@@ -81,6 +86,7 @@ jobs:
           SELECTED=()
           if [[ "${{ github.event.inputs.build_all }}" == "true" || -z "${{ github.event.inputs.build_all }}" ]]; then
             SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs")
+            [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
           else
             [[ "${{ github.event.inputs.build_clean }}" == "true" ]] && SELECTED+=("clean")
             [[ "${{ github.event.inputs.build_permissive }}" == "true" ]] && SELECTED+=("permissive")
@@ -88,17 +94,19 @@ jobs:
             [[ "${{ github.event.inputs.build_ksunext }}" == "true" ]] && SELECTED+=("ksunext")
             [[ "${{ github.event.inputs.build_ksu_susfs }}" == "true" ]] && SELECTED+=("ksu-susfs")
             [[ "${{ github.event.inputs.build_ksunext_susfs }}" == "true" ]] && SELECTED+=("ksunext-susfs")
+            [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
           fi
           [[ ${#SELECTED[@]} -eq 0 ]] && SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs")
 
           SEL_JSON=$(printf '%s\n' "${SELECTED[@]}" | jq -R . | jq -s -c .)
           VARIANTS_JSON='[
-            {"variant": "clean",         "kernelsu": "none",    "susfs": "false", "permissive": "false", "localversion": "-bizarrekernel-clean"},
-            {"variant": "permissive",    "kernelsu": "none",    "susfs": "false", "permissive": "true",  "localversion": "-bizarrekernel-permissive"},
-            {"variant": "ksu",           "kernelsu": "ksu",     "susfs": "false", "permissive": "false", "localversion": "-bizarrekernel-ksu"},
-            {"variant": "ksunext",       "kernelsu": "ksunext", "susfs": "false", "permissive": "false", "localversion": "-bizarrekernel-ksunext"},
-            {"variant": "ksu-susfs",     "kernelsu": "ksu",     "susfs": "true",  "permissive": "false", "localversion": "-bizarrekernel-ksu+susfs"},
-            {"variant": "ksunext-susfs", "kernelsu": "ksunext", "susfs": "true",  "permissive": "false", "localversion": "-bizarrekernel-ksunext+susfs"}
+            {"variant": "clean",         "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-clean"},
+            {"variant": "permissive",    "kernelsu": "none",    "susfs": "false", "permissive": "true",  "apatch": "false", "localversion": "-bizarrekernel-permissive"},
+            {"variant": "apatch",        "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "true",  "localversion": "-bizarrekernel-apatch"},
+            {"variant": "ksu",           "kernelsu": "ksu",     "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu"},
+            {"variant": "ksunext",       "kernelsu": "ksunext", "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext"},
+            {"variant": "ksu-susfs",     "kernelsu": "ksu",     "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu+susfs"},
+            {"variant": "ksunext-susfs", "kernelsu": "ksunext", "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext+susfs"}
           ]'
           MATRIX=$(echo "$VARIANTS_JSON" | jq --argjson sel "$SEL_JSON" -c '{include: map(select(.variant as $v | $sel | index($v)))}')
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
@@ -299,6 +307,20 @@ jobs:
               --enable CONFIG_ALWAYS_PERMISSIVE
           fi
 
+          if [[ "${{ matrix.apatch }}" == "true" ]]; then
+            # Experimental APatch support: disable Samsung UH/RKP/KDP & Clang CFI
+            # so KernelPatch can patch and hook the Image cleanly.
+            ./scripts/config --file "$CFG" \
+              --disable CONFIG_UH \
+              --disable CONFIG_RKP \
+              --disable CONFIG_KDP \
+              --disable CONFIG_KDP_CRED \
+              --disable CONFIG_CFI_CLANG \
+              --disable CONFIG_CFI_CLANG_SHADOW \
+              --enable CONFIG_KALLSYMS \
+              --enable CONFIG_KALLSYMS_ALL
+          fi
+
           if [[ "${{ matrix.kernelsu }}" != "none" ]]; then
             ./scripts/config --file "$CFG" \
               --enable CONFIG_KSU \
@@ -476,6 +498,7 @@ jobs:
               ("ksunext", "ksunext"),
               ("ksu", "ksu"),
               ("permissive", "permissive"),
+              ("apatch", "apatch"),
               ("clean", "clean"),
           ]
 
