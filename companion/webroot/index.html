@@ -6,491 +6,2075 @@
   <title>Bizarre Kernel Companion</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --card: #151923;
-      --card2: #1b2130;
-      --border: #232a3b;
-      --text: #eef1f7;
-      --muted: #8b95ab;
-      --accent: #4c8dff;
-      --accent-soft: rgba(76, 141, 255, 0.18);
-      --ok: #34c759;
-      --warn: #f59e0b;
-      --danger: #ef4444;
-      --nav-bg: rgba(19, 23, 33, 0.96);
+      --bg: #08090b;
+      --surface: #111317;
+      --surface-2: #181b21;
+      --surface-3: #22262e;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-2: rgba(255, 255, 255, 0.14);
+      --text: #f3f4f6;
+      --muted: #8f96a3;
+      --dim: #5e6573;
+      --blue: #2f7cf6;
+      --blue-bg: rgba(47, 124, 246, 0.14);
+      --green: #34a853;
+      --green-bg: rgba(52, 168, 83, 0.14);
+      --amber: #d99026;
+      --amber-bg: rgba(217, 144, 38, 0.14);
+      --rose: #d94a56;
+      --rose-bg: rgba(217, 74, 86, 0.14);
+      --num: tabular-nums;
+      --mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; padding: 14px 14px calc(88px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); }
-    .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-    h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.45px; line-height: 1.15; margin: 2px 0 4px; }
-    .sub { color: var(--muted); font-size: 12.5px; word-break: break-word; }
-    .mode-chip { font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--ok); white-space: nowrap; flex-shrink: 0; margin-top: 6px; }
-    .mode-chip.test { color: var(--warn); border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); }
 
-    .tab-pane { display: none; animation: fadeIn .16s ease; }
-    .tab-pane.active { display: block; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SamsungOne", "Roboto", "Segoe UI", sans-serif;
+    }
 
-    .banner { border-radius: 14px; padding: 11px 13px; font-size: 12.5px; line-height: 1.38; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .banner.warn { background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; }
-    .banner.info { background: rgba(76, 141, 255, 0.1); border: 1px solid rgba(76, 141, 255, 0.28); color: #bfdbfe; }
-    .banner button { background: rgba(255,255,255,.12); border: none; color: inherit; font-weight: 700; font-size: 11px; border-radius: 8px; padding: 6px 9px; cursor: pointer; flex-shrink: 0; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100%;
+    }
 
-    .section-label { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .55px; color: var(--muted); margin: 14px 4px 8px; }
-    .section-label:first-child { margin-top: 4px; }
+    body {
+      padding: calc(10px + env(safe-area-inset-top)) 12px calc(84px + env(safe-area-inset-bottom));
+      background: #08090b;
+    }
 
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 11px 12px; }
-    .stat.wide { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .stat .k { color: var(--muted); font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .45px; }
-    .stat .v { font-size: 15.5px; font-weight: 700; margin-top: 3px; }
-    .stat .m { color: var(--muted); font-size: 11.5px; margin-top: 2px; }
-    .stat.wide .v { margin-top: 0; text-align: right; font-size: 14px; }
+    /* Header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 2px 2px 0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.65px;
+      line-height: 1.1;
+      color: #f9fafb;
+    }
+    .kline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      flex-shrink: 0;
+    }
+    .mode-pill {
+      margin-top: 4px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .mode-pill.test {
+      background: var(--amber-bg);
+      border-color: rgba(217, 144, 38, 0.42);
+      color: #e8b35e;
+    }
 
-    .profiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
-    .prof-btn { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 12px 8px; text-align: center; color: var(--text); cursor: pointer; transition: .15s; }
-    .prof-btn:active { transform: scale(0.97); }
-    .prof-btn .pt { font-size: 13.5px; font-weight: 700; }
-    .prof-btn .pd { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
-    .prof-btn.gaming { border-color: rgba(76,141,255,.35); }
-    .prof-btn.battery { border-color: rgba(52,199,89,.35); }
+    /* Tabs */
+    .pane { display: none; }
+    .pane.active {
+      display: block;
+      animation: paneIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes paneIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
 
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--muted); }
-    .badge.ok { color: #86efac; border-color: rgba(52, 199, 89, 0.35); background: rgba(52, 199, 89, 0.1); }
-    .badge.no { color: #fca5a5; border-color: rgba(239, 68, 68, 0.32); background: rgba(239, 68, 68, 0.08); }
+    /* Section Header */
+    .sec {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 12px 4px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.55px;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .sec.first { margin-top: 2px; }
+    .sec button {
+      border: none;
+      background: transparent;
+      color: var(--blue);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
 
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; margin-bottom: 12px; }
-    .row { display: flex; align-items: center; justify-content: space-between; padding: 13px 15px; border-bottom: 1px solid var(--border); gap: 12px; }
-    .row.col { flex-direction: column; align-items: stretch; gap: 9px; }
-    .row:last-child { border-bottom: none; }
-    .title { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .desc { color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.35; }
-    .unsup { font-size: 10px; font-weight: 700; color: #fca5a5; background: rgba(239, 68, 68, 0.14); padding: 2px 6px; border-radius: 6px; }
+    /* Banners */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      margin-bottom: 12px;
+      font-size: 12.5px;
+      line-height: 1.38;
+    }
+    .banner.warn {
+      background: var(--amber-bg);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+    }
+    .banner button {
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: inherit;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
-    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; inset: 0; background: #2c3345; border-radius: 999px; transition: .2s; cursor: pointer; }
-    .slider:before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
-    input:checked + .slider { background: var(--accent); }
-    input:checked + .slider:before { transform: translateX(20px); }
+    /* Summary Strip (Tune tab) */
+    .hero {
+      width: 100%;
+      text-align: left;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 13px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      margin-bottom: 9px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .hero:active { transform: scale(0.99); background: var(--surface-2); border-color: rgba(255, 255, 255, 0.22); }
+    .hero-right { display: flex; align-items: center; gap: 8px; }
+    .hero-chev {
+      width: 17px;
+      height: 17px;
+      stroke: var(--muted);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
 
-    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pill { border: 1px solid var(--border); background: var(--card2); color: var(--text); border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; transition: .15s; }
-    .pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .pill.risky.active { background: var(--danger); border-color: var(--danger); }
-    .pill.risky { color: #fca5a5; }
-    .pill:active { transform: scale(0.96); }
+    /* Profile Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
+      border-radius: 20px 20px 0 0;
+      background: rgba(16, 18, 22, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--line-2);
+      box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
+      transform: translateY(104%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet.open { transform: translateY(0); }
+    .sheet-grab {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      margin: 2px auto 14px;
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 4px 12px;
+    }
+    .sheet-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .sheet-close {
+      border: 1px solid var(--line-2);
+      background: var(--surface-2);
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .prof-card.selected {
+      background: rgba(62, 139, 255, 0.1);
+    }
+    .prof-card.selected .t { color: #93c5fd; }
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .hero-k {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.55px;
+      color: var(--muted);
+    }
+    .hero-v {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.45px;
+      margin-top: 2px;
+    }
+    .hero-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--surface-3);
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .hero-chip.on {
+      background: var(--blue-bg);
+      color: #93c5fd;
+      border: 1px solid rgba(62, 139, 255, 0.35);
+    }
+    .hero-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+    }
+    .hr-k { font-size: 10.5px; color: var(--dim); font-weight: 700; text-transform: uppercase; }
+    .hr-v { font-size: 14.5px; font-weight: 700; margin-top: 2px; font-family: var(--mono); font-variant-numeric: var(--num); }
+    .hero-temps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px solid var(--line);
+    }
+    .ht {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 4px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: var(--num);
+      color: var(--muted);
+    }
+    .ht i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--dim);
+      flex-shrink: 0;
+    }
+    .ht.cool { color: #b7d7bf; }
+    .ht.cool i { background: var(--green); }
+    .ht.warm { color: #e8c68b; border-color: rgba(217, 144, 38, 0.32); }
+    .ht.warm i { background: var(--amber); }
+    .ht.hot { color: #eba3a9; border-color: rgba(217, 74, 86, 0.36); }
+    .ht.hot i { background: var(--rose); }
 
+    /* Industrial Flat Card Groups */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 9px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      position: relative;
+    }
+    .row + .row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 56px;
+      right: 13px;
+      height: 1px;
+      background: var(--line);
+    }
+    .row.col {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .row.plain + .row::before,
+    .row.col + .row::before,
+    .row + .row.col::before {
+      left: 13px;
+    }
+    .lead {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .ic {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: #d1d5db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ic.neutral { background: var(--surface-2); color: #9ca3af; }
+    .ic.green { background: var(--surface-2); color: #7ac690; }
+    .ic.amber { background: var(--surface-2); color: #e2a74b; }
+    .ic.rose { background: var(--surface-2); color: #e07a83; }
+    .ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .txt { min-width: 0; flex: 1; }
+    .t {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.22;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .d {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.3;
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: var(--num);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--blue-bg);
+      color: #93c5fd;
+    }
+    .tag.no {
+      background: var(--rose-bg);
+      color: #fda4af;
+    }
+
+    /* One UI Switch */
+    .sw {
+      position: relative;
+      width: 50px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .sw input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .sw span {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #282d3a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+    .sw span::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 2px;
+      top: 2px;
+      border-radius: 50%;
+      background: #f1f5f9;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .sw input:checked + span {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    .sw input:checked + span::before {
+      transform: translateX(20px);
+      background: #ffffff;
+    }
+
+    /* Collapsible Dropdown Cards (Undervolt & Wakelock Blocker) */
+    .uv-card, .drop-card {
+      padding: 0;
+    }
+    .uv-toggle {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 13px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .uv-toggle:active { background: rgba(255, 255, 255, 0.03); }
+    .uv-chev {
+      width: 18px;
+      height: 18px;
+      stroke: var(--muted);
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.2s ease;
+      flex-shrink: 0;
+    }
+    .uv-card.open .uv-chev, .drop-card.open .uv-chev {
+      transform: rotate(180deg);
+      stroke: var(--blue);
+    }
+    .uv-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .uv-card.open .uv-body, .drop-card.open .uv-body {
+      grid-template-rows: 1fr;
+    }
+    .uv-inner {
+      min-height: 0;
+      overflow: hidden;
+      padding: 0 16px;
+      opacity: 0;
+      transition: opacity 0.22s ease, padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .uv-card.open .uv-inner, .drop-card.open .uv-inner {
+      padding: 4px 16px 14px;
+      opacity: 1;
+      border-top: 1px solid var(--line);
+    }
+    .uv-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: #07080b;
+      border: 1px solid var(--line);
+      margin: 10px 0 12px;
+    }
+    .uv-preset {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: var(--num);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    }
+    .uv-preset:active { transform: scale(0.95); }
+    .uv-preset.active { background: var(--surface-3); color: #ffffff; border: 1px solid var(--line-2); }
+    .uv-preset.sweet { color: #9fc0f7; }
+    .uv-preset.sweet.active { background: var(--blue); color: #ffffff; border: 1px solid var(--blue); }
+
+    .uv-rail {
+      padding: 13px 0;
+      border-top: 1px solid var(--line);
+    }
+    .uv-rail:last-child { padding-bottom: 2px; }
+    .uv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .uv-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .uv-ic {
+      width: 34px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 10.5px;
+      font-family: var(--mono);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .uv-ic.lit, .uv-ic.big, .uv-ic.dsu, .uv-ic.gpu { color: #d1d5db; background: var(--surface-2); }
+    .uv-title { font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+    .uv-sub { font-size: 11px; color: var(--dim); margin-top: 2px; }
+    .uv-readout { text-align: right; flex-shrink: 0; }
+    .uv-num {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: var(--num);
+      letter-spacing: -0.4px;
+      line-height: 1.1;
+      color: var(--text);
+    }
+    .uv-num.tuned { color: #7db0ff; }
+    .uv-num.warn { color: #e8b35e; }
+    .uv-num.risky { color: #e87a83; }
+    .uv-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-top: 1px;
+    }
+    .uv-badge.tuned { color: #93c5fd; }
+    .uv-badge.warn { color: #fcd34d; }
+    .uv-badge.risky { color: #fda4af; }
+
+    .uv-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .uv-step {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--line-2);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .uv-step:active { transform: scale(0.9); background: var(--surface-3); }
+
+    .uv-range {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      background: linear-gradient(90deg, var(--blue) var(--fill, 0%), #252a36 var(--fill, 0%));
+      cursor: pointer;
+    }
+    .uv-range.warn {
+      background: linear-gradient(90deg, var(--amber) var(--fill, 0%), #252a36 var(--fill, 0%));
+    }
+    .uv-range.risky {
+      background: linear-gradient(90deg, var(--rose) var(--fill, 0%), #252a36 var(--fill, 0%));
+    }
+    .uv-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #f3f4f6;
+      border: 2.5px solid var(--blue);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .uv-range.warn::-webkit-slider-thumb { border-color: var(--amber); }
+    .uv-range.risky::-webkit-slider-thumb { border-color: var(--rose); }
+    .uv-range:active::-webkit-slider-thumb { transform: scale(1.14); }
+    .uv-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 41px 0;
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: var(--num);
+      color: var(--dim);
+    }
+
+    /* Segmented Controls */
+    .seg {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: #07080b;
+      border: 1px solid var(--line);
+    }
+    .seg.g6 { display: grid; grid-template-columns: repeat(6, 1fr); }
+    .seg.g5 { display: grid; grid-template-columns: repeat(5, 1fr); }
+    .seg.g4 { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .seg.g3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .pill {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 9px;
+      padding: 9px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: var(--num);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
+      white-space: nowrap;
+    }
+    .pill:active { transform: scale(0.95); }
+    .pill.active {
+      background: var(--blue);
+      color: #ffffff;
+    }
+    .pill.risky { color: #e87a83; }
+    .pill.risky.active { background: var(--rose); color: #ffffff; }
+
+    /* FKM-style 8-Core Box Grid */
+    .core-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-bottom: 9px;
+    }
+    .core-box {
+      border: 1px solid var(--line-2);
+      background: var(--surface);
+      border-radius: 13px;
+      padding: 11px 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+    }
+    .core-box:active { transform: scale(0.97); }
+    .core-box.off {
+      background: #0c0d10;
+      border-color: rgba(255, 255, 255, 0.05);
+      opacity: 0.58;
+    }
+    .core-box.locked { cursor: default; }
+    .core-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .core-id {
+      font-size: 13px;
+      font-weight: 800;
+      font-family: var(--mono);
+      letter-spacing: -0.2px;
+    }
+    .core-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: var(--mono);
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .core-state i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--dim);
+    }
+    .core-box.on .core-state { color: #93c5fd; background: var(--blue-bg); }
+    .core-box.on .core-state i { background: var(--blue); }
+    .core-box.lit.on .core-state { color: #b7d7bf; background: var(--green-bg); }
+    .core-box.lit.on .core-state i { background: var(--green); }
+    .core-freq {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: var(--num);
+      letter-spacing: -0.4px;
+      margin-top: 8px;
+      line-height: 1.1;
+    }
+    .core-box.off .core-freq { color: var(--dim); }
+    .core-sub {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--dim);
+      margin-top: 2px;
+    }
+    .core-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .core-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--blue);
+      transition: width 0.35s ease;
+    }
+    .core-box.lit .core-bar > i { background: var(--green); }
+    .core-box.off .core-bar > i { width: 0% !important; }
+
+    /* Monitor Telemetry */
+    .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .mcard {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 11px 12px;
+    }
+    .mcard.wide { grid-column: 1 / -1; }
+    .mhead { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .mname { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+    .mchip {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: var(--num);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .mchip.cool { background: var(--green-bg); color: #86efac; }
+    .mchip.warm { background: var(--amber-bg); color: #fcd34d; }
+    .mchip.hot { background: var(--rose-bg); color: #fda4af; }
+    .mval {
+      font-size: 21px;
+      font-weight: 700;
+      font-family: var(--mono);
+      font-variant-numeric: var(--num);
+      letter-spacing: -0.5px;
+      margin-top: 6px;
+    }
+    .msub { font-size: 11.5px; color: var(--dim); font-family: var(--mono); font-variant-numeric: var(--num); margin-top: 2px; }
+    .bar {
+      height: 4px;
+      border-radius: 2px;
+      background: var(--surface-3);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 2px;
+      background: var(--blue);
+      transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sup-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .sup {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--dim);
+    }
+    .sup b { display: block; font-size: 13px; margin-bottom: 2px; }
+    .sup.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.25); background: rgba(34, 197, 94, 0.08); }
+    .sup.no { color: #fda4af; border-color: rgba(244, 63, 94, 0.25); background: rgba(244, 63, 94, 0.08); }
+
+    /* Profiles */
+    .prof-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      position: relative;
+    }
+    .prof-card + .prof-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 62px;
+      right: 16px;
+      height: 1px;
+      background: var(--line);
+    }
+    .prof-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* Selects & Inputs */
+    select, input[type="text"] {
+      background: #07080b;
+      border: 1px solid var(--line-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      outline: none;
+    }
+    select { min-width: 112px; }
+    select:focus, input[type="text"]:focus { border-color: var(--blue); }
+    input[type="text"] { flex: 1; min-width: 0; }
     .input-row { display: flex; gap: 8px; }
-    input[type="text"] { flex: 1; min-width: 0; background: #0f131c; border: 1px solid var(--border); color: var(--text); border-radius: 11px; padding: 9px 11px; font-size: 12.5px; outline: none; }
-    input[type="text"]:focus { border-color: var(--accent); }
-    .btn { border: 1px solid var(--border); background: var(--card2); color: var(--text); border-radius: 11px; padding: 9px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.danger { width: 100%; background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; padding: 12px; border-radius: 14px; }
-    .btn.danger.confirm { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .wl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(245, 158, 11, 0.34);
+      background: var(--amber-bg);
+      color: #fde68a;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .wl-chip b { opacity: 0.75; font-size: 13px; line-height: 1; }
+    .wl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      position: relative;
+    }
+    .wl-row + .wl-row::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 16px;
+      right: 16px;
+      height: 1px;
+      background: var(--line);
+    }
+    .wl-name { font-size: 13px; font-weight: 700; word-break: break-all; }
+    .wl-stats { font-size: 11px; color: var(--dim); font-variant-numeric: var(--num); margin-top: 2px; }
+    .chip {
+      border: 1px solid var(--line-2);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
 
-    /* WhatsApp-style bottom navigation bar */
+    .btn {
+      border: 1px solid var(--line-2);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease;
+    }
+    .btn:active { transform: scale(0.95); }
+    .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn.danger { background: var(--rose-bg); border-color: rgba(244, 63, 94, 0.32); color: #fda4af; }
+    .btn.danger.confirm { background: var(--rose); border-color: var(--rose); color: #fff; }
+    .btn.full { width: 100%; padding: 13px; border-radius: 18px; font-size: 13.5px; }
+
+    /* Bottom Nav Bar (WhatsApp Material 3 Style) */
     .bottom-nav {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
-      background: var(--nav-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
+      z-index: 50;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      z-index: 50;
+      background: rgba(12, 13, 16, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
     }
-    .nav-item {
-      background: transparent;
+    .nav-btn {
       border: none;
+      background: transparent;
       color: var(--muted);
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       gap: 3px;
-      padding: 4px 0;
+      padding: 2px 0;
       cursor: pointer;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
+      transition: color 0.16s ease;
     }
     .nav-pill {
-      width: 56px;
-      height: 30px;
+      position: relative;
+      width: 62px;
+      height: 32px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background .18s ease;
+      transition: background 0.18s ease, color 0.18s ease;
     }
-    .nav-item svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-    .nav-item.active { color: var(--text); }
-    .nav-item.active .nav-pill { background: var(--accent-soft); color: var(--accent); }
+    .nav-dot {
+      position: absolute;
+      top: 5px;
+      right: 15px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue);
+      border: 1.5px solid #0c0d10;
+      display: none;
+    }
+    .nav-dot.show { display: block; }
+    .nav-btn svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-btn.active { color: #f9fafb; font-weight: 700; }
+    .nav-btn.active .nav-pill {
+      background: var(--surface-3);
+      color: var(--blue);
+    }
 
+    /* OTA Update Popup Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      background: rgba(0, 0, 0, 0.66);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 18px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
+    .modal-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+    .modal-notes {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    body.liquid-glass .modal-box {
+      background: linear-gradient(155deg, rgba(32, 38, 52, 0.82), rgba(16, 19, 28, 0.88));
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 24px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
-      bottom: calc(80px + env(safe-area-inset-bottom));
       left: 50%;
-      transform: translateX(-50%);
-      background: #1f2738;
-      border: 1px solid #32405a;
-      padding: 8px 14px;
-      border-radius: 999px;
-      font-size: 12px;
+      bottom: calc(84px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: rgba(24, 27, 33, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--line-2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      color: #fff;
+      font-size: 12.5px;
       font-weight: 600;
       opacity: 0;
-      transition: .18s;
       pointer-events: none;
-      max-width: calc(100vw - 28px);
-      text-align: center;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       z-index: 60;
     }
-    .toast.show { opacity: 1; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Apple iOS 26 / visionOS Liquid Glass Theme (opt-in toggle) */
+    body.liquid-glass {
+      background-color: #090b12;
+      background-image:
+        radial-gradient(ellipse 90% 55% at 18% -8%, rgba(120, 162, 235, 0.24), transparent 62%),
+        radial-gradient(ellipse 75% 48% at 88% 12%, rgba(155, 168, 198, 0.16), transparent 58%),
+        radial-gradient(ellipse 85% 55% at 50% 108%, rgba(82, 128, 210, 0.20), transparent 64%),
+        linear-gradient(165deg, #0c1018 0%, #07090e 52%, #0a0e16 100%);
+      background-attachment: fixed;
+    }
+    body.liquid-glass .hero,
+    body.liquid-glass .card,
+    body.liquid-glass .mcard,
+    body.liquid-glass .core-box {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.045) 100%);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.26),
+        inset 1px 0 0 rgba(255, 255, 255, 0.09),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+        0 10px 30px rgba(0, 0, 0, 0.36);
+      border-radius: 22px;
+    }
+    body.liquid-glass .core-box.off {
+      background: rgba(255, 255, 255, 0.025);
+      border-color: rgba(255, 255, 255, 0.08);
+      box-shadow: none;
+    }
+    body.liquid-glass .mode-pill,
+    body.liquid-glass .ht,
+    body.liquid-glass .ic,
+    body.liquid-glass .uv-ic,
+    body.liquid-glass .chip,
+    body.liquid-glass .btn {
+      background: rgba(255, 255, 255, 0.09);
+      backdrop-filter: blur(18px) saturate(170%);
+      -webkit-backdrop-filter: blur(18px) saturate(170%);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+    body.liquid-glass .btn.primary {
+      background: linear-gradient(180deg, rgba(64, 148, 255, 0.92), rgba(38, 114, 240, 0.92));
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), 0 6px 16px rgba(0, 0, 0, 0.32);
+    }
+    body.liquid-glass .seg,
+    body.liquid-glass .uv-presets {
+      background: rgba(0, 0, 0, 0.26);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+      border-radius: 999px;
+    }
+    body.liquid-glass .pill,
+    body.liquid-glass .uv-preset {
+      border-radius: 999px;
+    }
+    body.liquid-glass .pill.active,
+    body.liquid-glass .uv-preset.active {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36), 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+    body.liquid-glass select,
+    body.liquid-glass input[type="text"] {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+    }
+    body.liquid-glass .sw span {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28);
+    }
+    body.liquid-glass .sw input:checked + span {
+      background: rgba(47, 124, 246, 0.9);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    }
+    /* Floating Apple Liquid Glass Pill Dock */
+    body.liquid-glass .bottom-nav {
+      left: 14px;
+      right: 14px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%);
+      backdrop-filter: blur(34px) saturate(200%);
+      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.34),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+    body.liquid-glass .nav-btn { color: rgba(245, 247, 251, 0.68); }
+    body.liquid-glass .nav-btn.active { color: #ffffff; }
+    body.liquid-glass .nav-btn.active .nav-pill {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.12));
+      color: #ffffff;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+    body.liquid-glass .sheet {
+      background: linear-gradient(180deg, rgba(28, 33, 44, 0.78) 0%, rgba(15, 18, 26, 0.86) 100%);
+      backdrop-filter: blur(36px) saturate(190%);
+      -webkit-backdrop-filter: blur(36px) saturate(190%);
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 -16px 44px rgba(0, 0, 0, 0.55);
+    }
+    body.liquid-glass .toast {
+      background: rgba(28, 33, 44, 0.76);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.48);
+    }
   </style>
 </head>
 <body>
-  <div class="header">
+
+  <header class="header">
     <div>
       <h1>Bizarre Kernel Companion</h1>
-      <div class="sub" id="kver">Loading kernel info...</div>
+      <div class="kline">
+        <span class="live-dot"></span>
+        <span id="kver">Loading kernel info...</span>
+      </div>
     </div>
-    <div class="mode-chip" id="mode-chip">Boot Save</div>
-  </div>
+    <button class="mode-pill" id="mode-chip" onclick="setPersist(!persistMode)">Boot Save</button>
+  </header>
 
-  <!-- TAB 1: HOME -->
-  <section class="tab-pane active" id="tab-home">
+  <!-- TAB 1: TUNE (OC + Thermal + UV) -->
+  <main class="pane active" id="tab-tune">
     <div class="banner warn" id="rb-banner" style="display:none;">
       <span>Settings were reset to stock after an unstable boot.</span>
       <button onclick="dismissRollback()">OK</button>
     </div>
 
-    <div class="section-label">Live Monitor</div>
-    <div class="grid">
-      <div class="stat">
-        <div class="k">CPU Little (A55)</div>
-        <div class="v" id="s-cpu-lit">--</div>
-        <div class="m" id="m-cpu-lit">Temp --</div>
-      </div>
-      <div class="stat">
-        <div class="k">CPU Big (A78)</div>
-        <div class="v" id="s-cpu-big">--</div>
-        <div class="m" id="m-cpu-big">Temp --</div>
-      </div>
-      <div class="stat">
-        <div class="k">GPU (Mali-G68)</div>
-        <div class="v" id="s-gpu">--</div>
-        <div class="m" id="m-gpu">Temp --</div>
-      </div>
-      <div class="stat">
-        <div class="k">DSU &amp; Thermals</div>
-        <div class="v" id="s-dsu">--</div>
-        <div class="m" id="m-thermal">Trips --</div>
-      </div>
-      <div class="stat wide">
+    <button class="hero" type="button" onclick="openProfileSheet()">
+      <div class="hero-top">
         <div>
-          <div class="k">Battery</div>
-          <div class="m" id="m-bat">--</div>
+          <div class="hero-k">Active Profile • Tap to switch</div>
+          <div class="hero-v" id="hero-state">Stock Balanced</div>
         </div>
-        <div class="v" id="s-bat">--</div>
+        <div class="hero-right">
+          <div class="hero-chip" id="hero-chip">Stock</div>
+          <svg class="hero-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+      <div class="hero-row">
+        <div><div class="hr-k">Big</div><div class="hr-v" id="hr-big">--</div></div>
+        <div><div class="hr-k">GPU</div><div class="hr-v" id="hr-gpu">--</div></div>
+        <div><div class="hr-k">DSU</div><div class="hr-v" id="hr-dsu">--</div></div>
+        <div><div class="hr-k">Therm</div><div class="hr-v" id="hr-th">--</div></div>
+      </div>
+      <div class="hero-temps">
+        <div class="ht" id="ht-lit"><i></i><span>A55 --</span></div>
+        <div class="ht" id="ht-big"><i></i><span>A78 --</span></div>
+        <div class="ht" id="ht-gpu"><i></i><span>GPU --</span></div>
+        <div class="ht" id="ht-bat"><i></i><span>Bat --</span></div>
+      </div>
+    </button>
+
+    <div class="sec first"><span>Overclock &amp; Thermals</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
+          <div class="txt">
+            <div class="t">CPU Overclock <span class="tag no" id="u-oc" style="display:none;">Unsupported</span></div>
+            <div class="d">2.21 GHz A55 / 2.70 GHz A78</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="OC" onchange="setOpt('OC', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
+          <div class="txt">
+            <div class="t">GPU Overclock <span class="tag no" id="u-gpu" style="display:none;">Unsupported</span></div>
+            <div class="d">1053 MHz Mali-G68 (stock 949 MHz)</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="GPU_OC" onchange="setOpt('GPU_OC', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 16H5a4 4 0 0 1 0-8h1"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+          <div class="txt">
+            <div class="t">DSU Overclock <span class="tag no" id="u-dsu" style="display:none;">Unsupported</span></div>
+            <div class="d">1898 MHz interconnect (stock 1196 MHz)</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="DSU_OC" onchange="setOpt('DSU_OC', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+
+      <div class="row">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
+          <div class="txt">
+            <div class="t">+5°C Thermal Headroom <span class="tag no" id="u-thermal" style="display:none;">Unsupported</span></div>
+            <div class="d">80/90°C CPU &amp; 93°C GPU limits</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="THERMAL_OC" onchange="setOpt('THERMAL_OC', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+
+      <div class="row col">
+        <div class="t">Governors</div>
+        <div class="grid2">
+          <div>
+            <div class="d" style="margin:0 0 5px;">CPU Little (A55)</div>
+            <select id="tune-sel-lit-gov" style="width:100%;" onchange="setOpt('CPU_LIT_GOV', this.value)">
+              <option value="schedutil" selected>schedutil</option>
+              <option value="energy_aware">energy_aware</option>
+              <option value="ondemand">ondemand</option>
+              <option value="conservative">conservative</option>
+              <option value="powersave">powersave</option>
+              <option value="performance">performance</option>
+              <option value="userspace">userspace</option>
+            </select>
+          </div>
+          <div>
+            <div class="d" style="margin:0 0 5px;">CPU Big (A78)</div>
+            <select id="tune-sel-big-gov" style="width:100%;" onchange="setOpt('CPU_BIG_GOV', this.value)">
+              <option value="schedutil" selected>schedutil</option>
+              <option value="energy_aware">energy_aware</option>
+              <option value="ondemand">ondemand</option>
+              <option value="conservative">conservative</option>
+              <option value="powersave">powersave</option>
+              <option value="performance">performance</option>
+              <option value="userspace">userspace</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="d" style="margin:2px 0 5px;">GPU (Mali-G68)</div>
+          <select id="tune-sel-gpu-gov" style="width:100%;" onchange="setOpt('GPU_GOV', this.value)">
+            <option value="Interactive" selected>Interactive</option>
+            <option value="Booster">Booster</option>
+            <option value="Dynamic">Dynamic</option>
+            <option value="Joint">Joint</option>
+            <option value="Static">Static</option>
+            <option value="Default">Default</option>
+          </select>
+        </div>
       </div>
     </div>
 
-    <div class="section-label">Quick Profiles</div>
-    <div class="profiles">
-      <button class="prof-btn" onclick="applyProfile('stock')">
-        <div class="pt">Stock</div>
-        <div class="pd">Balanced defaults</div>
+    <div class="sec">
+      <span>Voltage &amp; Idle</span>
+    </div>
+    <div class="card uv-card" id="uv-card">
+      <button class="uv-toggle" type="button" onclick="toggleUvDropdown()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+          <div class="txt">
+            <div class="t">Undervolt <span class="tag" id="uv-summary">Stock 0%</span></div>
+            <div class="d">Tap to tune A55, A78, DSU &amp; GPU margins</div>
+          </div>
+        </div>
+        <svg class="uv-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
-      <button class="prof-btn gaming" onclick="applyProfile('gaming')">
-        <div class="pt">Gaming</div>
-        <div class="pd">OC +5°C + Booster</div>
-      </button>
-      <button class="prof-btn battery" onclick="applyProfile('battery')">
-        <div class="pt">Battery</div>
-        <div class="pd">-2% UV + WL Block</div>
-      </button>
+      <div class="uv-body">
+        <div class="uv-inner">
+          <div class="uv-presets" id="uv-presets">
+            <button class="uv-preset" data-v="0" onclick="setUvAll(0)">0%</button>
+            <button class="uv-preset" data-v="-1" onclick="setUvAll(-1)">-1%</button>
+            <button class="uv-preset sweet" data-v="-2" onclick="setUvAll(-2)">-2% ★</button>
+            <button class="uv-preset" data-v="-3" onclick="setUvAll(-3)">-3%</button>
+          </div>
+          <div id="uv-rails"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="section-label">Kernel Feature Support</div>
-    <div class="badges" id="sup-badges">
-      <span class="badge">Checking...</span>
+    <div class="card drop-card" id="wl-card">
+      <div class="uv-toggle" onclick="toggleWlDropdown()" role="button" tabindex="0">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
+          <div class="txt">
+            <div class="t">Wakelock Blocker <span class="tag" id="wl-ver-tag">Boeffla</span></div>
+            <div class="d" id="wl-status-desc">Disabled • tap to configure</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+          <label class="sw" onclick="event.stopPropagation()"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
+          <svg class="uv-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+      <div class="uv-body">
+        <div class="uv-inner" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="d" style="margin-top:6px;">Avoid blocking core locks: <b>PowerManagerService</b>, <b>alarmtimer</b>, <b>KeyEvents</b>, <b>usb</b>.</div>
+          <div class="chip-row" id="wl-chips">
+            <span class="d">No wakelocks blocked.</span>
+          </div>
+          <div class="input-row">
+            <input type="text" id="WL_LIST" placeholder="Add lock (e.g. wlan_rx_wake)" />
+            <button class="btn primary" onclick="addWlToken()">Add</button>
+          </div>
+          <div class="chip-row">
+            <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK')">Default</button>
+            <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK;wlan_wake')">Wi-Fi Aggressive</button>
+            <button class="chip" onclick="presetWl('')">Clear All</button>
+          </div>
+          <div class="d" id="wl-live">Active in kernel: None</div>
+        </div>
+      </div>
     </div>
-  </section>
+  </main>
 
-  <!-- TAB 2: PERFORMANCE -->
-  <section class="tab-pane" id="tab-perf">
+  <!-- TAB 2: CORES (FKM-style 8-Core Hotplug Control) -->
+  <main class="pane" id="tab-monitor">
+    <div class="sec first">
+      <span>Core Control <span class="tag" id="cores-online">8/8 ON</span></span>
+    </div>
+
+    <div class="sec" style="margin-top:4px;">
+      <span>Little Cluster — Cortex-A55</span>
+      <span id="lit-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
+    </div>
+    <div class="core-grid" id="cores-lit"></div>
+
+    <div class="sec" style="margin-top:6px;">
+      <span>Big Cluster — Cortex-A78</span>
+      <span id="big-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
+    </div>
+    <div class="core-grid" id="cores-big"></div>
+
+    <div class="sec"><span>Other Telemetry</span></div>
+    <div class="grid2">
+      <div class="mcard">
+        <div class="mhead"><span class="mname">CPU Load</span><span class="mchip" id="mc-cpu-load">--</span></div>
+        <div class="mval" id="m-cpu-load">--</div>
+        <div class="msub" id="m-cpu-load-sub">Live usage</div>
+        <div class="bar"><i id="b-cpu-load"></i></div>
+      </div>
+      <div class="mcard">
+        <div class="mhead"><span class="mname">Deep Sleep</span><span class="mchip" id="mc-sleep">--</span></div>
+        <div class="mval" id="m-sleep">--</div>
+        <div class="msub" id="m-sleep-sub">--</div>
+        <div class="bar"><i id="b-sleep" style="background:var(--green);"></i></div>
+      </div>
+      <div class="mcard wide">
+        <div class="mhead"><span class="mname">Battery</span><span class="mchip" id="tc-bat">--</span></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;">
+          <div class="mval" style="margin:0;" id="m-bat-cap">--</div>
+          <div class="msub" style="margin:0;" id="m-bat-sub">--</div>
+        </div>
+        <div class="bar"><i id="b-bat" style="background:var(--green);"></i></div>
+      </div>
+      <div class="mcard">
+        <div class="mhead"><span class="mname">RAM</span><span class="mchip" id="mc-ram">--</span></div>
+        <div class="mval" id="m-ram">--</div>
+        <div class="msub" id="m-ram-sub">--</div>
+        <div class="bar"><i id="b-ram"></i></div>
+      </div>
+      <div class="mcard">
+        <div class="mhead"><span class="mname">ZRAM</span><span class="mchip" id="mc-zram">--</span></div>
+        <div class="mval" id="m-zram">--</div>
+        <div class="msub" id="m-zram-sub">--</div>
+        <div class="bar"><i id="b-zram"></i></div>
+      </div>
+      <div class="mcard wide">
+        <div class="mhead"><span class="mname">Uptime &amp; Load</span><span class="mchip" id="m-load">--</span></div>
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;">
+          <div class="mval" style="margin:0;" id="m-uptime">--</div>
+          <div class="msub" style="margin:0;" id="m-net">--</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TAB 3: NETWORK -->
+  <main class="pane" id="tab-network">
+    <div class="sec first"><span>Active Stack <span class="tag" id="net-type-tag">Wi-Fi</span></span></div>
+    <div class="grid2">
+      <div class="mcard">
+        <div class="mhead"><span class="mname">Live TCP CC</span></div>
+        <div class="mval" id="net-sum-tcp">bbr3</div>
+        <div class="msub" id="net-sub-tcp">Active network</div>
+      </div>
+      <div class="mcard">
+        <div class="mhead"><span class="mname">Live Scheduler</span></div>
+        <div class="mval" id="net-sum-qdisc">fq</div>
+        <div class="msub" id="net-sub-qdisc">Active network</div>
+      </div>
+    </div>
+
+    <div class="sec"><span>Wi-Fi Profile (wlan0)</span></div>
     <div class="card">
-      <div class="row">
-        <div>
-          <div class="title">Save Changes on Boot</div>
-          <div class="desc">Turn off to test OC/UV live without saving to boot config</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="PERSIST_PERF" checked onchange="setPersist(this.checked)"><span class="slider"></span></label>
+      <div class="row plain">
+        <div class="txt"><div class="t">TCP Congestion</div><div class="d">Auto-applied on Wi-Fi</div></div>
+        <select id="sel-wifi-tcp" onchange="setOpt('WIFI_TCP', this.value)">
+          <option value="bbr3" selected>bbr3</option>
+          <option value="cubic">cubic</option>
+          <option value="reno">reno</option>
+        </select>
+      </div>
+      <div class="row plain">
+        <div class="txt"><div class="t">Packet Scheduler</div><div class="d">Per-iface tc qdisc</div></div>
+        <select id="sel-wifi-qdisc" onchange="setOpt('WIFI_QDISC', this.value)">
+          <option value="fq" selected>fq</option>
+          <option value="cake">cake</option>
+          <option value="fq_codel">fq_codel</option>
+          <option value="codel">codel</option>
+          <option value="sfq">sfq</option>
+          <option value="prio">prio</option>
+          <option value="pfifo_fast">pfifo_fast</option>
+        </select>
       </div>
     </div>
 
-    <div class="section-label">Overclock &amp; Thermal Headroom</div>
+    <div class="sec"><span>Cellular Profile (4G / 5G rmnet)</span></div>
     <div class="card">
-      <div class="row">
-        <div>
-          <div class="title">CPU Overclock <span class="unsup" id="u-oc" style="display:none;">Unsupported</span></div>
-          <div class="desc">2.21 GHz LITTLE / 2.70 GHz BIG (vs 2.00 / 2.40 GHz)</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="OC" onchange="setOpt('OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
+      <div class="row plain">
+        <div class="txt"><div class="t">TCP Congestion</div><div class="d">Auto-applied on Cellular</div></div>
+        <select id="sel-cell-tcp" onchange="setOpt('CELL_TCP', this.value)">
+          <option value="bbr3" selected>bbr3</option>
+          <option value="cubic">cubic</option>
+          <option value="reno">reno</option>
+        </select>
       </div>
-      <div class="row">
-        <div>
-          <div class="title">GPU Overclock <span class="unsup" id="u-gpu" style="display:none;">Unsupported</span></div>
-          <div class="desc">1053 MHz Mali-G68 (vs stock 949 MHz)</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="GPU_OC" onchange="setOpt('GPU_OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div>
-          <div class="title">DSU Overclock <span class="unsup" id="u-dsu" style="display:none;">Unsupported</span></div>
-          <div class="desc">1898 MHz interconnect (vs stock 1196 MHz)</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="DSU_OC" onchange="setOpt('DSU_OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
-      </div>
-      <div class="row">
-        <div>
-          <div class="title">+5°C Thermal Headroom <span class="unsup" id="u-thermal" style="display:none;">Unsupported</span></div>
-          <div class="desc">80/90°C CPU &amp; 93°C GPU (vs stock 75/85°C &amp; 88°C)</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="THERMAL_OC" onchange="setOpt('THERMAL_OC', this.checked ? 1 : 0)"><span class="slider"></span></label>
+      <div class="row plain">
+        <div class="txt"><div class="t">Packet Scheduler</div><div class="d">Per-iface tc qdisc</div></div>
+        <select id="sel-cell-qdisc" onchange="setOpt('CELL_QDISC', this.value)">
+          <option value="fq">fq</option>
+          <option value="cake" selected>cake</option>
+          <option value="fq_codel">fq_codel</option>
+          <option value="codel">codel</option>
+          <option value="sfq">sfq</option>
+          <option value="prio">prio</option>
+          <option value="pfifo_fast">pfifo_fast</option>
+        </select>
       </div>
     </div>
 
-    <div class="section-label">GPU DVFS Governor</div>
-    <div class="card">
-      <div class="row col">
-        <div class="desc">Interactive for smooth stock 120Hz UI, Booster for gaming peak clocks</div>
-        <div class="pills" id="gov-pills">
-          <button class="pill" data-v="Interactive" onclick="setOpt('GPU_GOV', 'Interactive')">Interactive</button>
-          <button class="pill" data-v="Booster" onclick="setOpt('GPU_GOV', 'Booster')">Booster</button>
-          <button class="pill" data-v="Dynamic" onclick="setOpt('GPU_GOV', 'Dynamic')">Dynamic</button>
-          <button class="pill" data-v="Joint" onclick="setOpt('GPU_GOV', 'Joint')">Joint</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 3: UNDERVOLT -->
-  <section class="tab-pane" id="tab-volt">
-    <div class="banner info">
-      <span>Test undervolts under load before saving on boot. -2% is recommended; -4% and -5% may crash on some silicon.</span>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <div class="title">Save Changes on Boot</div>
-          <div class="desc">Off = live test only (reboots restore last saved UV)</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="PERSIST_VOLT" checked onchange="setPersist(this.checked)"><span class="slider"></span></label>
-      </div>
-    </div>
-
-    <div class="section-label">Quick Apply All Rails</div>
+    <div class="sec"><span>Global TCP Options</span></div>
     <div class="card">
       <div class="row col">
-        <div class="pills">
-          <button class="pill" onclick="setUvAll(0)">0% Stock</button>
-          <button class="pill" onclick="setUvAll(-1)">-1%</button>
-          <button class="pill" onclick="setUvAll(-2)">-2%</button>
-          <button class="pill" onclick="setUvAll(-3)">-3%</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="section-label">Per-Domain Margin</div>
-    <div class="card">
-      <div class="row col">
-        <div class="title">CPU Little (cpucl0) <span class="desc" id="cur-uv-lit" style="margin:0;"></span></div>
-        <div class="pills uv-group" data-key="UV_LIT"></div>
-      </div>
-      <div class="row col">
-        <div class="title">CPU Big (cpucl1) <span class="desc" id="cur-uv-big" style="margin:0;"></span></div>
-        <div class="pills uv-group" data-key="UV_BIG"></div>
-      </div>
-      <div class="row col">
-        <div class="title">DSU Interconnect (dsu) <span class="desc" id="cur-uv-dsu" style="margin:0;"></span></div>
-        <div class="pills uv-group" data-key="UV_DSU"></div>
-      </div>
-      <div class="row col">
-        <div class="title">GPU Mali-G68 (g3d) <span class="desc" id="cur-uv-gpu" style="margin:0;"></span></div>
-        <div class="pills uv-group" data-key="UV_GPU"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: SYSTEM -->
-  <section class="tab-pane" id="tab-sys">
-    <div class="section-label">Battery &amp; Power</div>
-    <div class="card">
-      <div class="row">
-        <div>
-          <div class="title">USB Fast Charge (900 mA)</div>
-          <div class="desc">Boost PC/SDP USB charging from 500 mA to 900 mA</div>
-        </div>
-        <label class="switch"><input type="checkbox" id="FAST_CHARGE" onchange="setOpt('FAST_CHARGE', this.checked ? 1 : 0)"><span class="slider"></span></label>
-      </div>
-    </div>
-
-    <div class="section-label">Network &amp; Latency</div>
-    <div class="card">
-      <div class="row col">
-        <div>
-          <div class="title">TCP Congestion Control</div>
-          <div class="desc" id="tcp-desc">Current: -- (BBRv3 recommended for ping &amp; throughput)</div>
-        </div>
-        <div class="pills" id="tcp-pills"></div>
-      </div>
-      <div class="row col">
-        <div>
-          <div class="title">Packet Scheduler (qdisc)</div>
-          <div class="desc" id="qdisc-desc">Current: -- (fq for BBR, cake for anti-bufferbloat)</div>
-        </div>
-        <div class="pills" id="qdisc-pills">
-          <button class="pill" data-v="fq" onclick="setOpt('QDISC', 'fq')">fq</button>
-          <button class="pill" data-v="cake" onclick="setOpt('QDISC', 'cake')">cake</button>
-          <button class="pill" data-v="fq_codel" onclick="setOpt('QDISC', 'fq_codel')">fq_codel</button>
-          <button class="pill" data-v="pfifo_fast" onclick="setOpt('QDISC', 'pfifo_fast')">pfifo_fast</button>
-        </div>
-      </div>
-      <div class="row col">
-        <div>
-          <div class="title">TCP Fast Open</div>
-          <div class="desc" id="tfo-desc">Current: -- (faster HTTPS/app handshakes)</div>
-        </div>
-        <div class="pills" id="tfo-pills">
+        <div class="t">TCP Fast Open <span class="tag" id="d-tfo">Both</span></div>
+        <div class="d">Reduce handshake latency on repeat connections</div>
+        <div class="seg g3" id="tfo-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_FO', 0)">Off</button>
           <button class="pill" data-v="1" onclick="setOpt('TCP_FO', 1)">Client</button>
           <button class="pill" data-v="3" onclick="setOpt('TCP_FO', 3)">Both</button>
         </div>
       </div>
       <div class="row col">
-        <div>
-          <div class="title">TCP ECN</div>
-          <div class="desc" id="ecn-desc">Current: -- (Explicit Congestion Notification)</div>
-        </div>
-        <div class="pills" id="ecn-pills">
+        <div class="t">TCP ECN <span class="tag" id="d-ecn">Auto</span></div>
+        <div class="d">Explicit Congestion Notification signaling</div>
+        <div class="seg g3" id="ecn-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_ECN', 0)">Off</button>
           <button class="pill" data-v="2" onclick="setOpt('TCP_ECN', 2)">Auto</button>
           <button class="pill" data-v="1" onclick="setOpt('TCP_ECN', 1)">On</button>
         </div>
       </div>
     </div>
+    <div class="d" style="padding:2px 6px 4px;color:var(--dim);font-size:11.5px;">qdisc applies per-interface via <code>tc</code>; global TCP CC auto-switches on Wi-Fi ↔ Cellular change.</div>
+  </main>
 
-    <div class="section-label">Memory &amp; Storage</div>
+  <!-- TAB 4: SETTINGS (OTA + App Preferences + About) -->
+  <main class="pane" id="tab-manager">
+    <div class="sec first"><span>Kernel OTA Update</span></div>
     <div class="card">
-      <div class="row">
-        <div>
-          <div class="title">MGLRU</div>
-          <div class="desc">Multi-Gen LRU for better app retention</div>
+      <div class="row plain">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
+          <div class="txt">
+            <div class="t">OTA Updates <span class="tag" id="ota-tag">On</span></div>
+            <div class="d" id="ota-desc">Auto-check for new kernel releases</div>
+          </div>
         </div>
-        <label class="switch"><input type="checkbox" id="MGLRU" onchange="setOpt('MGLRU', this.checked ? 1 : 0)"><span class="slider"></span></label>
+        <label class="sw"><input type="checkbox" id="OTA_ENABLED" checked onchange="setOpt('OTA_ENABLED', this.checked ? 1 : 0)"><span></span></label>
       </div>
-      <div class="row">
-        <div>
-          <div class="title">KSM</div>
-          <div class="desc">Merge duplicate memory pages (slight CPU cost)</div>
+      <div class="row plain" id="ota-check-row">
+        <div class="txt">
+          <div class="t">Check for Updates</div>
+          <div class="d">Tap to check latest OTA release</div>
         </div>
-        <label class="switch"><input type="checkbox" id="KSM" onchange="setOpt('KSM', this.checked ? 1 : 0)"><span class="slider"></span></label>
+        <button class="btn primary" id="ota-check-btn" onclick="checkOta()">Check</button>
       </div>
-      <div class="row col">
-        <div>
-          <div class="title">Storage Read-Ahead</div>
-          <div class="desc" id="ra-desc">Current: --</div>
+      <div class="row plain">
+        <div class="txt">
+          <div class="t">Kernel Variant</div>
+          <div class="d">Must match your installed root setup</div>
         </div>
-        <div class="pills" id="ra-pills">
-          <button class="pill" data-v="128" onclick="setOpt('READ_AHEAD', 128)">128 KB</button>
-          <button class="pill" data-v="256" onclick="setOpt('READ_AHEAD', 256)">256 KB</button>
-          <button class="pill" data-v="512" onclick="setOpt('READ_AHEAD', 512)">512 KB</button>
-          <button class="pill" data-v="1024" onclick="setOpt('READ_AHEAD', 1024)">1024 KB</button>
+        <select id="sel-ota-var" onchange="setOpt('OTA_VARIANT', this.value)">
+          <option value="ksu-susfs">ksu-susfs</option>
+          <option value="ksunext-susfs">ksunext-susfs</option>
+          <option value="ksu">ksu</option>
+          <option value="ksunext">ksunext</option>
+          <option value="clean">clean</option>
+          <option value="permissive">permissive</option>
+        </select>
+      </div>
+      <div class="row col" id="ota-details" style="display:none;">
+        <div class="d" id="ota-notes" style="color:var(--text);"></div>
+        <div class="d" id="ota-meta" style="font-family:var(--mono);"></div>
+        <div class="input-row">
+          <button class="btn primary" id="ota-flash-btn" style="flex:1;" onclick="flashOta('kernel')">Flash Kernel OTA</button>
+          <button class="btn" id="ota-comp-btn" onclick="flashOta('companion')">Update App</button>
         </div>
+        <button class="btn" id="ota-reboot-btn" style="display:none;width:100%;" onclick="rebootDevice()">Reboot Device</button>
       </div>
     </div>
 
-    <div class="section-label">Wakelock Blocker</div>
+    <div class="sec"><span>Preferences</span></div>
     <div class="card">
       <div class="row">
-        <div>
-          <div class="title">Enable Wakelock Blocker</div>
-          <div class="desc">Avoid blocking PowerManagerService, alarmtimer, KeyEvents, usb</div>
+        <div class="lead">
+          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
+          <div class="txt">
+            <div class="t">Save Changes on Boot</div>
+            <div class="d">Off = live test mode until next reboot</div>
+          </div>
         </div>
-        <label class="switch"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span class="slider"></span></label>
+        <label class="sw"><input type="checkbox" id="sw-persist" checked onchange="setPersist(this.checked)"><span></span></label>
       </div>
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="txt">
+            <div class="t">Bootloop Protection (45s)</div>
+            <div class="d">Auto-reset OC/UV to stock if boot crashes within 45s</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="BOOTLOOP_GUARD" checked onchange="setOpt('BOOTLOOP_GUARD', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 10h18"/><circle cx="8" cy="6.5" r="1"/></svg></div>
+          <div class="txt">
+            <div class="t">Liquid Glass UI</div>
+            <div class="d">Apple-style refractive glass cards &amp; floating pill dock</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="LIQUID_GLASS" onchange="setOpt('LIQUID_GLASS', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+          <div class="txt">
+            <div class="t">USB Fast Charge (900 mA)</div>
+            <div class="d">Boost PC/SDP USB charging from 500 mA</div>
+          </div>
+        </div>
+        <label class="sw"><input type="checkbox" id="FAST_CHARGE" onchange="setOpt('FAST_CHARGE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+    </div>
+
+    <div class="sec"><span>About</span></div>
+    <div class="card">
+      <div class="row plain">
+        <div class="txt"><div class="t">Bizarre Kernel Companion</div><div class="d">Samsung Exynos 1380 (s5e8835)</div></div>
+        <span class="tag">v2.1.0</span>
+      </div>
+      <div class="row plain">
+        <div class="txt"><div class="t">Running Kernel</div><div class="d" id="about-kver" style="font-family:var(--mono);">Loading...</div></div>
+      </div>
+      <div class="row plain">
+        <div class="txt"><div class="t">Maintainer</div><div class="d">TheBizarreAbhishek</div></div>
+      </div>
+    </div>
+
+    <button class="btn danger full" id="reset-btn" onclick="resetAll()">Reset All Settings to Stock</button>
+  </main>
+
+  <!-- Profile Picker Bottom Sheet -->
+  <div class="sheet-backdrop" id="prof-backdrop" onclick="closeProfileSheet()"></div>
+  <aside class="sheet" id="prof-sheet" role="dialog" aria-label="Select Profile">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Select Profile</div>
+      <button class="sheet-close" type="button" onclick="closeProfileSheet()">×</button>
+    </div>
+
+    <div class="sec first"><span>Built-In Presets</span></div>
+    <div class="card">
+      <div class="prof-card" id="pc-stock">
+        <div class="lead">
+          <div class="ic neutral"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+          <div class="txt"><div class="t">Stock Balanced</div><div class="d">Stock clocks, Interactive GPU, 0% UV, stock thermals</div></div>
+        </div>
+        <button class="btn" onclick="applyProfile('stock')">Apply</button>
+      </div>
+      <div class="prof-card" id="pc-balanced">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7l8-4z"/></svg></div>
+          <div class="txt"><div class="t">Balanced UV</div><div class="d">Stock clocks, -2% all rails, BBR + fq, Fast Open</div></div>
+        </div>
+        <button class="btn" onclick="applyProfile('balanced')">Apply</button>
+      </div>
+      <div class="prof-card" id="pc-gaming">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+          <div class="txt"><div class="t">Gaming</div><div class="d">Full OC +5°C, Booster GPU, BBR + cake, 512 KB RA</div></div>
+        </div>
+        <button class="btn primary" onclick="applyProfile('gaming')">Apply</button>
+      </div>
+      <div class="prof-card" id="pc-battery">
+        <div class="lead">
+          <div class="ic green"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 12h6"/></svg></div>
+          <div class="txt"><div class="t">Battery Saver</div><div class="d">Stock clocks, -2% UV, KSM off, Wakelock Blocker on</div></div>
+        </div>
+        <button class="btn" onclick="applyProfile('battery')">Apply</button>
+      </div>
+      <div class="prof-card" id="pc-max">
+        <div class="lead">
+          <div class="ic rose"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-6 0 2 1 3 2 3 0-3 0-5 0-7z"/></svg></div>
+          <div class="txt"><div class="t">Benchmark MAX</div><div class="d">Full OC +5°C, Booster, swappiness 60, 1024 KB RA</div></div>
+        </div>
+        <button class="btn" onclick="applyProfile('max')">Apply</button>
+      </div>
+      <div class="prof-card" id="pc-custom">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+          <div class="txt"><div class="t">Custom <span class="tag" id="pc-custom-tag" style="display:none;">Active</span></div><div class="d" id="pc-custom-desc">Manual tweaks across OC, thermal &amp; UV</div></div>
+        </div>
+        <button class="btn" onclick="focusCustomSave()">Save</button>
+      </div>
+    </div>
+
+    <div class="sec"><span>Save Current Setup</span></div>
+    <div class="card">
       <div class="row col">
         <div class="input-row">
-          <input type="text" id="WL_LIST" placeholder="wlan_rx_wake;NETLINK" />
-          <button class="btn primary" onclick="saveWlList()">Save</button>
+          <input type="text" id="prof-name" placeholder="e.g. bgmi_120fps" maxlength="24" />
+          <button class="btn primary" onclick="saveProfile()">Save</button>
         </div>
-        <div class="pills">
-          <button class="pill" onclick="presetWl('wlan_rx_wake;NETLINK')">Default Preset</button>
-          <button class="pill" onclick="presetWl('wlan_rx_wake;NETLINK;wlan_wake')">Wi-Fi Aggressive</button>
-          <button class="pill" onclick="presetWl('')">Clear</button>
-        </div>
-        <div class="desc" id="wl-live">Active: --</div>
       </div>
     </div>
 
-    <button class="btn danger" id="reset-btn" onclick="resetAll()">Reset All Settings to Stock</button>
-  </section>
+    <div class="sec"><span>Custom Profiles</span></div>
+    <div class="card" id="custom-profs">
+      <div class="row plain"><div class="d">No custom profiles saved yet.</div></div>
+    </div>
+  </aside>
+
+  <!-- OTA Update Available Popup -->
+  <div class="modal-backdrop" id="ota-modal" role="dialog" aria-label="Kernel Update Available">
+    <div class="modal-box">
+      <div class="t" style="gap:8px;">
+        <span class="modal-title">Kernel Update Available</span>
+        <span class="tag" id="ota-modal-tag">New</span>
+      </div>
+      <div class="modal-sub" id="ota-modal-sub">A newer Bizarre Kernel release is ready to install.</div>
+      <div class="modal-notes" id="ota-modal-notes"></div>
+      <div class="modal-actions">
+        <button class="btn" type="button" onclick="dismissOtaModal(false)">Later</button>
+        <button class="btn primary" type="button" onclick="openOtaFromModal()">Update Now</button>
+      </div>
+    </div>
+  </div>
 
   <div class="toast" id="toast"></div>
 
-  <!-- WhatsApp-style 4-tab bottom navigation bar -->
+  <!-- WhatsApp-style 4-Tab Bottom Navigation Bar -->
   <nav class="bottom-nav" role="tablist">
-    <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+    <button class="nav-btn active" data-tab="tune" onclick="switchTab('tune')">
       <span class="nav-pill">
-        <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+        <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
       </span>
-      <span>Home</span>
+      <span>Tune</span>
     </button>
-    <button class="nav-item" data-tab="perf" onclick="switchTab('perf')">
+    <button class="nav-btn" data-tab="monitor" onclick="switchTab('monitor')">
       <span class="nav-pill">
-        <svg viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
       </span>
-      <span>Perf</span>
+      <span>Cores</span>
     </button>
-    <button class="nav-item" data-tab="volt" onclick="switchTab('volt')">
+    <button class="nav-btn" data-tab="network" onclick="switchTab('network')">
       <span class="nav-pill">
-        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
       </span>
-      <span>Volt</span>
+      <span>Network</span>
     </button>
-    <button class="nav-item" data-tab="sys" onclick="switchTab('sys')">
+    <button class="nav-btn" data-tab="manager" onclick="switchTab('manager')">
       <span class="nav-pill">
+        <span class="nav-dot" id="ota-nav-dot"></span>
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </span>
-      <span>System</span>
+      <span>Settings</span>
     </button>
   </nav>
 
   <script>
     const APPLY = "/data/adb/modules/bizarre_companion/apply.sh";
-    const UV_VALS = [0, -1, -2, -3, -4, -5];
     let persistMode = true;
-    let currentTab = "home";
+    let currentTab = "tune";
     let cbId = 0;
+    let wlDirty = false;
     let resetArmed = false;
     let resetTimer = null;
-    let wlDirty = false;
+
+    const UV_RAILS = [
+      { key: "UV_LIT", short: "A55", cls: "lit", name: "CPU Little", sub: "cpucl0 efficiency cores" },
+      { key: "UV_BIG", short: "A78", cls: "big", name: "CPU Big", sub: "cpucl1 performance cores" },
+      { key: "UV_DSU", short: "DSU", cls: "dsu", name: "DSU Bus", sub: "Cache & cluster interconnect" },
+      { key: "UV_GPU", short: "GPU", cls: "gpu", name: "Mali-G68", sub: "g3d graphics domain" },
+    ];
+    let uvDragging = null;
+
+    const coreState = Array.from({ length: 8 }, (_, i) => ({
+      id: i, on: 1,
+      freq: i < 4 ? 1056000 : 1248000,
+      max: i < 4 ? 2002000 : 2400000,
+    }));
+    let prevCpuStat = null;
+
+    function renderCores(list) {
+      const cores = Array.isArray(list) && list.length === 8 ? list : coreState;
+      const onlineCnt = cores.filter(c => Number(c.on) === 1).length;
+      const badge = document.getElementById("cores-online");
+      if (badge) badge.textContent = `${onlineCnt}/8 ON`;
+
+      const makeBox = (c) => {
+        const id = Number(c.id);
+        const isLit = id < 4;
+        const on = id === 0 || Number(c.on) === 1;
+        const locked = id === 0;
+        const p = on ? pct(c.freq, c.max) : 0;
+        const stateLbl = locked ? "LOCK" : (on ? "ON" : "OFF");
+        const freqTxt = on ? (Number(c.freq) > 0 ? Math.round(Number(c.freq) / 1000) + " MHz" : "--") : "OFFLINE";
+        const cls = `core-box ${isLit ? "lit" : "big"} ${on ? "on" : "off"} ${locked ? "locked" : ""}`;
+        const onclick = locked ? "" : `onclick="toggleCore(${id}, ${on ? 0 : 1})"`;
+        return `<button type="button" class="${cls}" ${onclick}>
+          <div class="core-top">
+            <span class="core-id">CPU ${id}</span>
+            <span class="core-state"><i></i>${stateLbl}</span>
+          </div>
+          <div class="core-freq">${freqTxt}</div>
+          <div class="core-bar"><i style="width:${p}%"></i></div>
+        </button>`;
+      };
+      const litEl = document.getElementById("cores-lit");
+      const bigEl = document.getElementById("cores-big");
+      if (litEl) litEl.innerHTML = cores.slice(0, 4).map(makeBox).join("");
+      if (bigEl) bigEl.innerHTML = cores.slice(4, 8).map(makeBox).join("");
+    }
+
+    async function toggleCore(id, on) {
+      if (id === 0) return;
+      coreState[id].on = on ? 1 : 0;
+      if (!on) coreState[id].freq = 0;
+      renderCores(coreState);
+      if (!HAS_KSU()) {
+        toast(`Preview: CPU ${id} ${on ? "ON" : "OFF"}`);
+        return;
+      }
+      try {
+        await execKsu(`sh ${APPLY} core_set ${id} ${on ? 1 : 0}`);
+        toast(`CPU ${id} ${on ? "enabled" : "disabled"}`);
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh();
+      }
+    }
+
+    function toggleUvDropdown() {
+      document.getElementById("uv-card").classList.toggle("open");
+    }
+    function toggleWlDropdown() {
+      document.getElementById("wl-card").classList.toggle("open");
+    }
+    const HAS_KSU = () => typeof ksu !== "undefined" && typeof ksu.exec === "function";
+    const uiState = {
+      oc: false, gpu: false, dsu: false, th: false,
+      uvLit: 0, uvBig: 0, uvDsu: 0, uvGpu: 0,
+      gov: "Interactive", wl: false, wlList: "wlan_rx_wake;NETLINK",
+      ksm: 0, mglru: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
+      io: "mq-deadline", tcp: "bbr3", qdisc: "fq",
+      wifiTcp: "bbr3", wifiQdisc: "fq", cellTcp: "bbr3", cellQdisc: "cake",
+      tfo: 3, ecn: 2, fastCharge: 0, otaVariant: "ksu-susfs", otaEnabled: 1, bootloopGuard: 1, liquidGlass: 0,
+    };
+    let otaManifest = null;
+    let otaCheckedOnce = false;
+    let otaArmed = null;
+    let otaArmTimer = null;
+    const CORE_WL = ["PowerManagerService.WakeLocks", "alarmtimer", "KeyEvents", "usb"];
+
+    function wlTokens(str) {
+      return String(str || "").split(";").map(s => s.replace(/[^A-Za-z0-9_.:-]/g, "")).filter(Boolean);
+    }
+    function fmtMs(ms) {
+      const n = Number(ms);
+      if (!Number.isFinite(n) || n <= 0) return "0s";
+      if (n >= 3600000) return (n / 3600000).toFixed(1) + "h";
+      if (n >= 60000) return (n / 60000).toFixed(1) + "m";
+      return (n / 1000).toFixed(1) + "s";
+    }
+    function renderWlChips() {
+      const tokens = wlTokens(uiState.wlList);
+      const box = document.getElementById("wl-chips");
+      if (box) {
+        box.innerHTML = tokens.length
+          ? tokens.map(t => `<button class="wl-chip" onclick="removeWlToken('${t}')"><span>${t}</span><b>×</b></button>`).join("")
+          : `<span class="d">No wakelocks in list.</span>`;
+      }
+      const desc = document.getElementById("wl-status-desc");
+      if (desc) {
+        desc.textContent = uiState.wl
+          ? `Blocking ${tokens.length} wakelock${tokens.length === 1 ? "" : "s"}`
+          : "Disabled • tap switch to enable";
+      }
+    }
+
+    function syncHeroAndUvSummary() {
+      const allUv = (v) => uiState.uvLit === v && uiState.uvBig === v && uiState.uvDsu === v && uiState.uvGpu === v;
+      let prof = { id: "custom", title: "Custom", chip: "Custom", on: true };
+      if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(0) && !uiState.wl) {
+        prof = { id: "stock", title: "Stock Balanced", chip: "Stock", on: false };
+      } else if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(-2) && uiState.wl && uiState.ksm !== 1) {
+        prof = { id: "battery", title: "Battery Saver", chip: "Battery", on: true };
+      } else if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(-2) && !uiState.wl) {
+        prof = { id: "balanced", title: "Balanced UV", chip: "Balanced", on: true };
+      } else if (uiState.oc && uiState.gpu && uiState.dsu && uiState.th && uiState.gov === "Booster" && allUv(0)) {
+        if (uiState.ra === 1024 && uiState.swap === 60) {
+          prof = { id: "max", title: "Benchmark MAX", chip: "MAX", on: true };
+        } else if (uiState.qdisc === "cake" || uiState.ra === 512) {
+          prof = { id: "gaming", title: "Gaming", chip: "Gaming", on: true };
+        }
+      }
+
+      document.getElementById("hero-state").textContent = prof.title;
+      const heroChip = document.getElementById("hero-chip");
+      heroChip.textContent = prof.chip;
+      heroChip.className = prof.on ? "hero-chip on" : "hero-chip";
+      ["stock", "balanced", "gaming", "battery", "max", "custom"].forEach(id => {
+        const card = document.getElementById("pc-" + id);
+        if (card) card.classList.toggle("selected", prof.id === id);
+      });
+      const cTag = document.getElementById("pc-custom-tag");
+      const cDesc = document.getElementById("pc-custom-desc");
+      if (cTag) cTag.style.display = prof.id === "custom" ? "inline-block" : "none";
+      if (cDesc) {
+        const same = uiState.uvLit === uiState.uvBig && uiState.uvBig === uiState.uvDsu && uiState.uvDsu === uiState.uvGpu;
+        const uvTxt = same ? `${uiState.uvLit}% UV` : `${uiState.uvLit}/${uiState.uvBig}/${uiState.uvDsu}/${uiState.uvGpu}%`;
+        cDesc.textContent = `${uiState.oc ? "CPU OC" : "CPU Stock"} • ${uiState.gpu ? "GPU OC" : "GPU Stock"} • ${uiState.dsu ? "DSU OC" : "DSU Stock"} • ${uvTxt}`;
+      }
+
+      document.getElementById("hr-big").textContent = uiState.oc ? "2.70 G" : "2.40 G";
+      document.getElementById("hr-gpu").textContent = uiState.gpu ? "1053M" : "949M";
+      document.getElementById("hr-dsu").textContent = uiState.dsu ? "1898M" : "1196M";
+      document.getElementById("hr-th").textContent = uiState.th ? "+5°C" : "Stock";
+
+      const uvSum = document.getElementById("uv-summary");
+      const sameUv = uiState.uvLit === uiState.uvBig && uiState.uvBig === uiState.uvDsu && uiState.uvDsu === uiState.uvGpu;
+      if (sameUv) {
+        uvSum.textContent = uiState.uvLit === 0 ? "Stock 0%" : `${uiState.uvLit}% All`;
+      } else {
+        uvSum.textContent = `${uiState.uvLit}/${uiState.uvBig}/${uiState.uvDsu}/${uiState.uvGpu}%`;
+      }
+      document.querySelectorAll("#uv-presets .uv-preset").forEach(b => {
+        b.classList.toggle("active", sameUv && Number(b.dataset.v) === uiState.uvLit);
+      });
+      const tGov = document.getElementById("tune-sel-gpu-gov");
+      if (tGov && document.activeElement !== tGov && uiState.gov) tGov.value = uiState.gov;
+    }
+
+    function applyLocalState(key, val) {
+      if (key === "OC") uiState.oc = Number(val) === 1;
+      else if (key === "GPU_OC") uiState.gpu = Number(val) === 1;
+      else if (key === "DSU_OC") uiState.dsu = Number(val) === 1;
+      else if (key === "THERMAL_OC") uiState.th = Number(val) === 1;
+      else if (key === "UV_LIT") uiState.uvLit = Number(val);
+      else if (key === "UV_BIG") uiState.uvBig = Number(val);
+      else if (key === "UV_DSU") uiState.uvDsu = Number(val);
+      else if (key === "UV_GPU") uiState.uvGpu = Number(val);
+      else if (key === "GPU_GOV") uiState.gov = String(val);
+      else if (key === "CPU_LIT_GOV") {
+        const el = document.getElementById("tune-sel-lit-gov");
+        if (el) el.value = String(val);
+      }
+      else if (key === "CPU_BIG_GOV") {
+        const el = document.getElementById("tune-sel-big-gov");
+        if (el) el.value = String(val);
+      }
+      else if (key === "WL_BLOCK") { uiState.wl = Number(val) === 1; renderWlChips(); }
+      else if (key === "WL_LIST") { uiState.wlList = String(val); renderWlChips(); }
+      else if (key === "KSM") uiState.ksm = Number(val);
+      else if (key === "READ_AHEAD") uiState.ra = Number(val);
+      else if (key === "SWAPPINESS") uiState.swap = Number(val);
+      else if (key === "DIRTY_RATIO") uiState.dirty = Number(val);
+      else if (key === "VFS_PRESSURE") uiState.vfs = Number(val);
+      else if (key === "MGLRU") uiState.mglru = Number(val);
+      else if (key === "IO_SCHED") uiState.io = String(val);
+      else if (key === "TCP_CC") uiState.tcp = String(val);
+      else if (key === "QDISC") uiState.qdisc = String(val);
+      else if (key === "WIFI_TCP") { uiState.wifiTcp = String(val); uiState.tcp = String(val); }
+      else if (key === "WIFI_QDISC") { uiState.wifiQdisc = String(val); uiState.qdisc = String(val); }
+      else if (key === "CELL_TCP") uiState.cellTcp = String(val);
+      else if (key === "CELL_QDISC") uiState.cellQdisc = String(val);
+      else if (key === "TCP_FO") uiState.tfo = Number(val);
+      else if (key === "TCP_ECN") uiState.ecn = Number(val);
+      else if (key === "FAST_CHARGE") uiState.fastCharge = Number(val);
+      else if (key === "OTA_VARIANT") { uiState.otaVariant = String(val); renderOtaDetails(); }
+      else if (key === "OTA_ENABLED") { uiState.otaEnabled = Number(val); syncOtaToggleUi(); }
+      else if (key === "BOOTLOOP_GUARD") uiState.bootloopGuard = Number(val);
+      else if (key === "LIQUID_GLASS") { uiState.liquidGlass = Number(val); applyGlassTheme(uiState.liquidGlass === 1); }
+      syncHeroAndUvSummary();
+    }
+
+    function openProfileSheet() {
+      document.getElementById("prof-backdrop").classList.add("open");
+      document.getElementById("prof-sheet").classList.add("open");
+      if (HAS_KSU()) refresh();
+    }
+    function closeProfileSheet() {
+      document.getElementById("prof-backdrop").classList.remove("open");
+      document.getElementById("prof-sheet").classList.remove("open");
+    }
+
+    function uvMeta(val) {
+      const v = Number(val);
+      if (v <= -4) return { cls: "risky", label: v === -5 ? "Extreme" : "Risky" };
+      if (v === -3) return { cls: "warn", label: "Aggressive" };
+      if (v === -2) return { cls: "tuned", label: "Sweet Spot" };
+      if (v === -1) return { cls: "tuned", label: "Mild" };
+      return { cls: "", label: "Stock" };
+    }
+
+    function paintUvRail(key, mag) {
+      // mag is 0..5 (representing 0%..-5%)
+      const m = Math.max(0, Math.min(5, Math.round(Number(mag) || 0)));
+      const val = -m;
+      const info = uvMeta(val);
+      const fill = (m / 5) * 100;
+      const slider = document.getElementById(`uvs-${key}`);
+      const num = document.getElementById(`uvn-${key}`);
+      const badge = document.getElementById(`uvb-${key}`);
+      if (!slider || !num || !badge) return;
+      slider.value = m;
+      slider.style.setProperty("--fill", fill + "%");
+      slider.className = "uv-range" + (info.cls ? " " + info.cls : "");
+      num.textContent = `${val}%`;
+      num.className = "uv-num" + (info.cls ? " " + info.cls : "");
+      badge.textContent = info.label;
+      badge.className = "uv-badge" + (info.cls ? " " + info.cls : "");
+    }
+
+    function stepUv(key, delta) {
+      const slider = document.getElementById(`uvs-${key}`);
+      if (!slider) return;
+      const nextMag = Math.max(0, Math.min(5, Number(slider.value) + delta));
+      paintUvRail(key, nextMag);
+      setOpt(key, -nextMag);
+    }
 
     function buildUvGroups() {
-      document.querySelectorAll(".uv-group").forEach(group => {
-        const key = group.dataset.key;
-        group.innerHTML = UV_VALS.map(v => {
-          const risky = v <= -4 ? " risky" : "";
-          return `<button class="pill${risky}" data-v="${v}" onclick="setOpt('${key}', ${v})">${v}%</button>`;
-        }).join("");
-      });
+      const host = document.getElementById("uv-rails");
+      host.innerHTML = UV_RAILS.map(r => `
+        <div class="uv-rail">
+          <div class="uv-head">
+            <div class="uv-meta">
+              <div class="uv-ic ${r.cls}">${r.short}</div>
+              <div>
+                <div class="uv-title">${r.name}</div>
+                <div class="uv-sub">${r.sub}</div>
+              </div>
+            </div>
+            <div class="uv-readout">
+              <div class="uv-num" id="uvn-${r.key}">0%</div>
+              <div class="uv-badge" id="uvb-${r.key}">Stock</div>
+            </div>
+          </div>
+          <div class="uv-ctrl">
+            <button class="uv-step" aria-label="Increase voltage" onclick="stepUv('${r.key}', -1)">+</button>
+            <input class="uv-range" id="uvs-${r.key}" type="range" min="0" max="5" step="1" value="0"
+              oninput="uvDragging='${r.key}';paintUvRail('${r.key}', this.value);applyLocalState('${r.key}', -Number(this.value))"
+              onchange="uvDragging=null;setOpt('${r.key}', -Number(this.value))" />
+            <button class="uv-step" aria-label="Decrease voltage" onclick="stepUv('${r.key}', 1)">−</button>
+          </div>
+          <div class="uv-ticks"><span>0</span><span>-1</span><span>-2</span><span>-3</span><span>-4</span><span>-5%</span></div>
+        </div>
+      `).join("");
     }
 
     function execKsu(cmd) {
@@ -509,170 +2093,644 @@
       });
     }
 
-    function fmtMhz(val) {
-      const n = Number(val);
+    function fmtMhz(v) {
+      const n = Number(v);
       return Number.isFinite(n) && n > 0 ? Math.round(n / 1000) + " MHz" : "--";
     }
-
-    function fmtPairMhz(cur, max) {
+    function fmtGhz(v) {
+      const n = Number(v);
+      return Number.isFinite(n) && n > 0 ? (n / 1000000).toFixed(2) + " G" : "--";
+    }
+    function fmtGb(bytes) {
+      const n = Number(bytes);
+      return Number.isFinite(n) && n > 0 ? (n / (1024 * 1024 * 1024)).toFixed(1) + " GB" : "--";
+    }
+    function fmtUptime(sec) {
+      const s = Number(sec);
+      if (!Number.isFinite(s) || s <= 0) return "--";
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (d > 0) return `${d}d ${h}h ${m}m`;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m`;
+    }
+    function pct(cur, max) {
       const c = Number(cur), m = Number(max);
-      if (Number.isFinite(m) && m > 0) {
-        if (Number.isFinite(c) && c > 0) return `${Math.round(c / 1000)} / ${Math.round(m / 1000)} MHz`;
-        return fmtMhz(m);
+      if (!Number.isFinite(c) || !Number.isFinite(m) || m <= 0) return 0;
+      return Math.max(4, Math.min(100, Math.round((c / m) * 100)));
+    }
+    function tempCls(c) {
+      if (!Number.isFinite(c) || c <= 0) return "";
+      if (c >= 65) return "hot";
+      if (c >= 45) return "warm";
+      return "cool";
+    }
+    function setHeroTemp(id, label, raw, isBat) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0) {
+        el.className = "ht";
+        el.innerHTML = `<i></i><span>${label} --</span>`;
+        return;
       }
-      return "--";
+      const c = isBat ? (n > 200 ? n / 10 : n) : (n > 1000 ? n / 1000 : n);
+      const txt = isBat ? c.toFixed(1) + "°" : Math.round(c) + "°";
+      el.className = "ht " + tempCls(c);
+      el.innerHTML = `<i></i><span>${label} ${txt}</span>`;
     }
-
-    function fmtTemp(mc) {
-      const n = Number(mc);
-      if (!Number.isFinite(n) || n <= 0) return "--";
+    function setTemp(id, raw) {
+      const el = document.getElementById(id);
+      const n = Number(raw);
+      if (!Number.isFinite(n) || n <= 0) {
+        el.textContent = "--";
+        el.className = "mchip";
+        return;
+      }
       const c = n > 1000 ? n / 1000 : n;
-      return c.toFixed(0) + "°C";
+      el.textContent = Math.round(c) + "°C";
+      el.className = "mchip " + tempCls(c);
     }
-
     function fmtBatTemp(raw) {
       const n = Number(raw);
       if (!Number.isFinite(n) || n <= 0) return "--";
       return (n > 200 ? n / 10 : n).toFixed(1) + "°C";
     }
-
     function fmtCurr(raw) {
       const n = Number(raw);
       if (!Number.isFinite(n) || n === 0) return "--";
       const ma = Math.abs(n) > 10000 ? Math.round(n / 1000) : Math.round(n);
       return ma + " mA";
     }
-
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      toast._t = setTimeout(() => el.classList.remove("show"), 1850);
+    }
+    function fillSelect(id, items, cur, labelFn) {
+      const el = document.getElementById(id);
+      if (!el || document.activeElement === el) return;
+      const list = Array.isArray(items) ? items : [];
+      el.innerHTML = list.map(v => {
+        const s = String(v);
+        const sel = s === String(cur) ? " selected" : "";
+        return `<option value="${s}"${sel}>${labelFn ? labelFn(s) : s}</option>`;
+      }).join("");
+      if (!list.length) el.innerHTML = `<option value="">--</option>`;
+    }
+
+    function syncOtaToggleUi() {
+      const on = uiState.otaEnabled !== 0;
+      const sw = document.getElementById("OTA_ENABLED");
+      if (sw) sw.checked = on;
+      const row = document.getElementById("ota-check-row");
+      const varRow = document.getElementById("sel-ota-var")?.closest(".row");
+      const tag = document.getElementById("ota-tag");
+      const desc = document.getElementById("ota-desc");
+      if (row) row.style.display = on ? "flex" : "none";
+      if (varRow) varRow.style.display = on ? "flex" : "none";
+      if (!on) {
+        document.getElementById("ota-details").style.display = "none";
+        document.getElementById("ota-nav-dot")?.classList.remove("show");
+        if (tag) tag.textContent = "Off";
+        if (desc) desc.textContent = "OTA update checks disabled";
+      } else if (!otaManifest) {
+        if (tag) tag.textContent = "On";
+        if (desc) desc.textContent = "Auto-check for new kernel releases";
+      }
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
-      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       refresh();
+      if (tab === "manager" && uiState.otaEnabled !== 0 && !otaCheckedOnce) {
+        otaCheckedOnce = true;
+        checkOta();
+      }
+    }
+
+    function applyGlassTheme(on) {
+      document.body.classList.toggle("liquid-glass", !!on);
+      const sw = document.getElementById("LIQUID_GLASS");
+      if (sw) sw.checked = !!on;
+      try { localStorage.setItem("bizarre_liquid_glass", on ? "1" : "0"); } catch (_) {}
     }
 
     function setPersist(on) {
       persistMode = !!on;
-      document.getElementById("PERSIST_PERF").checked = persistMode;
-      document.getElementById("PERSIST_VOLT").checked = persistMode;
       const chip = document.getElementById("mode-chip");
       chip.textContent = persistMode ? "Boot Save" : "Test Mode";
       chip.classList.toggle("test", !persistMode);
-      toast(persistMode ? "Changes will save on boot" : "Test mode: live only until reboot");
+      const sw = document.getElementById("sw-persist");
+      if (sw) sw.checked = persistMode;
+      toast(persistMode ? "Changes save on boot" : "Test mode: live until reboot");
+    }
+
+    function fmtMb(bytes) {
+      const n = Number(bytes);
+      return Number.isFinite(n) && n > 0 ? (n / (1024 * 1024)).toFixed(1) + " MB" : "";
+    }
+
+    function renderOtaDetails() {
+      const box = document.getElementById("ota-details");
+      if (!otaManifest || !otaManifest.variants) {
+        box.style.display = "none";
+        return;
+      }
+      const vKey = document.getElementById("sel-ota-var").value || uiState.otaVariant;
+      const item = otaManifest.variants[vKey];
+      const comp = otaManifest.companion;
+      box.style.display = "flex";
+      document.getElementById("ota-notes").textContent = otaManifest.notes || `Bizarre Kernel ${otaManifest.tag}`;
+      if (item) {
+        document.getElementById("ota-meta").textContent = `${item.name}${item.size ? " • " + fmtMb(item.size) : ""}`;
+        document.getElementById("ota-flash-btn").disabled = false;
+      } else {
+        document.getElementById("ota-meta").textContent = `Variant "${vKey}" not in this OTA release`;
+        document.getElementById("ota-flash-btn").disabled = true;
+      }
+      document.getElementById("ota-comp-btn").style.display = comp && comp.url ? "inline-block" : "none";
+    }
+
+    function dismissOtaModal(skipTag) {
+      document.getElementById("ota-modal")?.classList.remove("open");
+      if (skipTag && otaManifest?.tag) {
+        try { localStorage.setItem("bizarre_ota_skip", String(otaManifest.tag)); } catch (_) {}
+      }
+    }
+
+    function openOtaFromModal() {
+      dismissOtaModal(false);
+      switchTab("manager");
+      setTimeout(() => {
+        document.getElementById("ota-details")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+    }
+
+    async function checkOta(silent) {
+      const btn = document.getElementById("ota-check-btn");
+      const tag = document.getElementById("ota-tag");
+      const desc = document.getElementById("ota-desc");
+      const dot = document.getElementById("ota-nav-dot");
+      if (btn) { btn.disabled = true; btn.textContent = "..."; }
+      if (!silent) {
+        tag.textContent = "Checking";
+        desc.textContent = "Checking for updates...";
+      }
+      otaManifest = null;
+      document.getElementById("ota-details").style.display = "none";
+      document.getElementById("ota-reboot-btn").style.display = "none";
+      if (dot) dot.classList.remove("show");
+      try {
+        let data = null;
+        if (HAS_KSU()) {
+          const out = await execKsu(`sh ${APPLY} ota_check`);
+          data = JSON.parse(out.trim());
+        } else {
+          const r = await fetch("https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15");
+          if (!r.ok) throw new Error("GitHub API " + r.status);
+          const list = await r.json();
+          let assetUrl = "";
+          for (const rel of list) {
+            const found = (rel.assets || []).find(a => a.name === "ota.json");
+            if (found) { assetUrl = found.browser_download_url; break; }
+          }
+          if (!assetUrl) {
+            data = { error: "no_ota" };
+          } else {
+            const mr = await fetch(assetUrl);
+            data = await mr.json();
+          }
+        }
+        if (data.error === "no_ota") {
+          tag.textContent = "Up to date";
+          desc.textContent = "No OTA update available right now";
+          return;
+        }
+        if (data.error) {
+          if (!silent) {
+            tag.textContent = "Error";
+            desc.textContent = "Unable to check for updates";
+          }
+          return;
+        }
+        otaManifest = data;
+        tag.textContent = data.tag || "Ready";
+        desc.textContent = `Latest OTA: ${data.kernel || ""} (${data.date || data.tag})`;
+        if (dot) dot.classList.add("show");
+        renderOtaDetails();
+        if (silent) {
+          let installedTag = "";
+          try { installedTag = localStorage.getItem("bizarre_ota_installed") || ""; } catch (_) {}
+          if (installedTag && installedTag === String(data.tag || "")) {
+            if (dot) dot.classList.remove("show");
+            tag.textContent = "Up to date";
+            desc.textContent = `Running latest OTA (${data.tag})`;
+            return;
+          }
+          const modal = document.getElementById("ota-modal");
+          const mTag = document.getElementById("ota-modal-tag");
+          const mSub = document.getElementById("ota-modal-sub");
+          const mNotes = document.getElementById("ota-modal-notes");
+          if (mTag) mTag.textContent = data.tag || "New";
+          if (mSub) mSub.textContent = `Bizarre Kernel ${data.kernel || ""} (${data.date || data.tag}) is available for ${uiState.otaVariant}.`;
+          if (mNotes) mNotes.textContent = data.notes || `Release ${data.tag}`;
+          if (modal) modal.classList.add("open");
+        } else {
+          toast(`Update available: ${data.tag}`);
+        }
+      } catch (e) {
+        if (!silent) {
+          tag.textContent = "Error";
+          desc.textContent = e.message;
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = "Check"; }
+      }
+    }
+
+    async function flashOta(kind) {
+      if (!otaManifest) return;
+      const vKey = document.getElementById("sel-ota-var").value || uiState.otaVariant;
+      const item = kind === "companion" ? otaManifest.companion : (otaManifest.variants || {})[vKey];
+      if (!item || !item.url) { toast("Selected package unavailable"); return; }
+
+      if (!HAS_KSU()) {
+        toast(`Preview: would flash ${item.name}`);
+        return;
+      }
+
+      const btn = document.getElementById(kind === "companion" ? "ota-comp-btn" : "ota-flash-btn");
+      if (otaArmed !== kind) {
+        otaArmed = kind;
+        btn.textContent = kind === "companion" ? "Tap to install" : "Tap to flash";
+        clearTimeout(otaArmTimer);
+        otaArmTimer = setTimeout(() => {
+          otaArmed = null;
+          document.getElementById("ota-flash-btn").textContent = "Flash Kernel OTA";
+          document.getElementById("ota-comp-btn").textContent = "Update App";
+        }, 4000);
+        return;
+      }
+      otaArmed = null;
+      clearTimeout(otaArmTimer);
+      btn.disabled = true;
+      btn.textContent = "Flashing...";
+      document.getElementById("ota-desc").textContent = `Downloading & verifying ${item.name}...`;
+      try {
+        const out = await execKsu(`sh ${APPLY} ota_flash '${item.url}' '${item.sha256 || ""}' ${kind}`);
+        const res = JSON.parse(out.trim());
+        if (!res.ok) throw new Error(res.error || "flash failed");
+        if (kind === "kernel" && otaManifest.tag) {
+          try { localStorage.setItem("bizarre_ota_installed", String(otaManifest.tag)); } catch (_) {}
+        }
+        document.getElementById("ota-nav-dot")?.classList.remove("show");
+        document.getElementById("ota-tag").textContent = "Done";
+        document.getElementById("ota-desc").textContent = kind === "companion"
+          ? "Companion updated — reboot to activate."
+          : `Flashed ${item.name} — reboot to apply.`;
+        document.getElementById("ota-reboot-btn").style.display = "block";
+        toast("OTA flashed successfully");
+      } catch (e) {
+        document.getElementById("ota-tag").textContent = "Failed";
+        document.getElementById("ota-desc").textContent = `Flash failed: ${e.message}`;
+        toast("OTA failed: " + e.message);
+      } finally {
+        btn.disabled = false;
+        document.getElementById("ota-flash-btn").textContent = "Flash Kernel OTA";
+        document.getElementById("ota-comp-btn").textContent = "Update App";
+      }
+    }
+
+    async function rebootDevice() {
+      if (!HAS_KSU()) { toast("Preview: reboot"); return; }
+      toast("Rebooting...");
+      try { await execKsu(`sh ${APPLY} reboot`); } catch (_) {}
+    }
+
+    function getPreviewData() {
+      return {
+        kernel: "5.15.227-bizarre (Preview)",
+        rolled_back: 0,
+        uptime_sec: 18420,
+        deep_sleep_sec: 11230,
+        cpu_stat_total: 10000 + Math.floor(Date.now() / 40),
+        cpu_stat_idle: 7600 + Math.floor(Date.now() / 55),
+        loadavg: "1.42 1.18 0.96",
+        ram_total_kb: 7940000,
+        ram_avail_kb: 3280000,
+        zram_total_b: 4294967296,
+        zram_used_b: 1417339207,
+        zram_algo: "lz4",
+        cpu_lit_max: uiState.oc ? 2210000 : 2002000,
+        cpu_lit_min: 533000,
+        cpu_lit_cur: 1056000,
+        cpu_lit_gov: document.getElementById("tune-sel-lit-gov")?.value || "schedutil",
+        cpu_lit_govs: "schedutil energy_aware ondemand conservative powersave performance userspace",
+        cpu_lit_freqs: "533000 768000 1056000 1344000 1632000 2002000 2210000",
+        cpu_big_max: uiState.oc ? 2704000 : 2400000,
+        cpu_big_min: 533000,
+        cpu_big_cur: 1344000,
+        cpu_big_gov: document.getElementById("tune-sel-big-gov")?.value || "schedutil",
+        cpu_big_govs: "schedutil energy_aware ondemand conservative powersave performance userspace",
+        cpu_big_freqs: "533000 960000 1344000 1728000 2112000 2400000 2704000",
+        cores: coreState.map((c, i) => ({
+          id: i,
+          on: c.on,
+          freq: c.on ? (i < 4 ? 1056000 : 1344000) : 0,
+          max: i < 4 ? (uiState.oc ? 2210000 : 2002000) : (uiState.oc ? 2704000 : 2400000),
+        })),
+        gpu_max: uiState.gpu ? 1053000 : 949000,
+        gpu_min: 221000,
+        gpu_cur: 455000,
+        gpu_gov_cur: uiState.gov,
+        gpu_freqs: "221000 351000 455000 552000 650000 754000 845000 949000 1053000",
+        dsu_max: uiState.dsu ? 1898000 : 1196000,
+        dsu_cur: 832000,
+        t_lit: 37000,
+        t_big: 41000,
+        t_g3d: 39000,
+        bat_cap: 78,
+        bat_temp: 334,
+        bat_curr: -420,
+        bat_stat: "Discharging",
+        oc_live: uiState.oc ? 1 : 0,
+        gpu_live: uiState.gpu ? 1 : 0,
+        dsu_live: uiState.dsu ? 1 : 0,
+        thermal_live: uiState.th ? 1 : 0,
+        sup_oc: 1, sup_gpu: 1, sup_dsu: 1, sup_thermal: 1,
+        uv_lit_cur: uiState.uvLit,
+        uv_big_cur: uiState.uvBig,
+        uv_dsu_cur: uiState.uvDsu,
+        uv_gpu_cur: uiState.uvGpu,
+        net_type: "wifi",
+        tcp_cur: uiState.tcp,
+        tcp_avail: "bbr3 cubic reno",
+        qdisc_cur: uiState.qdisc,
+        qdisc_avail: "fq cake fq_codel codel sfq prio pfifo_fast",
+        wifi_tcp: uiState.wifiTcp,
+        wifi_qdisc: uiState.wifiQdisc,
+        cell_tcp: uiState.cellTcp,
+        cell_qdisc: uiState.cellQdisc,
+        tcp_fo_cur: uiState.tfo,
+        tcp_ecn_cur: uiState.ecn,
+        mglru_cur: uiState.mglru,
+        ksm_cur: uiState.ksm,
+        swappiness: uiState.swap,
+        dirty_ratio: uiState.dirty,
+        vfs_pressure: uiState.vfs,
+        io_cur: uiState.io,
+        io_avail: "none mq-deadline kyber bfq",
+        ra_cur: uiState.ra,
+        wl_live: uiState.wl ? uiState.wlList : "",
+        wl_ver: "1.1.0",
+        wl_top: [
+          { n: "wlan_rx_wake", c: 412, ms: 94200 },
+          { n: "NETLINK", c: 1280, ms: 61500 },
+          { n: "alarmtimer.0.auto", c: 64, ms: 18400 },
+          { n: "PowerManagerService.WakeLocks", c: 220, ms: 14200 },
+          { n: "wlan_wake", c: 185, ms: 9800 },
+        ],
+        custom_profiles: [],
+        OC: uiState.oc ? 1 : 0,
+        GPU_OC: uiState.gpu ? 1 : 0,
+        DSU_OC: uiState.dsu ? 1 : 0,
+        THERMAL_OC: uiState.th ? 1 : 0,
+        GPU_GOV: uiState.gov,
+        UV_LIT: uiState.uvLit,
+        UV_BIG: uiState.uvBig,
+        UV_DSU: uiState.uvDsu,
+        UV_GPU: uiState.uvGpu,
+        FAST_CHARGE: uiState.fastCharge,
+        OTA_VARIANT: uiState.otaVariant,
+        OTA_ENABLED: uiState.otaEnabled,
+        BOOTLOOP_GUARD: uiState.bootloopGuard,
+        LIQUID_GLASS: uiState.liquidGlass,
+        WL_BLOCK: uiState.wl ? 1 : 0,
+        WL_LIST: uiState.wlList,
+      };
     }
 
     async function refresh() {
+      let d = null;
       try {
-        const out = await execKsu(`sh ${APPLY} status`);
-        const d = JSON.parse(out.trim());
+        if (!HAS_KSU()) {
+          d = getPreviewData();
+        } else {
+          const out = await execKsu(`sh ${APPLY} status`);
+          d = JSON.parse(out.trim());
+        }
+      } catch (e) {
+        document.getElementById("kver").textContent = e.message;
+        return;
+      }
+      try {
 
         document.getElementById("kver").textContent = d.kernel || "Bizarre Kernel";
+        const ak = document.getElementById("about-kver");
+        if (ak) ak.textContent = d.kernel || "Bizarre Kernel";
         document.getElementById("rb-banner").style.display = Number(d.rolled_back) === 1 ? "flex" : "none";
 
-        document.getElementById("s-cpu-lit").textContent = fmtPairMhz(d.cpu_lit_cur, d.cpu_lit_max);
-        document.getElementById("m-cpu-lit").textContent = "Temp " + fmtTemp(d.t_lit);
-        document.getElementById("s-cpu-big").textContent = fmtPairMhz(d.cpu_big_cur, d.cpu_big_max);
-        document.getElementById("m-cpu-big").textContent = "Temp " + fmtTemp(d.t_big);
-        document.getElementById("s-gpu").textContent = fmtPairMhz(d.gpu_cur, d.gpu_max);
-        document.getElementById("m-gpu").textContent = `Temp ${fmtTemp(d.t_g3d)} • ${d.gpu_gov_cur || "--"}`;
-        document.getElementById("s-dsu").textContent = fmtMhz(d.dsu_max);
-        document.getElementById("m-thermal").textContent =
-          Number(d.thermal_live) === 1 ? "Trips: +5°C" :
-          Number(d.thermal_live) === 0 ? "Trips: Stock" : "Trips: --";
+        const ocOn = (Number(d.oc_live) >= 0 ? Number(d.oc_live) : Number(d.OC)) === 1;
+        const gpuOn = (Number(d.gpu_live) >= 0 ? Number(d.gpu_live) : Number(d.GPU_OC)) === 1;
+        const dsuOn = (Number(d.dsu_live) >= 0 ? Number(d.dsu_live) : Number(d.DSU_OC)) === 1;
+        const thOn = (Number(d.thermal_live) >= 0 ? Number(d.thermal_live) : Number(d.THERMAL_OC)) === 1;
+        uiState.oc = ocOn;
+        uiState.gpu = gpuOn;
+        uiState.dsu = dsuOn;
+        uiState.th = thOn;
+        uiState.uvLit = Number(d.uv_lit_cur) || 0;
+        uiState.uvBig = Number(d.uv_big_cur) || 0;
+        uiState.uvDsu = Number(d.uv_dsu_cur) || 0;
+        uiState.uvGpu = Number(d.uv_gpu_cur) || 0;
+        uiState.gov = String(d.gpu_gov_cur || d.GPU_GOV || "Interactive");
+        uiState.wl = Number(d.WL_BLOCK) === 1;
+        uiState.ksm = Number(d.ksm_cur);
+        uiState.ra = Number(d.ra_cur);
+        uiState.swap = Number(d.swappiness);
+        uiState.qdisc = String(d.qdisc_cur || "");
+        syncHeroAndUvSummary();
+        document.getElementById("hr-big").textContent = fmtGhz(d.cpu_big_max);
+        document.getElementById("hr-gpu").textContent = d.gpu_max > 0 ? Math.round(d.gpu_max / 1000) + "M" : "--";
+        document.getElementById("hr-dsu").textContent = d.dsu_max > 0 ? Math.round(d.dsu_max / 1000) + "M" : "--";
+        document.getElementById("hr-th").textContent = thOn ? "+5°C" : "Stock";
 
-        document.getElementById("s-bat").textContent = Number(d.bat_cap) > 0 ? `${d.bat_cap}% • ${fmtBatTemp(d.bat_temp)}` : "--";
-        document.getElementById("m-bat").textContent = `${d.bat_stat || "--"} • ${fmtCurr(d.bat_curr)}`;
-
-        const badges = [
-          ["CPU OC", d.sup_oc],
-          ["GPU OC", d.sup_gpu],
-          ["DSU OC", d.sup_dsu],
-          ["+5°C Thermal", d.sup_thermal],
-        ];
-        document.getElementById("sup-badges").innerHTML = badges
-          .map(([label, ok]) => `<span class="badge ${Number(ok) === 1 ? "ok" : "no"}">${Number(ok) === 1 ? "✓" : "✕"} ${label}</span>`)
-          .join("");
-
+        // Tune tab toggles & UV
+        document.getElementById("OC").checked = ocOn;
+        document.getElementById("GPU_OC").checked = gpuOn;
+        document.getElementById("DSU_OC").checked = dsuOn;
+        document.getElementById("THERMAL_OC").checked = thOn;
         document.getElementById("u-oc").style.display = Number(d.sup_oc) === 1 ? "none" : "inline-block";
         document.getElementById("u-gpu").style.display = Number(d.sup_gpu) === 1 ? "none" : "inline-block";
         document.getElementById("u-dsu").style.display = Number(d.sup_dsu) === 1 ? "none" : "inline-block";
         document.getElementById("u-thermal").style.display = Number(d.sup_thermal) === 1 ? "none" : "inline-block";
 
-        const liveMap = {
-          OC: d.oc_live,
-          GPU_OC: d.gpu_live,
-          DSU_OC: d.dsu_live,
-          THERMAL_OC: d.thermal_live,
-        };
-        ["OC", "GPU_OC", "DSU_OC", "THERMAL_OC"].forEach(k => {
-          document.getElementById(k).checked = (Number(liveMap[k]) >= 0 ? Number(liveMap[k]) : Number(d[k])) === 1;
-        });
-        ["FAST_CHARGE", "WL_BLOCK"].forEach(k => {
-          document.getElementById(k).checked = Number(d[k]) === 1;
-        });
-
-        const govTarget = d.gpu_gov_cur || d.GPU_GOV || "";
-        document.querySelectorAll("#gov-pills .pill").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.v === govTarget);
-        });
-
         const uvMap = {
-          UV_LIT: ["cur-uv-lit", d.uv_lit_cur],
-          UV_BIG: ["cur-uv-big", d.uv_big_cur],
-          UV_DSU: ["cur-uv-dsu", d.uv_dsu_cur],
-          UV_GPU: ["cur-uv-gpu", d.uv_gpu_cur],
+          UV_LIT: Number(d.uv_lit_cur),
+          UV_BIG: Number(d.uv_big_cur),
+          UV_DSU: Number(d.uv_dsu_cur),
+          UV_GPU: Number(d.uv_gpu_cur),
         };
-        document.querySelectorAll(".uv-group").forEach(group => {
-          const key = group.dataset.key;
-          const [labelId, liveVal] = uvMap[key];
-          document.getElementById(labelId).textContent = `(${liveVal}%)`;
-          group.querySelectorAll(".pill").forEach(btn => {
-            btn.classList.toggle("active", Number(btn.dataset.v) === Number(liveVal));
-          });
+        Object.keys(uvMap).forEach(k => {
+          if (uvDragging !== k) {
+            const v = Number.isFinite(uvMap[k]) ? uvMap[k] : 0;
+            paintUvRail(k, Math.max(0, Math.min(5, -v)));
+          }
         });
 
-        document.getElementById("tcp-desc").textContent = `Current: ${d.tcp_cur || "--"} (BBRv3 recommended for ping & throughput)`;
-        const avail = (d.tcp_avail || "").trim().split(/\s+/).filter(Boolean);
-        document.getElementById("tcp-pills").innerHTML = avail.map(algo => {
-          const safe = algo.replace(/[^A-Za-z0-9_-]/g, "");
-          const act = safe === d.tcp_cur ? " active" : "";
-          return `<button class="pill${act}" onclick="setOpt('TCP_CC', '${safe}')">${safe}</button>`;
-        }).join("") || `<span class="desc">Unavailable</span>`;
+        // Hero live temp strip (Tune tab)
+        setHeroTemp("ht-lit", "A55", d.t_lit, false);
+        setHeroTemp("ht-big", "A78", d.t_big, false);
+        setHeroTemp("ht-gpu", "GPU", d.t_g3d, false);
+        setHeroTemp("ht-bat", "Bat", d.bat_temp, true);
 
-        document.getElementById("qdisc-desc").textContent = `Current: ${d.qdisc_cur || "--"} (fq for BBR, cake for anti-bufferbloat)`;
-        document.querySelectorAll("#qdisc-pills .pill").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.v === d.qdisc_cur);
-        });
+        // Cores tab (FKM-style 8-core hotplug grid)
+        if (Array.isArray(d.cores) && d.cores.length === 8) {
+          d.cores.forEach((c, idx) => { coreState[idx] = c; });
+          renderCores(d.cores);
+        }
+        const ltRaw = Number(d.t_lit), btRaw = Number(d.t_big);
+        const litTag = document.getElementById("lit-temp-tag");
+        const bigTag = document.getElementById("big-temp-tag");
+        if (litTag) litTag.textContent = ltRaw > 0 ? Math.round(ltRaw > 1000 ? ltRaw / 1000 : ltRaw) + "°C" : "--";
+        if (bigTag) bigTag.textContent = btRaw > 0 ? Math.round(btRaw > 1000 ? btRaw / 1000 : btRaw) + "°C" : "--";
 
-        const tfoLabels = { 0: "Off (0)", 1: "Client (1)", 3: "Both (3)" };
-        document.getElementById("tfo-desc").textContent = `Current: ${tfoLabels[Number(d.tcp_fo_cur)] || (Number(d.tcp_fo_cur) >= 0 ? d.tcp_fo_cur : "--")}`;
-        document.querySelectorAll("#tfo-pills .pill").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.v) === Number(d.tcp_fo_cur));
-        });
+        const bcap = Number(d.bat_cap);
+        document.getElementById("m-bat-cap").textContent = bcap > 0 ? `${bcap}%` : "--";
+        document.getElementById("m-bat-sub").textContent = `${d.bat_stat || "--"} • ${fmtCurr(d.bat_curr)}`;
+        document.getElementById("b-bat").style.width = (bcap > 0 ? bcap : 0) + "%";
+        const bt = Number(d.bat_temp);
+        document.getElementById("tc-bat").textContent = fmtBatTemp(bt);
+        document.getElementById("tc-bat").className = "mchip " + tempCls(bt > 200 ? bt / 10 : bt);
 
-        const ecnLabels = { 0: "Off (0)", 1: "On (1)", 2: "Auto (2)" };
-        document.getElementById("ecn-desc").textContent = `Current: ${ecnLabels[Number(d.tcp_ecn_cur)] || "--"}`;
-        document.querySelectorAll("#ecn-pills .pill").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.v) === Number(d.tcp_ecn_cur));
-        });
+        const rt = Number(d.ram_total_kb) * 1024;
+        const ru = Math.max(0, (Number(d.ram_total_kb) - Number(d.ram_avail_kb)) * 1024);
+        const rp = rt > 0 ? Math.round((ru / rt) * 100) : 0;
+        document.getElementById("m-ram").textContent = rt > 0 ? fmtGb(ru) : "--";
+        document.getElementById("m-ram-sub").textContent = rt > 0 ? `of ${fmtGb(rt)}` : "--";
+        document.getElementById("mc-ram").textContent = rt > 0 ? rp + "%" : "--";
+        document.getElementById("b-ram").style.width = rp + "%";
 
-        document.getElementById("MGLRU").checked = Number(d.mglru_cur) === 1;
-        document.getElementById("KSM").checked = Number(d.ksm_cur) === 1;
+        const zt = Number(d.zram_total_b), zu = Number(d.zram_used_b);
+        const zp = zt > 0 ? Math.round((zu / zt) * 100) : 0;
+        document.getElementById("m-zram").textContent = zt > 0 ? fmtGb(zu) : "--";
+        document.getElementById("m-zram-sub").textContent = zt > 0 ? `of ${fmtGb(zt)}` : "Inactive";
+        document.getElementById("mc-zram").textContent = d.zram_algo || (zt > 0 ? zp + "%" : "--");
+        document.getElementById("b-zram").style.width = zp + "%";
 
-        document.getElementById("ra-desc").textContent = `Current: ${Number(d.ra_cur) > 0 ? d.ra_cur + " KB" : "--"}`;
-        document.querySelectorAll("#ra-pills .pill").forEach(btn => {
-          btn.classList.toggle("active", Number(btn.dataset.v) === Number(d.ra_cur));
-        });
+        // Live CPU Load % (delta of /proc/stat)
+        const cTot = Number(d.cpu_stat_total), cIdle = Number(d.cpu_stat_idle);
+        if (Number.isFinite(cTot) && cTot > 0) {
+          if (prevCpuStat && cTot > prevCpuStat.t) {
+            const dt = cTot - prevCpuStat.t;
+            const di = Math.max(0, cIdle - prevCpuStat.i);
+            const loadPct = Math.max(0, Math.min(100, Math.round(((dt - di) / dt) * 100)));
+            document.getElementById("m-cpu-load").textContent = loadPct + "%";
+            document.getElementById("mc-cpu-load").textContent = loadPct >= 75 ? "High" : loadPct >= 35 ? "Mid" : "Idle";
+            document.getElementById("mc-cpu-load").className = "mchip " + (loadPct >= 75 ? "hot" : loadPct >= 35 ? "warm" : "cool");
+            document.getElementById("b-cpu-load").style.width = loadPct + "%";
+            document.getElementById("m-cpu-load-sub").textContent = `Load ${d.loadavg || "--"}`;
+          }
+          prevCpuStat = { t: cTot, i: cIdle };
+        }
 
-        if (!wlDirty) document.getElementById("WL_LIST").value = d.WL_LIST || "";
-        document.getElementById("wl-live").textContent = `Active: ${d.wl_live || "None"}`;
+        // Deep Sleep vs Awake
+        const upSec = Number(d.uptime_sec), dsSec = Number(d.deep_sleep_sec);
+        if (Number.isFinite(upSec) && upSec > 0 && Number.isFinite(dsSec) && dsSec >= 0) {
+          const dsPct = Math.max(0, Math.min(100, Math.round((dsSec / upSec) * 100)));
+          document.getElementById("m-sleep").textContent = dsPct + "%";
+          document.getElementById("mc-sleep").textContent = fmtUptime(dsSec);
+          document.getElementById("m-sleep-sub").textContent = `Awake ${fmtUptime(Math.max(0, upSec - dsSec))}`;
+          document.getElementById("b-sleep").style.width = dsPct + "%";
+        } else {
+          document.getElementById("m-sleep").textContent = "--";
+          document.getElementById("mc-sleep").textContent = "--";
+          document.getElementById("m-sleep-sub").textContent = "Unavailable";
+          document.getElementById("b-sleep").style.width = "0%";
+        }
+
+        document.getElementById("m-uptime").textContent = fmtUptime(d.uptime_sec);
+        document.getElementById("m-load").textContent = d.loadavg ? `Load ${d.loadavg}` : "--";
+        document.getElementById("m-net").textContent = `${d.tcp_cur || "--"} / ${d.qdisc_cur || "--"}`;
+
+        // Custom Profiles tab
+        const cprofs = Array.isArray(d.custom_profiles) ? d.custom_profiles : [];
+        document.getElementById("custom-profs").innerHTML = cprofs.length
+          ? cprofs.map(name => {
+              const safe = String(name).replace(/[^A-Za-z0-9_-]/g, "");
+              return `<div class="prof-card">
+                <div class="lead">
+                  <div class="ic"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+                  <div class="txt"><div class="t">${safe}</div><div class="d">Custom snapshot</div></div>
+                </div>
+                <div class="prof-actions">
+                  <button class="btn primary" onclick="loadProfile('${safe}')">Apply</button>
+                  <button class="btn danger" onclick="delProfile('${safe}')">Del</button>
+                </div>
+              </div>`;
+            }).join("")
+          : `<div class="row plain"><div class="d">No custom profiles saved yet.</div></div>`;
+
+        // Governors (Tune tab)
+        const litGovs = (d.cpu_lit_govs || "").trim().split(/\s+/).filter(Boolean);
+        const bigGovs = (d.cpu_big_govs || "").trim().split(/\s+/).filter(Boolean);
+        fillSelect("tune-sel-lit-gov", litGovs, d.cpu_lit_gov);
+        fillSelect("tune-sel-big-gov", bigGovs, d.cpu_big_gov);
+        const tGpuGov = document.getElementById("tune-sel-gpu-gov");
+        if (tGpuGov && document.activeElement !== tGpuGov && d.gpu_gov_cur) tGpuGov.value = d.gpu_gov_cur;
+
+        const nt = d.net_type === "wifi" ? "Wi-Fi" : d.net_type === "cell" ? "Cellular" : "Unknown";
+        document.getElementById("net-type-tag").textContent = nt;
+        document.getElementById("net-sum-tcp").textContent = d.tcp_cur || "N/A";
+        document.getElementById("net-sum-qdisc").textContent = d.qdisc_cur || "N/A";
+        document.getElementById("net-sub-tcp").textContent = nt === "Unknown" ? "Congestion control" : `Active on ${nt}`;
+        document.getElementById("net-sub-qdisc").textContent = nt === "Unknown" ? "Default qdisc" : `Active on ${nt}`;
+
+        const tcps = (d.tcp_avail || "").trim().split(/\s+/).filter(Boolean);
+        const qdiscs = (d.qdisc_avail || "fq cake fq_codel codel sfq prio pfifo_fast").trim().split(/\s+/).filter(Boolean);
+        fillSelect("sel-wifi-tcp", tcps, d.wifi_tcp || d.tcp_cur);
+        fillSelect("sel-cell-tcp", tcps, d.cell_tcp || d.tcp_cur);
+        fillSelect("sel-wifi-qdisc", qdiscs, d.wifi_qdisc || d.qdisc_cur);
+        fillSelect("sel-cell-qdisc", qdiscs, d.cell_qdisc || d.qdisc_cur);
+
+        const tfoMap = { 0: "Off", 1: "Client", 3: "Both" };
+        document.getElementById("d-tfo").textContent = tfoMap[Number(d.tcp_fo_cur)] || "--";
+        document.querySelectorAll("#tfo-pills .pill").forEach(b => b.classList.toggle("active", Number(b.dataset.v) === Number(d.tcp_fo_cur)));
+
+        const ecnMap = { 0: "Off", 1: "On", 2: "Auto" };
+        document.getElementById("d-ecn").textContent = ecnMap[Number(d.tcp_ecn_cur)] || "--";
+        document.querySelectorAll("#ecn-pills .pill").forEach(b => b.classList.toggle("active", Number(b.dataset.v) === Number(d.tcp_ecn_cur)));
+
+        const oeEl = document.getElementById("OTA_ENABLED");
+        if (oeEl) {
+          uiState.otaEnabled = Number(d.OTA_ENABLED) === 0 ? 0 : 1;
+          syncOtaToggleUi();
+        }
+        const bgEl = document.getElementById("BOOTLOOP_GUARD");
+        if (bgEl) bgEl.checked = Number(d.BOOTLOOP_GUARD) !== 0;
+        const lgEl = document.getElementById("LIQUID_GLASS");
+        if (lgEl) {
+          uiState.liquidGlass = Number(d.LIQUID_GLASS) === 1 ? 1 : 0;
+          applyGlassTheme(uiState.liquidGlass === 1);
+        }
+        const fcEl = document.getElementById("FAST_CHARGE");
+        if (fcEl) fcEl.checked = Number(d.FAST_CHARGE) === 1;
+        const ovEl = document.getElementById("sel-ota-var");
+        if (ovEl && document.activeElement !== ovEl && d.OTA_VARIANT) {
+          ovEl.value = d.OTA_VARIANT;
+          uiState.otaVariant = d.OTA_VARIANT;
+        }
+        document.getElementById("WL_BLOCK").checked = Number(d.WL_BLOCK) === 1;
+        uiState.wlList = String(d.WL_LIST || "");
+        if (!wlDirty) document.getElementById("WL_LIST").value = "";
+        document.getElementById("wl-ver-tag").textContent = d.wl_ver ? `v${d.wl_ver}` : "Boeffla";
+        document.getElementById("wl-live").textContent = `Active in kernel: ${d.wl_live || "None"}`;
+        renderWlChips();
       } catch (e) {
         document.getElementById("kver").textContent = e.message;
       }
@@ -681,18 +2739,32 @@
     async function setOpt(key, val) {
       const mode = persistMode ? "persist" : "test";
       const safeVal = String(val).replace(/[^A-Za-z0-9_;.:-]/g, "");
+      applyLocalState(key, safeVal);
+      if (!HAS_KSU()) {
+        toast(`Preview: ${key} = ${safeVal}`);
+        await refresh();
+        return;
+      }
       try {
         await execKsu(`sh ${APPLY} set ${key} '${safeVal}' ${mode}`);
-        toast(mode === "persist" ? `Saved ${key}=${safeVal}` : `Testing ${key}=${safeVal}`);
+        toast(mode === "persist" ? `Saved ${key} = ${safeVal}` : `Testing ${key} = ${safeVal}`);
       } catch (e) {
         toast("Failed: " + e.message);
       } finally {
         await refresh();
       }
     }
-
     async function setUvAll(val) {
       const mode = persistMode ? "persist" : "test";
+      const n = Number(val);
+      ["UV_LIT", "UV_BIG", "UV_DSU", "UV_GPU"].forEach(k => {
+        paintUvRail(k, Math.max(0, Math.min(5, -n)));
+        applyLocalState(k, n);
+      });
+      if (!HAS_KSU()) {
+        toast(`Preview: all UV = ${val}%`);
+        return;
+      }
       try {
         await execKsu(`sh ${APPLY} uv_all ${val} ${mode}`);
         toast(mode === "persist" ? `Saved all UV = ${val}%` : `Testing all UV = ${val}%`);
@@ -702,9 +2774,35 @@
         await refresh();
       }
     }
-
     async function applyProfile(name) {
       const mode = persistMode ? "persist" : "test";
+      const presets = {
+        stock:    { oc: false, gpu: false, dsu: false, th: false, gov: "Interactive", uv: 0, wl: false },
+        balanced: { oc: false, gpu: false, dsu: false, th: false, gov: "Interactive", uv: -2, wl: false },
+        gaming:   { oc: true,  gpu: true,  dsu: true,  th: true,  gov: "Booster",     uv: 0, qdisc: "cake", ra: 512 },
+        battery:  { oc: false, gpu: false, dsu: false, th: false, gov: "Interactive", uv: -2, wl: true, ksm: 0 },
+        max:      { oc: true,  gpu: true,  dsu: true,  th: true,  gov: "Booster",     uv: 0, swap: 60, ra: 1024 },
+      };
+      const p = presets[name];
+      if (p) {
+        Object.assign(uiState, { oc: p.oc, gpu: p.gpu, dsu: p.dsu, th: p.th, gov: p.gov, uvLit: p.uv, uvBig: p.uv, uvDsu: p.uv, uvGpu: p.uv });
+        if (p.wl !== undefined) uiState.wl = p.wl;
+        if (p.ksm !== undefined) uiState.ksm = p.ksm;
+        if (p.qdisc !== undefined) uiState.qdisc = p.qdisc;
+        if (p.ra !== undefined) uiState.ra = p.ra;
+        if (p.swap !== undefined) uiState.swap = p.swap;
+        document.getElementById("OC").checked = uiState.oc;
+        document.getElementById("GPU_OC").checked = uiState.gpu;
+        document.getElementById("DSU_OC").checked = uiState.dsu;
+        document.getElementById("THERMAL_OC").checked = uiState.th;
+        ["UV_LIT", "UV_BIG", "UV_DSU", "UV_GPU"].forEach(k => paintUvRail(k, Math.max(0, Math.min(5, -p.uv))));
+        syncHeroAndUvSummary();
+      }
+      closeProfileSheet();
+      if (!HAS_KSU()) {
+        toast(`Preview: ${name} profile`);
+        return;
+      }
       try {
         await execKsu(`sh ${APPLY} profile ${name} ${mode}`);
         toast(`Applied ${name} profile`);
@@ -714,21 +2812,83 @@
         await refresh();
       }
     }
-
-    async function saveWlList() {
-      const raw = document.getElementById("WL_LIST").value;
-      const clean = raw.replace(/[^A-Za-z0-9_;.:-]/g, "");
-      document.getElementById("WL_LIST").value = clean;
-      wlDirty = false;
-      await setOpt("WL_LIST", clean);
+    function focusCustomSave() {
+      const inp = document.getElementById("prof-name");
+      if (!inp) return;
+      inp.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => inp.focus(), 180);
     }
-
+    async function saveProfile() {
+      const inp = document.getElementById("prof-name");
+      const name = inp.value.trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24);
+      if (!name) { toast("Enter a valid profile name"); return; }
+      try {
+        await execKsu(`sh ${APPLY} profile_save '${name}'`);
+        inp.value = "";
+        toast(`Saved profile ${name}`);
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh();
+      }
+    }
+    async function loadProfile(name) {
+      const mode = persistMode ? "persist" : "test";
+      try {
+        await execKsu(`sh ${APPLY} profile_load '${name}' ${mode}`);
+        toast(`Loaded ${name}`);
+        closeProfileSheet();
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh();
+      }
+    }
+    async function delProfile(name) {
+      try {
+        await execKsu(`sh ${APPLY} profile_del '${name}'`);
+        toast(`Deleted ${name}`);
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh();
+      }
+    }
+    async function dropCaches() {
+      try {
+        await execKsu(`sh ${APPLY} drop_caches`);
+        toast("Page caches cleared");
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh();
+      }
+    }
+    async function addWlToken() {
+      const inp = document.getElementById("WL_LIST");
+      const incoming = wlTokens(inp.value);
+      if (!incoming.length) { toast("Enter a wakelock name"); return; }
+      const merged = Array.from(new Set([...wlTokens(uiState.wlList), ...incoming]));
+      inp.value = "";
+      wlDirty = false;
+      await setOpt("WL_LIST", merged.join(";"));
+    }
+    async function toggleWlAdd(name) {
+      const clean = String(name).replace(/[^A-Za-z0-9_.:-]/g, "");
+      if (!clean) return;
+      const merged = Array.from(new Set([...wlTokens(uiState.wlList), clean]));
+      await setOpt("WL_LIST", merged.join(";"));
+    }
+    async function removeWlToken(name) {
+      const clean = String(name).replace(/[^A-Za-z0-9_.:-]/g, "");
+      const next = wlTokens(uiState.wlList).filter(t => t !== clean);
+      await setOpt("WL_LIST", next.join(";"));
+    }
     async function presetWl(val) {
-      document.getElementById("WL_LIST").value = val;
+      document.getElementById("WL_LIST").value = "";
       wlDirty = false;
       await setOpt("WL_LIST", val);
     }
-
     async function dismissRollback() {
       try {
         await execKsu(`sh ${APPLY} dismiss_rollback`);
@@ -737,9 +2897,9 @@
         toast("Failed: " + e.message);
       }
     }
-
     async function resetAll() {
       const btn = document.getElementById("reset-btn");
+      if (!btn) return;
       if (!resetArmed) {
         resetArmed = true;
         btn.classList.add("confirm");
@@ -768,10 +2928,23 @@
     }
 
     document.getElementById("WL_LIST").addEventListener("input", () => { wlDirty = true; });
+    try {
+      if (localStorage.getItem("bizarre_liquid_glass") === "1") {
+        uiState.liquidGlass = 1;
+        applyGlassTheme(true);
+      }
+    } catch (_) {}
     buildUvGroups();
-    refresh();
+    renderCores(coreState);
+    (async () => {
+      await refresh();
+      if (uiState.otaEnabled !== 0 && !otaCheckedOnce) {
+        otaCheckedOnce = true;
+        checkOta(true);
+      }
+    })();
     setInterval(() => {
-      if (currentTab === "home" && !document.hidden) refresh();
+      if ((currentTab === "tune" || currentTab === "monitor") && !document.hidden) refresh();
     }, 2000);
   </script>
 </body>

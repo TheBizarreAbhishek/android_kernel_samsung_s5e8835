@@ -48,6 +48,11 @@ on:
         required: false
         default: false
         type: boolean
+      publish_ota:
+        description: "Publish OTA manifest (ota.json) for Companion app"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -438,10 +443,70 @@ jobs:
           mkdir -p /home/runner/release
           (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.meta.outputs.DATE }}.zip" .)
 
+      - name: Generate OTA manifest
+        if: github.event.inputs.publish_ota == 'true'
+        env:
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.DATE }}
+          KVER: ${{ steps.meta.outputs.KVER }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+
+          repo = os.environ["REPO"]
+          tag = os.environ["TAG"]
+          kver = os.environ["KVER"]
+          rel_dir = pathlib.Path("/home/runner/release")
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+
+          def meta(path: pathlib.Path):
+              h = hashlib.sha256(path.read_bytes()).hexdigest()
+              return {
+                  "name": path.name,
+                  "url": f"{base}/{path.name}",
+                  "sha256": h,
+                  "size": path.stat().st_size,
+              }
+
+          variants = {}
+          companion = None
+          order = [
+              ("ksunext-susfs", "ksunext-susfs"),
+              ("ksu-susfs", "ksu-susfs"),
+              ("ksunext", "ksunext"),
+              ("ksu", "ksu"),
+              ("permissive", "permissive"),
+              ("clean", "clean"),
+          ]
+
+          for z in sorted(rel_dir.glob("*.zip")):
+              low = z.name.lower()
+              if low.startswith("bizarre-companion-"):
+                  companion = meta(z)
+                  continue
+              norm = low.replace("+", "-")
+              for key, pat in order:
+                  if pat in norm:
+                      variants[key] = meta(z)
+                      break
+
+          manifest = {
+              "tag": tag,
+              "date": tag,
+              "kernel": kver,
+              "notes": f"Bizarre Kernel {kver} (s5e8835) OTA release — {tag}",
+              "companion": companion,
+              "variants": variants,
+          }
+          out = rel_dir / "ota.json"
+          out.write_text(json.dumps(manifest, indent=2) + "\n")
+          print("Generated ota.json with variants:", list(variants.keys()))
+          PY
+
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2.6.1
         with:
-          files: /home/runner/release/*.zip
+          files: /home/runner/release/*
           name: Bizarre Kernel - ${{ steps.meta.outputs.DATE }}
           tag_name: ${{ steps.meta.outputs.DATE }}
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
