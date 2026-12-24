@@ -39,6 +39,8 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100%;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
     }
 
     body {
@@ -49,28 +51,39 @@
     /* Header */
     .header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
+      flex-wrap: nowrap;
       gap: 10px;
       margin-bottom: 10px;
       padding: 2px 2px 0;
     }
+    .header-title {
+      min-width: 0;
+      flex: 1;
+    }
     h1 {
       margin: 0;
-      font-size: 28px;
+      font-size: clamp(18px, 5.1vw, 22px);
       font-weight: 800;
-      letter-spacing: -0.65px;
-      line-height: 1.1;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
       color: #f9fafb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .kline {
       display: flex;
       align-items: center;
       gap: 6px;
       margin-top: 4px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-family: var(--mono);
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .live-dot {
       width: 6px;
@@ -80,7 +93,6 @@
       flex-shrink: 0;
     }
     .mode-pill {
-      margin-top: 4px;
       padding: 6px 11px;
       border-radius: 8px;
       background: var(--surface-2);
@@ -92,22 +104,37 @@
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
+      transition: transform 0.14s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
     }
+    .mode-pill:active { transform: scale(0.94); }
     .mode-pill.test {
       background: var(--amber-bg);
       border-color: rgba(217, 144, 38, 0.42);
       color: #e8b35e;
     }
 
-    /* Tabs */
-    .pane { display: none; }
-    .pane.active {
-      display: block;
-      animation: paneIn 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    /* Tabs — pre-mounted, instant hide + smooth GPU enter (zero layout teardown) */
+    .pane {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 0;
+      overflow: hidden;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translate3d(0, 6px, 0);
     }
-    @keyframes paneIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    .pane.active {
+      position: relative;
+      height: auto;
+      overflow: visible;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate3d(0, 0, 0);
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Section Header */
@@ -194,14 +221,13 @@
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.72);
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      transition: opacity 0.18s ease, visibility 0s linear 0.18s;
     }
-    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.18s ease, visibility 0s; }
     .sheet {
       position: fixed;
       left: 0;
@@ -212,15 +238,15 @@
       overflow-y: auto;
       padding: 10px 16px calc(22px + env(safe-area-inset-bottom));
       border-radius: 20px 20px 0 0;
-      background: rgba(16, 18, 22, 0.96);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background: rgba(16, 18, 22, 0.98);
       border-top: 1px solid var(--line-2);
       box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.55);
-      transform: translateY(104%);
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(0, 104%, 0);
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.22s;
     }
-    .sheet.open { transform: translateY(0); }
+    .sheet.open { transform: translate3d(0, 0, 0); visibility: visible; pointer-events: auto; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
     .sheet-grab {
       width: 40px;
       height: 4px;
@@ -964,9 +990,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      background: rgba(12, 13, 16, 0.94);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      background: rgba(12, 13, 16, 0.98);
       border-top: 1px solid var(--line);
     }
     .nav-btn {
@@ -981,8 +1005,9 @@
       cursor: pointer;
       font-size: 11.5px;
       font-weight: 600;
-      transition: color 0.16s ease;
+      transition: color 0.18s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .nav-btn:active { transform: scale(0.92); }
     .nav-pill {
       position: relative;
       width: 62px;
@@ -991,7 +1016,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.18s ease, color 0.18s ease;
+      transition: background 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .nav-dot {
       position: absolute;
@@ -1013,27 +1038,32 @@
       stroke-width: 1.9;
       stroke-linecap: round;
       stroke-linejoin: round;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .nav-btn.active { color: #f9fafb; font-weight: 700; }
     .nav-btn.active .nav-pill {
       background: var(--surface-3);
       color: var(--blue);
+      transform: scale(1.03);
     }
+    .nav-btn.active svg { transform: scale(1.06); }
 
     /* OTA Update Popup Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
       z-index: 95;
-      background: rgba(0, 0, 0, 0.66);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      display: none;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.2s ease, visibility 0s linear 0.2s;
     }
-    .modal-backdrop.open { display: flex; }
+    .modal-backdrop.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 0.2s ease, visibility 0s; }
     .modal-box {
       width: 100%;
       max-width: 360px;
@@ -1042,6 +1072,13 @@
       background: var(--surface);
       border: 1px solid var(--line-2);
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      transform: translate3d(0, 12px, 0) scale(0.97);
+      opacity: 0;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+    }
+    .modal-backdrop.open .modal-box {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
     }
     .modal-title { font-size: 18px; font-weight: 800; letter-spacing: -0.3px; }
     .modal-sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
@@ -1057,10 +1094,10 @@
       line-height: 1.4;
     }
     .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
-    body.liquid-glass .modal-box {
-      background: linear-gradient(155deg, rgba(32, 38, 52, 0.82), rgba(16, 19, 28, 0.88));
-      backdrop-filter: blur(36px) saturate(190%);
-      -webkit-backdrop-filter: blur(36px) saturate(190%);
+    body.liquid-glass .modal-backdrop.open .modal-box {
+      background: linear-gradient(155deg, rgba(32, 38, 52, 0.86), rgba(16, 19, 28, 0.92));
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
       border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 24px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 20px 50px rgba(0, 0, 0, 0.6);
@@ -1071,51 +1108,61 @@
       position: fixed;
       left: 50%;
       bottom: calc(84px + env(safe-area-inset-bottom));
-      transform: translate(-50%, 10px);
+      transform: translate3d(-50%, 14px, 0) scale(0.96);
       padding: 9px 15px;
       border-radius: 10px;
-      background: rgba(24, 27, 33, 0.96);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(24, 27, 33, 0.98);
       border: 1px solid var(--line-2);
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
       color: #fff;
       font-size: 12.5px;
       font-weight: 600;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.18s ease;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.2s;
       max-width: calc(100vw - 32px);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       z-index: 60;
     }
-    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.show { opacity: 1; visibility: visible; transform: translate3d(-50%, 0, 0) scale(1); transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
 
     /* Apple iOS 26 / visionOS Liquid Glass Theme (opt-in toggle) */
     body.liquid-glass {
       background-color: #090b12;
+      position: relative;
+    }
+    body.liquid-glass::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
       background-image:
         radial-gradient(ellipse 90% 55% at 18% -8%, rgba(120, 162, 235, 0.24), transparent 62%),
         radial-gradient(ellipse 75% 48% at 88% 12%, rgba(155, 168, 198, 0.16), transparent 58%),
         radial-gradient(ellipse 85% 55% at 50% 108%, rgba(82, 128, 210, 0.20), transparent 64%),
         linear-gradient(165deg, #0c1018 0%, #07090e 52%, #0a0e16 100%);
-      background-attachment: fixed;
     }
     body.liquid-glass .hero,
     body.liquid-glass .card,
     body.liquid-glass .mcard,
     body.liquid-glass .core-box {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.045) 100%);
-      backdrop-filter: blur(28px) saturate(185%);
-      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.042) 100%);
       border: 1px solid rgba(255, 255, 255, 0.17);
       box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.26),
-        inset 1px 0 0 rgba(255, 255, 255, 0.09),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.18),
-        0 10px 30px rgba(0, 0, 0, 0.36);
+        inset 0 1px 0 rgba(255, 255, 255, 0.24),
+        inset 1px 0 0 rgba(255, 255, 255, 0.08),
+        0 6px 18px rgba(0, 0, 0, 0.3);
       border-radius: 22px;
     }
     body.liquid-glass .core-box.off {
@@ -1130,8 +1177,6 @@
     body.liquid-glass .chip,
     body.liquid-glass .btn {
       background: rgba(255, 255, 255, 0.09);
-      backdrop-filter: blur(18px) saturate(170%);
-      -webkit-backdrop-filter: blur(18px) saturate(170%);
       border-color: rgba(255, 255, 255, 0.18);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
@@ -1182,8 +1227,8 @@
       padding: 6px 8px;
       border-radius: 999px;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.06) 100%);
-      backdrop-filter: blur(34px) saturate(200%);
-      -webkit-backdrop-filter: blur(34px) saturate(200%);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
       border: 1px solid rgba(255, 255, 255, 0.22);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.34),
@@ -1197,17 +1242,17 @@
       color: #ffffff;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 2px 10px rgba(0, 0, 0, 0.22);
     }
-    body.liquid-glass .sheet {
-      background: linear-gradient(180deg, rgba(28, 33, 44, 0.78) 0%, rgba(15, 18, 26, 0.86) 100%);
-      backdrop-filter: blur(36px) saturate(190%);
-      -webkit-backdrop-filter: blur(36px) saturate(190%);
+    body.liquid-glass .sheet.open {
+      background: linear-gradient(180deg, rgba(28, 33, 44, 0.84) 0%, rgba(15, 18, 26, 0.9) 100%);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
       border-top: 1px solid rgba(255, 255, 255, 0.24);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 -16px 44px rgba(0, 0, 0, 0.55);
     }
-    body.liquid-glass .toast {
-      background: rgba(28, 33, 44, 0.76);
-      backdrop-filter: blur(26px) saturate(185%);
-      -webkit-backdrop-filter: blur(26px) saturate(185%);
+    body.liquid-glass .toast.show {
+      background: rgba(28, 33, 44, 0.82);
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
       border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 999px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.48);
@@ -1217,7 +1262,7 @@
 <body>
 
   <header class="header">
-    <div>
+    <div class="header-title">
       <h1>Bizarre Kernel Companion</h1>
       <div class="kline">
         <span class="live-dot"></span>
@@ -1227,6 +1272,7 @@
     <button class="mode-pill" id="mode-chip" onclick="setPersist(!persistMode)">Boot Save</button>
   </header>
 
+  <div class="panes" style="position:relative;">
   <!-- TAB 1: TUNE (OC + Thermal + UV) -->
   <main class="pane active" id="tab-tune">
     <div class="banner warn" id="rb-banner" style="display:none;">
@@ -1266,7 +1312,7 @@
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
           <div class="txt">
             <div class="t">CPU Overclock <span class="tag no" id="u-oc" style="display:none;">Unsupported</span></div>
-            <div class="d">2.21 GHz A55 / 2.70 GHz A78</div>
+            <div class="d">Safe OC default (2.11 / 2.59 GHz) • hold cores for max</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="OC" onchange="setOpt('OC', this.checked ? 1 : 0)"><span></span></label>
@@ -1413,6 +1459,7 @@
   <main class="pane" id="tab-monitor">
     <div class="sec first">
       <span>Core Control <span class="tag" id="cores-online">8/8 ON</span></span>
+      <span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">Tap: on/off • Hold: max freq</span>
     </div>
 
     <div class="sec" style="margin-top:4px;">
@@ -1595,14 +1642,17 @@
           <option value="apatch">apatch (Experimental)</option>
         </select>
       </div>
-      <div class="row col" id="ota-details" style="display:none;">
+      <div class="row col" id="ota-details" style="display:none;gap:9px;">
         <div class="d" id="ota-notes" style="color:var(--text);"></div>
         <div class="d" id="ota-meta" style="font-family:var(--mono);"></div>
-        <div class="input-row">
-          <button class="btn primary" id="ota-flash-btn" style="flex:1;" onclick="flashOta('kernel')">Flash Kernel OTA</button>
-          <button class="btn" id="ota-comp-btn" onclick="flashOta('companion')">Update App</button>
+        <div id="ota-prog" style="display:none;width:100%;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-bottom:5px;font-family:var(--mono);">
+            <span id="ota-prog-label" style="color:var(--text);">Preparing...</span>
+            <span id="ota-prog-bytes" style="color:var(--muted);">0%</span>
+          </div>
+          <div class="mbar"><i id="ota-prog-bar" style="width:0%;background:var(--blue);transition:width 0.25s linear;"></i></div>
         </div>
-        <button class="btn" id="ota-reboot-btn" style="display:none;width:100%;" onclick="rebootDevice()">Reboot Device</button>
+        <button class="btn primary full" id="ota-flash-btn" onclick="flashOta()" style="border-radius:12px;padding:11px;">Flash Kernel OTA</button>
       </div>
     </div>
 
@@ -1650,6 +1700,20 @@
       </div>
     </div>
 
+    <div class="sec"><span>Help</span></div>
+    <div class="card">
+      <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openManualSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <div class="txt">
+            <div class="t">User Manual</div>
+            <div class="d">How to use profiles, Safe OC, UV, cores, network &amp; OTA</div>
+          </div>
+        </div>
+        <svg class="hero-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
     <div class="sec"><span>About</span></div>
     <div class="card">
       <div class="row plain">
@@ -1666,6 +1730,7 @@
 
     <button class="btn danger full" id="reset-btn" onclick="resetAll()">Reset All Settings to Stock</button>
   </main>
+  </div>
 
   <!-- Profile Picker Bottom Sheet -->
   <div class="sheet-backdrop" id="prof-backdrop" onclick="closeProfileSheet()"></div>
@@ -1695,7 +1760,7 @@
       <div class="prof-card" id="pc-gaming">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
-          <div class="txt"><div class="t">Gaming</div><div class="d">Full OC +5°C, Booster GPU, BBR + cake, 512 KB RA</div></div>
+          <div class="txt"><div class="t">Gaming</div><div class="d">Safe OC (2.11/2.59G) +5°C, Booster GPU, BBR + cake</div></div>
         </div>
         <button class="btn primary" onclick="applyProfile('gaming')">Apply</button>
       </div>
@@ -1709,7 +1774,7 @@
       <div class="prof-card" id="pc-max">
         <div class="lead">
           <div class="ic rose"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-6 0 2 1 3 2 3 0-3 0-5 0-7z"/></svg></div>
-          <div class="txt"><div class="t">Benchmark MAX</div><div class="d">Full OC +5°C, Booster, swappiness 60, 1024 KB RA</div></div>
+          <div class="txt"><div class="t">Benchmark MAX</div><div class="d">Peak OC (2.21/2.70G) +5°C, Booster, swap 60, 1024 KB RA</div></div>
         </div>
         <button class="btn" onclick="applyProfile('max')">Apply</button>
       </div>
@@ -1735,6 +1800,71 @@
     <div class="sec"><span>Custom Profiles</span></div>
     <div class="card" id="custom-profs">
       <div class="row plain"><div class="d">No custom profiles saved yet.</div></div>
+    </div>
+  </aside>
+
+  <!-- Cluster Max Freq Sheet (Long-press on Core boxes) -->
+  <div class="sheet-backdrop" id="freq-backdrop" onclick="closeFreqSheet()"></div>
+  <aside class="sheet" id="freq-sheet" role="dialog" aria-label="Cluster Max Frequency">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="freq-sheet-title">Cluster Max Freq</div>
+      <button class="sheet-close" type="button" onclick="closeFreqSheet()" aria-label="Close">×</button>
+    </div>
+    <div class="d" id="freq-sheet-sub" style="margin:-4px 2px 10px;">Shared clock domain — applies to all cores in cluster.</div>
+    <div class="card" id="freq-sheet-list" style="max-height:52vh;overflow-y:auto;"></div>
+  </aside>
+
+  <!-- User Manual Bottom Sheet -->
+  <div class="sheet-backdrop" id="manual-backdrop" onclick="closeManualSheet()"></div>
+  <aside class="sheet" id="manual-sheet" role="dialog" aria-label="User Manual" style="max-height:86vh;">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">User Manual</div>
+      <button class="sheet-close" type="button" onclick="closeManualSheet()" aria-label="Close">×</button>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Quick guide for Bizarre Kernel Companion (Galaxy M35 5G).</div>
+
+    <div class="sec first"><span>Getting Started</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">Boot Save vs Test Mode</div><div class="d">Tap the top-right pill (or toggle in Settings). <b>Boot Save</b> keeps changes across reboots. <b>Test Mode</b> applies changes live only until you reboot — great for testing safely.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Bootloop Protection (45s)</div><div class="d">Keep this ON. If unstable OC or UV causes a crash within 45 seconds of boot, Companion automatically resets clocks and voltages back to stock on the next boot.</div></div></div>
+    </div>
+
+    <div class="sec"><span>Tune Tab</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock Balanced</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC). You can also save custom snapshots.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">CPU Overclock (Safe OC Default)</div><div class="d">Turning CPU OC <b>ON</b> starts at <b>Safe OC</b> (2112 MHz Little / 2592 MHz Big) to avoid random soft reboots. To go higher (2210 / 2704 MHz Peak OC), go to the <b>Cores</b> tab and press &amp; hold any core box.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">GPU, DSU &amp; Thermal +5°C</div><div class="d">GPU OC unlocks 1053 MHz (stock 949 MHz). DSU OC boosts cache/interconnect up to 1898 MHz. Thermal +5°C raises throttling limit slightly — avoid if your phone gets too warm.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Undervolting (UV)</div><div class="d">Lowers voltage for cooler temps and better battery. Start at <b>-2%</b> (Sweet Spot). Values from <b>-3% to -5%</b> depend on silicon luck — test in Test Mode first.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Governors</div><div class="d">Choose CPU scaling governors (Little/Big) and GPU governor directly from dropdowns. <b>schedutil</b> / <b>Interactive</b> are balanced; <b>Booster</b> / <b>performance</b> favor max responsiveness.</div></div></div>
+    </div>
+
+    <div class="sec"><span>Cores Tab</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">Core On / Off</div><div class="d">Tap any box (CPU 1–7) to turn that core online or offline. <b>CPU 0</b> is locked ON by the system.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Per-Cluster Max Frequency</div><div class="d"><b>Press &amp; hold</b> any Little (CPU 0–3) or Big (CPU 4–7) box to pick its max frequency — <b>Stock</b>, <b>Safe OC</b>, or <b>Peak OC</b>. Enable CPU OC first to unlock clocks above stock.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Live Telemetry</div><div class="d">Shows live CPU clocks, cluster temps, CPU load %, deep sleep vs awake time, battery temp/current, RAM, and ZRAM usage.</div></div></div>
+    </div>
+
+    <div class="sec"><span>Network Tab</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">Wi-Fi &amp; Cellular Profiles</div><div class="d">Set TCP congestion control (e.g. <b>bbr3</b>, cubic) and packet scheduler (e.g. <b>fq</b>, <b>cake</b>) separately for Wi-Fi and Cellular. Companion automatically switches when your network changes.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">TCP Fast Open &amp; ECN</div><div class="d"><b>Both</b> is recommended for Fast Open and <b>Auto</b> for ECN for smoother browsing and lower latency.</div></div></div>
+    </div>
+
+    <div class="sec"><span>Settings &amp; OTA</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">OTA Kernel Updates</div><div class="d">Enable <b>OTA Updates</b> to auto-check on launch. Pick the exact <b>Kernel Variant</b> matching your root setup (e.g. <b>ksu-susfs</b>), tap <b>Flash Kernel OTA</b> twice to start download &amp; flash with live progress, then tap <b>Reboot Now</b>. Companion updates come directly through KernelSU.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Liquid Glass UI</div><div class="d">Switches between Matte Dark (ultra-lightweight) and Apple-style translucent glass UI with a floating pill dock.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">USB Fast Charge (900 mA)</div><div class="d">Boosts slow PC/USB port charging from 500 mA to 900 mA (wall chargers already fast-charge normally).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Reset to Stock</div><div class="d">Tap twice to reset all OC, UV, governor, and tweak settings back to safe factory defaults.</div></div></div>
+    </div>
+
+    <div class="sec"><span>Troubleshooting</span></div>
+    <div class="card">
+      <div class="row plain"><div class="txt"><div class="t">Random Soft Reboots on OC?</div><div class="d">Keep CPU at <b>Safe OC</b> (2112 / 2592 MHz) instead of Peak OC (2210 / 2704 MHz), or reduce UV by 1%.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">OTA Check Not Working?</div><div class="d">Check your internet connection and verify <b>OTA Updates</b> is switched ON. Downloads are verified with SHA-256 before flashing.</div></div></div>
     </div>
   </aside>
 
@@ -1808,36 +1938,177 @@
       max: i < 4 ? 2002000 : 2400000,
     }));
     let prevCpuStat = null;
+    let litFreqTable = [];
+    let bigFreqTable = [];
+    let litMaxCur = 2002000;
+    let bigMaxCur = 2400000;
+    let longPressTimer = null;
+    let longPressFired = false;
+    let lpStartX = 0, lpStartY = 0;
 
+    function coreDown(ev, id) {
+      longPressFired = false;
+      lpStartX = ev.clientX || 0;
+      lpStartY = ev.clientY || 0;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(() => {
+        longPressFired = true;
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
+        openFreqSheet(id < 4 ? 0 : 4);
+      }, 450);
+    }
+    function coreMove(ev) {
+      if (!longPressTimer) return;
+      const dx = Math.abs((ev.clientX || 0) - lpStartX);
+      const dy = Math.abs((ev.clientY || 0) - lpStartY);
+      if (dx > 10 || dy > 10) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
+    function coreUp() {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+    function coreClick(id, nextOn) {
+      if (longPressFired) {
+        longPressFired = false;
+        return;
+      }
+      if (id === 0) {
+        openFreqSheet(0);
+        return;
+      }
+      toggleCore(id, nextOn);
+    }
+
+    function openFreqSheet(cluster) {
+      const isLit = cluster === 0;
+      const title = document.getElementById("freq-sheet-title");
+      const sub = document.getElementById("freq-sheet-sub");
+      const list = document.getElementById("freq-sheet-list");
+      const freqs = (isLit ? litFreqTable : bigFreqTable).filter(f => f > 0).sort((a, b) => b - a);
+      const curMax = isLit ? litMaxCur : bigMaxCur;
+      const stockKhz = isLit ? 2016000 : 2400000;
+      const safeOcKhz = isLit ? 2112000 : 2592000;
+      const peakOcKhz = isLit ? 2210000 : 2704000;
+      if (title) title.textContent = isLit ? "Little Cluster (CPU 0–3)" : "Big Cluster (CPU 4–7)";
+      if (sub) {
+        sub.textContent = uiState.oc
+          ? "Shared clock domain — cap below peak if soft reboots occur."
+          : "CPU OC is OFF — enable OC in Tune tab to unlock higher clocks.";
+      }
+      if (list) {
+        if (!freqs.length) {
+          list.innerHTML = `<div class="row plain"><div class="d">No frequency table available.</div></div>`;
+        } else {
+          list.innerHTML = freqs.map(khz => {
+            const mhz = Math.round(khz / 1000);
+            const active = Math.abs(khz - curMax) < 20000;
+            const locked = !uiState.oc && khz > stockKhz + 10000;
+            let badge = "";
+            if (khz >= peakOcKhz - 5000) badge = `<span class="tag" style="color:var(--rose);border-color:rgba(217,74,86,.35);">Peak OC</span>`;
+            else if (Math.abs(khz - safeOcKhz) < 10000) badge = `<span class="tag" style="color:var(--green);border-color:rgba(52,168,83,.35);">Safe OC</span>`;
+            else if (Math.abs(khz - stockKhz) < 20000) badge = `<span class="tag">Stock</span>`;
+            return `<button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;opacity:${locked ? "0.42" : "1"};" onclick="setClusterMax(${cluster}, ${khz}, ${locked ? 1 : 0})">
+              <div class="lead"><div class="txt"><div class="t">${mhz} MHz ${badge}</div></div></div>
+              <span class="tag" style="${active ? "background:var(--blue-bg);color:#93c5fd;border-color:rgba(47,124,246,.4);" : ""}">${active ? "Active" : (locked ? "OC Off" : "Set")}</span>
+            </button>`;
+          }).join("");
+        }
+      }
+      document.getElementById("freq-backdrop")?.classList.add("open");
+      document.getElementById("freq-sheet")?.classList.add("open");
+    }
+    function closeFreqSheet() {
+      document.getElementById("freq-backdrop")?.classList.remove("open");
+      document.getElementById("freq-sheet")?.classList.remove("open");
+    }
+    function openManualSheet() {
+      document.getElementById("manual-backdrop")?.classList.add("open");
+      document.getElementById("manual-sheet")?.classList.add("open");
+    }
+    function closeManualSheet() {
+      document.getElementById("manual-backdrop")?.classList.remove("open");
+      document.getElementById("manual-sheet")?.classList.remove("open");
+    }
+    async function setClusterMax(cluster, khz, locked) {
+      if (locked) {
+        toast("Enable CPU OC in Tune tab first");
+        return;
+      }
+      const mode = persistMode ? "persist" : "test";
+      const mhz = Math.round(khz / 1000);
+      closeFreqSheet();
+      if (!HAS_KSU()) {
+        if (cluster === 0) litMaxCur = khz; else bigMaxCur = khz;
+        toast(`Preview: CPU ${cluster === 0 ? "0–3" : "4–7"} max ${mhz} MHz`);
+        return;
+      }
+      try {
+        await execKsu(`sh ${APPLY} set_cluster_max ${cluster} ${khz} ${mode}`);
+        if (cluster === 0) litMaxCur = khz; else bigMaxCur = khz;
+        toast(`CPU ${cluster === 0 ? "0–3" : "4–7"} max set to ${mhz} MHz`);
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh(true);
+      }
+    }
+
+    let coresMounted = false;
     function renderCores(list) {
       const cores = Array.isArray(list) && list.length === 8 ? list : coreState;
       const onlineCnt = cores.filter(c => Number(c.on) === 1).length;
       const badge = document.getElementById("cores-online");
-      if (badge) badge.textContent = `${onlineCnt}/8 ON`;
+      if (badge) {
+        const txt = `${onlineCnt}/8 ON`;
+        if (badge.textContent !== txt) badge.textContent = txt;
+      }
 
-      const makeBox = (c) => {
-        const id = Number(c.id);
-        const isLit = id < 4;
-        const on = id === 0 || Number(c.on) === 1;
-        const locked = id === 0;
+      const litEl = document.getElementById("cores-lit");
+      const bigEl = document.getElementById("cores-big");
+      if (!coresMounted && litEl && bigEl) {
+        const makeBox = (id) => {
+          const isLit = id < 4;
+          const locked = id === 0;
+          return `<button type="button" id="core-btn-${id}" class="core-box ${isLit ? "lit" : "big"} on ${locked ? "locked" : ""}" onpointerdown="coreDown(event, ${id})" onpointermove="coreMove(event)" onpointerup="coreUp()" onpointercancel="coreUp()" oncontextmenu="event.preventDefault()" onclick="coreClick(${id}, document.getElementById('core-btn-${id}')?.dataset.next === '1' ? 1 : 0)">
+            <div class="core-top">
+              <span class="core-id">CPU ${id}</span>
+              <span class="core-state"><i></i><span id="core-st-${id}">ON</span></span>
+            </div>
+            <div class="core-freq" id="core-fr-${id}">--</div>
+            <div class="core-bar"><i id="core-br-${id}" style="width:0%"></i></div>
+          </button>`;
+        };
+        litEl.innerHTML = [0, 1, 2, 3].map(makeBox).join("");
+        bigEl.innerHTML = [4, 5, 6, 7].map(makeBox).join("");
+        coresMounted = true;
+      }
+
+      for (let i = 0; i < 8; i++) {
+        const c = cores[i];
+        const btn = document.getElementById(`core-btn-${i}`);
+        if (!btn) continue;
+        const isLit = i < 4;
+        const on = i === 0 || Number(c.on) === 1;
+        const locked = i === 0;
         const p = on ? pct(c.freq, c.max) : 0;
         const stateLbl = locked ? "LOCK" : (on ? "ON" : "OFF");
         const freqTxt = on ? (Number(c.freq) > 0 ? Math.round(Number(c.freq) / 1000) + " MHz" : "--") : "OFFLINE";
         const cls = `core-box ${isLit ? "lit" : "big"} ${on ? "on" : "off"} ${locked ? "locked" : ""}`;
-        const onclick = locked ? "" : `onclick="toggleCore(${id}, ${on ? 0 : 1})"`;
-        return `<button type="button" class="${cls}" ${onclick}>
-          <div class="core-top">
-            <span class="core-id">CPU ${id}</span>
-            <span class="core-state"><i></i>${stateLbl}</span>
-          </div>
-          <div class="core-freq">${freqTxt}</div>
-          <div class="core-bar"><i style="width:${p}%"></i></div>
-        </button>`;
-      };
-      const litEl = document.getElementById("cores-lit");
-      const bigEl = document.getElementById("cores-big");
-      if (litEl) litEl.innerHTML = cores.slice(0, 4).map(makeBox).join("");
-      if (bigEl) bigEl.innerHTML = cores.slice(4, 8).map(makeBox).join("");
+        if (btn.className !== cls) btn.className = cls;
+        btn.dataset.next = on ? "0" : "1";
+        const st = document.getElementById(`core-st-${i}`);
+        const fr = document.getElementById(`core-fr-${i}`);
+        const br = document.getElementById(`core-br-${i}`);
+        if (st && st.textContent !== stateLbl) st.textContent = stateLbl;
+        if (fr && fr.textContent !== freqTxt) fr.textContent = freqTxt;
+        if (br) {
+          const w = `${p}%`;
+          if (br.style.width !== w) br.style.width = w;
+        }
+      }
     }
 
     async function toggleCore(id, on) {
@@ -1877,8 +2148,10 @@
     };
     let otaManifest = null;
     let otaCheckedOnce = false;
-    let otaArmed = null;
+    let otaArmed = false;
     let otaArmTimer = null;
+    let otaPhase = "idle";
+    let otaPollTimer = null;
     const CORE_WL = ["PowerManagerService.WakeLocks", "alarmtimer", "KeyEvents", "usb"];
 
     function wlTokens(str) {
@@ -1941,7 +2214,7 @@
         cDesc.textContent = `${uiState.oc ? "CPU OC" : "CPU Stock"} • ${uiState.gpu ? "GPU OC" : "GPU Stock"} • ${uiState.dsu ? "DSU OC" : "DSU Stock"} • ${uvTxt}`;
       }
 
-      document.getElementById("hr-big").textContent = uiState.oc ? "2.70 G" : "2.40 G";
+      document.getElementById("hr-big").textContent = uiState.oc ? fmtGhz(bigMaxCur || 2592000) : "2.40 G";
       document.getElementById("hr-gpu").textContent = uiState.gpu ? "1053M" : "949M";
       document.getElementById("hr-dsu").textContent = uiState.dsu ? "1898M" : "1196M";
       document.getElementById("hr-th").textContent = uiState.th ? "+5°C" : "Stock";
@@ -1961,7 +2234,11 @@
     }
 
     function applyLocalState(key, val) {
-      if (key === "OC") uiState.oc = Number(val) === 1;
+      if (key === "OC") {
+        uiState.oc = Number(val) === 1;
+        litMaxCur = uiState.oc ? 2112000 : 2016000;
+        bigMaxCur = uiState.oc ? 2592000 : 2400000;
+      }
       else if (key === "GPU_OC") uiState.gpu = Number(val) === 1;
       else if (key === "DSU_OC") uiState.dsu = Number(val) === 1;
       else if (key === "THERMAL_OC") uiState.th = Number(val) === 1;
@@ -2132,26 +2409,35 @@
       if (!el) return;
       const n = Number(raw);
       if (!Number.isFinite(n) || n <= 0) {
-        el.className = "ht";
-        el.innerHTML = `<i></i><span>${label} --</span>`;
+        if (el.className !== "ht") el.className = "ht";
+        const sp = el.querySelector("span");
+        const txt = `${label} --`;
+        if (sp && sp.textContent !== txt) sp.textContent = txt;
+        else if (!sp) el.innerHTML = `<i></i><span>${txt}</span>`;
         return;
       }
       const c = isBat ? (n > 200 ? n / 10 : n) : (n > 1000 ? n / 1000 : n);
-      const txt = isBat ? c.toFixed(1) + "°" : Math.round(c) + "°";
-      el.className = "ht " + tempCls(c);
-      el.innerHTML = `<i></i><span>${label} ${txt}</span>`;
+      const txt = `${label} ${isBat ? c.toFixed(1) + "°" : Math.round(c) + "°"}`;
+      const cls = "ht " + tempCls(c);
+      if (el.className !== cls) el.className = cls;
+      const sp = el.querySelector("span");
+      if (sp && sp.textContent !== txt) sp.textContent = txt;
+      else if (!sp) el.innerHTML = `<i></i><span>${txt}</span>`;
     }
     function setTemp(id, raw) {
       const el = document.getElementById(id);
+      if (!el) return;
       const n = Number(raw);
       if (!Number.isFinite(n) || n <= 0) {
-        el.textContent = "--";
-        el.className = "mchip";
+        if (el.textContent !== "--") el.textContent = "--";
+        if (el.className !== "mchip") el.className = "mchip";
         return;
       }
       const c = n > 1000 ? n / 1000 : n;
-      el.textContent = Math.round(c) + "°C";
-      el.className = "mchip " + tempCls(c);
+      const txt = Math.round(c) + "°C";
+      const cls = "mchip " + tempCls(c);
+      if (el.textContent !== txt) el.textContent = txt;
+      if (el.className !== cls) el.className = cls;
     }
     function fmtBatTemp(raw) {
       const n = Number(raw);
@@ -2174,13 +2460,16 @@
     function fillSelect(id, items, cur, labelFn) {
       const el = document.getElementById(id);
       if (!el || document.activeElement === el) return;
-      const list = Array.isArray(items) ? items : [];
-      el.innerHTML = list.map(v => {
-        const s = String(v);
-        const sel = s === String(cur) ? " selected" : "";
-        return `<option value="${s}"${sel}>${labelFn ? labelFn(s) : s}</option>`;
-      }).join("");
-      if (!list.length) el.innerHTML = `<option value="">--</option>`;
+      const list = Array.isArray(items) ? items.map(String) : [];
+      const sig = list.join("\x1f");
+      if (el.dataset.sig !== sig) {
+        el.innerHTML = list.length
+          ? list.map(s => `<option value="${s}">${labelFn ? labelFn(s) : s}</option>`).join("")
+          : `<option value="">--</option>`;
+        el.dataset.sig = sig;
+      }
+      const want = String(cur ?? "");
+      if (want && el.value !== want) el.value = want;
     }
 
     function syncOtaToggleUi() {
@@ -2204,11 +2493,18 @@
       }
     }
 
+    let tabRefreshTimer = null;
     function switchTab(tab) {
+      if (currentTab === tab) return;
       currentTab = tab;
       document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      refresh();
+      if (tab === "monitor") renderCores(coreState);
+      if (window.scrollY > 0) window.scrollTo(0, 0);
+      clearTimeout(tabRefreshTimer);
+      if ((tab === "tune" || tab === "monitor") && Date.now() - lastRefreshAt > 2500) {
+        tabRefreshTimer = setTimeout(() => { refresh(); }, 260);
+      }
       if (tab === "manager" && uiState.otaEnabled !== 0 && !otaCheckedOnce) {
         otaCheckedOnce = true;
         checkOta();
@@ -2237,6 +2533,25 @@
       return Number.isFinite(n) && n > 0 ? (n / (1024 * 1024)).toFixed(1) + " MB" : "";
     }
 
+    function setOtaBtnState(phase, label) {
+      otaPhase = phase;
+      const btn = document.getElementById("ota-flash-btn");
+      if (!btn) return;
+      btn.disabled = phase === "running";
+      btn.textContent = label || (phase === "done" ? "Reboot Now" : "Flash Kernel OTA");
+      if (phase === "done") {
+        btn.className = "btn full";
+        btn.style.background = "var(--green)";
+        btn.style.borderColor = "var(--green)";
+        btn.style.color = "#fff";
+      } else {
+        btn.className = "btn primary full";
+        btn.style.background = "";
+        btn.style.borderColor = "";
+        btn.style.color = "";
+      }
+    }
+
     function renderOtaDetails() {
       const box = document.getElementById("ota-details");
       if (!otaManifest || !otaManifest.variants) {
@@ -2245,17 +2560,19 @@
       }
       const vKey = document.getElementById("sel-ota-var").value || uiState.otaVariant;
       const item = otaManifest.variants[vKey];
-      const comp = otaManifest.companion;
       box.style.display = "flex";
       document.getElementById("ota-notes").textContent = otaManifest.notes || `Bizarre Kernel ${otaManifest.tag}`;
       if (item) {
         document.getElementById("ota-meta").textContent = `${item.name}${item.size ? " • " + fmtMb(item.size) : ""}`;
-        document.getElementById("ota-flash-btn").disabled = false;
+        if (otaPhase !== "running" && otaPhase !== "done") {
+          document.getElementById("ota-flash-btn").disabled = false;
+        }
       } else {
         document.getElementById("ota-meta").textContent = `Variant "${vKey}" not in this OTA release`;
-        document.getElementById("ota-flash-btn").disabled = true;
+        if (otaPhase !== "running" && otaPhase !== "done") {
+          document.getElementById("ota-flash-btn").disabled = true;
+        }
       }
-      document.getElementById("ota-comp-btn").style.display = comp && comp.url ? "inline-block" : "none";
     }
 
     function dismissOtaModal(skipTag) {
@@ -2285,7 +2602,11 @@
       }
       otaManifest = null;
       document.getElementById("ota-details").style.display = "none";
-      document.getElementById("ota-reboot-btn").style.display = "none";
+      if (otaPhase !== "running" && otaPhase !== "done") {
+        const prog = document.getElementById("ota-prog");
+        if (prog) prog.style.display = "none";
+        setOtaBtnState("idle", "Flash Kernel OTA");
+      }
       if (dot) dot.classList.remove("show");
       try {
         let data = null;
@@ -2332,8 +2653,10 @@
             if (dot) dot.classList.remove("show");
             tag.textContent = "Up to date";
             desc.textContent = `Running latest OTA (${data.tag})`;
+            if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 0 ''`).catch(() => {});
             return;
           }
+          if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${String(data.tag || "").replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
           const modal = document.getElementById("ota-modal");
           const mTag = document.getElementById("ota-modal-tag");
           const mSub = document.getElementById("ota-modal-sub");
@@ -2343,6 +2666,7 @@
           if (mNotes) mNotes.textContent = data.notes || `Release ${data.tag}`;
           if (modal) modal.classList.add("open");
         } else {
+          if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${String(data.tag || "").replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
           toast(`Update available: ${data.tag}`);
         }
       } catch (e) {
@@ -2355,56 +2679,117 @@
       }
     }
 
-    async function flashOta(kind) {
+    function updateOtaProgress(st) {
+      const prog = document.getElementById("ota-prog");
+      const lbl = document.getElementById("ota-prog-label");
+      const bytes = document.getElementById("ota-prog-bytes");
+      const bar = document.getElementById("ota-prog-bar");
+      if (!prog || !lbl || !bytes || !bar) return;
+      prog.style.display = "block";
+      const pctVal = Math.max(0, Math.min(100, Number(st.pct) || 0));
+      bar.style.width = pctVal + "%";
+      if (st.phase === "downloading") {
+        bar.style.background = "var(--blue)";
+        lbl.textContent = st.msg || "Downloading kernel...";
+        const tot = Number(st.total) || 0;
+        const got = Number(st.got) || 0;
+        bytes.textContent = tot > 0 ? `${fmtMb(got)} / ${fmtMb(tot)} (${pctVal}%)` : `${fmtMb(got)}`;
+        setOtaBtnState("running", tot > 0 ? `Downloading ${pctVal}%...` : "Downloading...");
+      } else if (st.phase === "verifying") {
+        bar.style.background = "var(--amber)";
+        lbl.textContent = st.msg || "Verifying SHA-256 & zip...";
+        bytes.textContent = "100%";
+        setOtaBtnState("running", "Verifying...");
+      } else if (st.phase === "flashing") {
+        bar.style.background = "var(--amber)";
+        lbl.textContent = st.msg || "Flashing kernel image...";
+        bytes.textContent = "Installing";
+        setOtaBtnState("running", "Flashing...");
+      } else if (st.phase === "done") {
+        bar.style.background = "var(--green)";
+        bar.style.width = "100%";
+        lbl.textContent = "Flashed — ready to reboot";
+        bytes.textContent = "Done";
+        setOtaBtnState("done", "Reboot Now");
+      } else if (st.phase === "error") {
+        bar.style.background = "var(--rose)";
+        lbl.textContent = st.msg || "Flash failed";
+        bytes.textContent = "Error";
+        setOtaBtnState("error", "Retry Flash Kernel OTA");
+      }
+    }
+
+    function pollOtaProgress(itemName) {
+      clearInterval(otaPollTimer);
+      otaPollTimer = setInterval(async () => {
+        try {
+          const out = await execKsu(`sh ${APPLY} ota_flash_status`);
+          const st = JSON.parse(out.trim());
+          updateOtaProgress(st);
+          if (st.phase === "done") {
+            clearInterval(otaPollTimer);
+            const tag = st.tag || (otaManifest && otaManifest.tag) || "";
+            if (tag) {
+              try { localStorage.setItem("bizarre_ota_installed", String(tag)); } catch (_) {}
+            }
+            document.getElementById("ota-nav-dot")?.classList.remove("show");
+            document.getElementById("ota-tag").textContent = "Reboot";
+            document.getElementById("ota-desc").textContent = `Flashed ${itemName} — tap Reboot Now to apply.`;
+            toast("Kernel flashed — reboot to apply");
+          } else if (st.phase === "error") {
+            clearInterval(otaPollTimer);
+            document.getElementById("ota-tag").textContent = "Failed";
+            document.getElementById("ota-desc").textContent = st.msg || "Flash failed";
+            toast("OTA failed: " + (st.error || "error"));
+          }
+        } catch (_) {}
+      }, 450);
+    }
+
+    async function flashOta() {
+      if (otaPhase === "done") {
+        rebootDevice();
+        return;
+      }
+      if (otaPhase === "running") return;
       if (!otaManifest) return;
       const vKey = document.getElementById("sel-ota-var").value || uiState.otaVariant;
-      const item = kind === "companion" ? otaManifest.companion : (otaManifest.variants || {})[vKey];
+      const item = (otaManifest.variants || {})[vKey];
       if (!item || !item.url) { toast("Selected package unavailable"); return; }
 
       if (!HAS_KSU()) {
-        toast(`Preview: would flash ${item.name}`);
+        updateOtaProgress({ phase: "downloading", pct: 64, got: 13600000, total: 21200000, msg: "Downloading kernel..." });
+        setTimeout(() => updateOtaProgress({ phase: "done", pct: 100 }), 900);
         return;
       }
 
-      const btn = document.getElementById(kind === "companion" ? "ota-comp-btn" : "ota-flash-btn");
-      if (otaArmed !== kind) {
-        otaArmed = kind;
-        btn.textContent = kind === "companion" ? "Tap to install" : "Tap to flash";
+      if (!otaArmed) {
+        otaArmed = true;
+        setOtaBtnState("armed", "Tap Again to Flash");
         clearTimeout(otaArmTimer);
         otaArmTimer = setTimeout(() => {
-          otaArmed = null;
-          document.getElementById("ota-flash-btn").textContent = "Flash Kernel OTA";
-          document.getElementById("ota-comp-btn").textContent = "Update App";
+          if (otaPhase === "armed") {
+            otaArmed = false;
+            setOtaBtnState("idle", "Flash Kernel OTA");
+          }
         }, 4000);
         return;
       }
-      otaArmed = null;
+      otaArmed = false;
       clearTimeout(otaArmTimer);
-      btn.disabled = true;
-      btn.textContent = "Flashing...";
-      document.getElementById("ota-desc").textContent = `Downloading & verifying ${item.name}...`;
+      updateOtaProgress({ phase: "downloading", pct: 0, got: 0, total: Number(item.size) || 0, msg: "Starting download..." });
+      document.getElementById("ota-tag").textContent = "Flashing";
+      document.getElementById("ota-desc").textContent = `Downloading ${item.name}...`;
       try {
-        const out = await execKsu(`sh ${APPLY} ota_flash '${item.url}' '${item.sha256 || ""}' ${kind}`);
+        const out = await execKsu(`sh ${APPLY} ota_flash_start '${item.url}' '${item.sha256 || ""}' '${Number(item.size) || 0}'`);
         const res = JSON.parse(out.trim());
-        if (!res.ok) throw new Error(res.error || "flash failed");
-        if (kind === "kernel" && otaManifest.tag) {
-          try { localStorage.setItem("bizarre_ota_installed", String(otaManifest.tag)); } catch (_) {}
-        }
-        document.getElementById("ota-nav-dot")?.classList.remove("show");
-        document.getElementById("ota-tag").textContent = "Done";
-        document.getElementById("ota-desc").textContent = kind === "companion"
-          ? "Companion updated — reboot to activate."
-          : `Flashed ${item.name} — reboot to apply.`;
-        document.getElementById("ota-reboot-btn").style.display = "block";
-        toast("OTA flashed successfully");
+        if (!res.ok) throw new Error(res.error || "start failed");
+        pollOtaProgress(item.name);
       } catch (e) {
+        updateOtaProgress({ phase: "error", pct: 0, msg: `Failed: ${e.message}` });
         document.getElementById("ota-tag").textContent = "Failed";
         document.getElementById("ota-desc").textContent = `Flash failed: ${e.message}`;
         toast("OTA failed: " + e.message);
-      } finally {
-        btn.disabled = false;
-        document.getElementById("ota-flash-btn").textContent = "Flash Kernel OTA";
-        document.getElementById("ota-comp-btn").textContent = "Update App";
       }
     }
 
@@ -2517,7 +2902,14 @@
       };
     }
 
-    async function refresh() {
+    let refreshInFlight = false;
+    let lastRefreshAt = 0;
+    let localLockUntil = 0;
+    let setRefreshTimer = null;
+    async function refresh(force = false) {
+      if (refreshInFlight && !force) return;
+      refreshInFlight = true;
+      const reqStarted = Date.now();
       let d = null;
       try {
         if (!HAS_KSU()) {
@@ -2526,11 +2918,26 @@
           const out = await execKsu(`sh ${APPLY} status`);
           d = JSON.parse(out.trim());
         }
+        lastRefreshAt = Date.now();
       } catch (e) {
         document.getElementById("kver").textContent = e.message;
         return;
+      } finally {
+        refreshInFlight = false;
       }
+      // Drop stale snapshot if user toggled something while status was in flight
+      if (!force && reqStarted < localLockUntil) return;
       try {
+        try { if (HAS_KSU()) localStorage.setItem("bizarre_last_status", JSON.stringify(d)); } catch (_) {}
+        renderStatus(d);
+      } catch (e) {
+        document.getElementById("kver").textContent = e.message;
+      }
+    }
+
+    function renderStatus(d) {
+      if (!d || typeof d !== "object") return;
+      {
 
         document.getElementById("kver").textContent = d.kernel || "Bizarre Kernel";
         const ak = document.getElementById("about-kver");
@@ -2591,9 +2998,13 @@
         setHeroTemp("ht-bat", "Bat", d.bat_temp, true);
 
         // Cores tab (FKM-style 8-core hotplug grid)
+        if (d.cpu_lit_freqs) litFreqTable = String(d.cpu_lit_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
+        if (d.cpu_big_freqs) bigFreqTable = String(d.cpu_big_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
+        if (Number(d.cpu_lit_max) > 0) litMaxCur = Number(d.cpu_lit_max);
+        if (Number(d.cpu_big_max) > 0) bigMaxCur = Number(d.cpu_big_max);
         if (Array.isArray(d.cores) && d.cores.length === 8) {
           d.cores.forEach((c, idx) => { coreState[idx] = c; });
-          renderCores(d.cores);
+          if (currentTab === "monitor") renderCores(d.cores);
         }
         const ltRaw = Number(d.t_lit), btRaw = Number(d.t_big);
         const litTag = document.getElementById("lit-temp-tag");
@@ -2661,21 +3072,26 @@
 
         // Custom Profiles tab
         const cprofs = Array.isArray(d.custom_profiles) ? d.custom_profiles : [];
-        document.getElementById("custom-profs").innerHTML = cprofs.length
-          ? cprofs.map(name => {
-              const safe = String(name).replace(/[^A-Za-z0-9_-]/g, "");
-              return `<div class="prof-card">
-                <div class="lead">
-                  <div class="ic"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
-                  <div class="txt"><div class="t">${safe}</div><div class="d">Custom snapshot</div></div>
-                </div>
-                <div class="prof-actions">
-                  <button class="btn primary" onclick="loadProfile('${safe}')">Apply</button>
-                  <button class="btn danger" onclick="delProfile('${safe}')">Del</button>
-                </div>
-              </div>`;
-            }).join("")
-          : `<div class="row plain"><div class="d">No custom profiles saved yet.</div></div>`;
+        const cpSig = cprofs.join("\x1f");
+        const cpEl = document.getElementById("custom-profs");
+        if (cpEl && cpEl.dataset.sig !== cpSig) {
+          cpEl.dataset.sig = cpSig;
+          cpEl.innerHTML = cprofs.length
+            ? cprofs.map(name => {
+                const safe = String(name).replace(/[^A-Za-z0-9_-]/g, "");
+                return `<div class="prof-card">
+                  <div class="lead">
+                    <div class="ic"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
+                    <div class="txt"><div class="t">${safe}</div><div class="d">Custom snapshot</div></div>
+                  </div>
+                  <div class="prof-actions">
+                    <button class="btn primary" onclick="loadProfile('${safe}')">Apply</button>
+                    <button class="btn danger" onclick="delProfile('${safe}')">Del</button>
+                  </div>
+                </div>`;
+              }).join("")
+            : `<div class="row plain"><div class="d">No custom profiles saved yet.</div></div>`;
+        }
 
         // Governors (Tune tab)
         const litGovs = (d.cpu_lit_govs || "").trim().split(/\s+/).filter(Boolean);
@@ -2732,28 +3148,29 @@
         document.getElementById("wl-ver-tag").textContent = d.wl_ver ? `v${d.wl_ver}` : "Boeffla";
         document.getElementById("wl-live").textContent = `Active in kernel: ${d.wl_live || "None"}`;
         renderWlChips();
-      } catch (e) {
-        document.getElementById("kver").textContent = e.message;
       }
     }
 
     async function setOpt(key, val) {
       const mode = persistMode ? "persist" : "test";
       const safeVal = String(val).replace(/[^A-Za-z0-9_;.:-]/g, "");
+      localLockUntil = Date.now() + 1400;
       applyLocalState(key, safeVal);
       if (!HAS_KSU()) {
         toast(`Preview: ${key} = ${safeVal}`);
-        await refresh();
         return;
       }
       try {
         await execKsu(`sh ${APPLY} set ${key} '${safeVal}' ${mode}`);
-        toast(mode === "persist" ? `Saved ${key} = ${safeVal}` : `Testing ${key} = ${safeVal}`);
+        toast(mode === "persist" ? `Saved ${key}` : `Testing ${key}`);
       } catch (e) {
         toast("Failed: " + e.message);
-      } finally {
-        await refresh();
       }
+      clearTimeout(setRefreshTimer);
+      setRefreshTimer = setTimeout(() => {
+        if (Date.now() >= localLockUntil) refresh();
+        else setRefreshTimer = setTimeout(() => refresh(), 600);
+      }, 550);
     }
     async function setUvAll(val) {
       const mode = persistMode ? "persist" : "test";
@@ -2787,6 +3204,9 @@
       const p = presets[name];
       if (p) {
         Object.assign(uiState, { oc: p.oc, gpu: p.gpu, dsu: p.dsu, th: p.th, gov: p.gov, uvLit: p.uv, uvBig: p.uv, uvDsu: p.uv, uvGpu: p.uv });
+        if (name === "max") { litMaxCur = 2210000; bigMaxCur = 2704000; }
+        else if (p.oc) { litMaxCur = 2112000; bigMaxCur = 2592000; }
+        else { litMaxCur = 2016000; bigMaxCur = 2400000; }
         if (p.wl !== undefined) uiState.wl = p.wl;
         if (p.ksm !== undefined) uiState.ksm = p.ksm;
         if (p.qdisc !== undefined) uiState.qdisc = p.qdisc;
@@ -2937,16 +3357,22 @@
     } catch (_) {}
     buildUvGroups();
     renderCores(coreState);
+    try {
+      const cached = localStorage.getItem("bizarre_last_status");
+      if (cached) renderStatus(JSON.parse(cached));
+    } catch (_) {}
     (async () => {
       await refresh();
-      if (uiState.otaEnabled !== 0 && !otaCheckedOnce) {
-        otaCheckedOnce = true;
-        checkOta(true);
-      }
+      setTimeout(() => {
+        if (uiState.otaEnabled !== 0 && !otaCheckedOnce) {
+          otaCheckedOnce = true;
+          checkOta(true);
+        }
+      }, 1500);
     })();
     setInterval(() => {
-      if ((currentTab === "tune" || currentTab === "monitor") && !document.hidden) refresh();
-    }, 2000);
+      if ((currentTab === "tune" || currentTab === "monitor") && !document.hidden && !refreshInFlight) refresh();
+    }, 4000);
   </script>
 </body>
 </html>

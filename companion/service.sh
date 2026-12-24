@@ -36,7 +36,7 @@ if [ -f "$PENDING" ]; then
         for k in OC GPU_OC DSU_OC THERMAL_OC UV UV_LIT UV_BIG UV_DSU UV_GPU; do
             set_conf_key "$k" "0"
         done
-        for k in CPU_LIT_GOV CPU_BIG_GOV CPU_LIT_MIN CPU_BIG_MIN GPU_MIN SWAPPINESS DIRTY_RATIO VFS_PRESSURE; do
+        for k in CPU_LIT_GOV CPU_BIG_GOV CPU_LIT_MIN CPU_BIG_MIN CPU_LIT_MAX CPU_BIG_MAX GPU_MIN SWAPPINESS DIRTY_RATIO VFS_PRESSURE; do
             set_conf_key "$k" ""
         done
         set_conf_key "GPU_GOV" "Interactive"
@@ -63,4 +63,20 @@ rm -f "$PENDING"
         fi
         sleep 15
     done
+) >/dev/null 2>&1 &
+
+# Background OTA check once after boot to update module.prop notification line
+(
+    [ "${OTA_ENABLED:-1}" = "1" ] || exit 0
+    sleep 25
+    BODY="$(sh "$MODDIR/apply.sh" ota_check 2>/dev/null || true)"
+    TAG="$(printf '%s' "$BODY" | sed -n 's/.*"tag"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+    if [ -n "$TAG" ]; then
+        CUR_TAG="$(cat "$DATA_DIR/ota_tag" 2>/dev/null | tr -d '[:space:]')"
+        if [ "$TAG" != "$CUR_TAG" ]; then
+            sh "$MODDIR/apply.sh" ota_badge 1 "$TAG" >/dev/null 2>&1 || true
+        else
+            sh "$MODDIR/apply.sh" ota_badge 0 "" >/dev/null 2>&1 || true
+        fi
+    fi
 ) >/dev/null 2>&1 &

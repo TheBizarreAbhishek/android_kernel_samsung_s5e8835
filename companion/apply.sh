@@ -1,10 +1,17 @@
 #!/system/bin/sh
 
 DATA_DIR="/data/adb/bizarre_companion"
+MODDIR="${0%/*}"
 PROF_DIR="$DATA_DIR/profiles"
 CONF="$DATA_DIR/config.env"
 ROLLED_BACK="$DATA_DIR/.rolled_back"
+OTA_TAG_FILE="$DATA_DIR/ota_tag"
+DEFAULT_DESC="Official companion app for Bizarre Kernel — tune performance, battery, network, and install updates."
 
+OC_LIT_SAFE=2112000
+OC_BIG_SAFE=2592000
+OC_LIT_PEAK=2210000
+OC_BIG_PEAK=2704000
 PARAM_DIR="/sys/module/exynos_oc_tune/parameters"
 CPU0="/sys/devices/system/cpu/cpufreq/policy0"
 CPU4="/sys/devices/system/cpu/cpufreq/policy4"
@@ -50,6 +57,8 @@ CPU_LIT_GOV=
 CPU_BIG_GOV=
 CPU_LIT_MIN=
 CPU_BIG_MIN=
+CPU_LIT_MAX=
+CPU_BIG_MAX=
 TCP_CC=
 QDISC=
 WIFI_TCP=
@@ -102,6 +111,8 @@ CPU_LIT_GOV="${CPU_LIT_GOV:-}"
 CPU_BIG_GOV="${CPU_BIG_GOV:-}"
 CPU_LIT_MIN="${CPU_LIT_MIN:-}"
 CPU_BIG_MIN="${CPU_BIG_MIN:-}"
+CPU_LIT_MAX="${CPU_LIT_MAX:-}"
+CPU_BIG_MAX="${CPU_BIG_MAX:-}"
 TCP_CC="${TCP_CC:-}"
 QDISC="${QDISC:-}"
 WIFI_TCP="${WIFI_TCP:-$TCP_CC}"
@@ -125,30 +136,149 @@ OTA_VARIANT="${OTA_VARIANT:-ksu-susfs}"
 BOOTLOOP_GUARD="${BOOTLOOP_GUARD:-1}"
 LIQUID_GLASS="${LIQUID_GLASS:-0}"
 
+find_busybox() {
+    local b
+    for b in /data/adb/ksu/bin/busybox /data/adb/magisk/busybox /data/adb/ap/bin/busybox; do
+        [ -x "$b" ] && { echo "$b"; return 0; }
+    done
+    command -v busybox 2>/dev/null && return 0
+    return 1
+}
+
+http_get() {
+    local url="$1" bb
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL --connect-timeout 5 --max-time 8 "$url" 2>/dev/null
+        return $?
+    fi
+    bb="$(find_busybox)" || bb=""
+    if [ -n "$bb" ]; then
+        "$bb" wget -T 8 -qO- "$url" 2>/dev/null
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -T 8 -qO- "$url" 2>/dev/null
+        return $?
+    fi
+    return 127
+}
+
+http_download() {
+    local url="$1" out="$2" bb
+    if command -v curl >/dev/null 2>&1; then
+        curl -fSL --connect-timeout 8 --max-time 180 --retry 2 -o "$out" "$url" >/dev/null 2>&1
+        return $?
+    fi
+    bb="$(find_busybox)" || bb=""
+    if [ -n "$bb" ]; then
+        "$bb" wget -T 25 -qO "$out" "$url" >/dev/null 2>&1
+        return $?
+    fi
+    if command -v wget >/dev/null 2>&1; then
+        wget -T 25 -qO "$out" "$url" >/dev/null 2>&1
+        return $?
+    fi
+    return 127
+}
+
+has_http_client() {
+    command -v curl >/dev/null 2>&1 || command -v wget >/dev/null 2>&1 || find_busybox >/dev/null 2>&1
+}
+
+update_mod_desc() {
+    local has_upd="$1" tag="$2" prop="$MODDIR/module.prop" desc
+    [ -w "$prop" ] || return 0
+    if [ "$has_upd" = "1" ] && [ -n "$tag" ]; then
+        tag="$(printf '%s' "$tag" | tr -cd 'A-Za-z0-9._+-')"
+        desc="🟢 UPDATE AVAILABLE • Bizarre Kernel ${tag} — Open Companion to install"
+    else
+        desc="$DEFAULT_DESC"
+    fi
+    if grep -q '^description=' "$prop"; then
+        sed -i "s|^description=.*|description=${desc}|" "$prop"
+    else
+        printf 'description=%s\n' "$desc" >> "$prop"
+    fi
+}
+
 write_val() {
     [ -w "$1" ] || return 1
     printf '%s\n' "$2" > "$1" 2>/dev/null
 }
 
 read_str() {
+    local v=""
     [ -r "$1" ] || { echo ""; return; }
-    cat "$1" 2>/dev/null | tr -d '\r\n"\\'
+    IFS= read -r v < "$1" 2>/dev/null || true
+    v="${v%$'\r'}"
+    case "$v" in
+        *\"*|*\\*) v="$(printf '%s' "$v" | tr -d '"\\')" ;;
+    esac
+    printf '%s' "$v"
 }
 
 read_num() {
-    local v
+    local v=""
     [ -r "$1" ] || { echo "$2"; return; }
-    v="$(cat "$1" 2>/dev/null | tr -d '[:space:]')"
+    IFS= read -r v < "$1" 2>/dev/null || true
+    v="${v%$'\r'}"
+    v="${v#"${v%%[![:space:]]*}"}"
+    v="${v%"${v##*[![:space:]]}"}"
     case "$v" in
         ''|*[!0-9-]*) echo "$2" ;;
         *) echo "$v" ;;
     esac
 }
 
+read_str_v() {
+    local _var="$1" _p="$2" _v=""
+    if [ -r "$_p" ]; then
+        IFS= read -r _v < "$_p" 2>/dev/null || true
+        _v="${_v%$'\r'}"
+        case "$_v" in
+            *\"*|*\\*) _v="$(printf '%s' "$_v" | tr -d '"\\')" ;;
+        esac
+    fi
+    eval "$_var=\$_v"
+}
+
+read_num_v() {
+    local _var="$1" _p="$2" _def="$3" _v=""
+    if [ -r "$_p" ]; then
+        IFS= read -r _v < "$_p" 2>/dev/null || true
+        _v="${_v%$'\r'}"
+        _v="${_v#"${_v%%[![:space:]]*}"}"
+        _v="${_v%"${_v##*[![:space:]]}"}"
+        case "$_v" in
+            ''|*[!0-9-]*) _v="$_def" ;;
+        esac
+    else
+        _v="$_def"
+    fi
+    eval "$_var=\$_v"
+}
+
+read_bool_v() {
+    local _var="$1" _p="$2" _v=""
+    if [ -r "$_p" ]; then
+        IFS= read -r _v < "$_p" 2>/dev/null || true
+        _v="${_v%$'\r'}"
+        case "$_v" in
+            Y|y|1|true|TRUE) _v="1" ;;
+            N|n|0|false|FALSE) _v="0" ;;
+            *) _v="-1" ;;
+        esac
+    else
+        _v="-1"
+    fi
+    eval "$_var=\$_v"
+}
+
 read_bool_param() {
-    local v
+    local v=""
     [ -r "$1" ] || { echo "-1"; return; }
-    v="$(cat "$1" 2>/dev/null | tr -d '[:space:]')"
+    IFS= read -r v < "$1" 2>/dev/null || true
+    v="${v%$'\r'}"
     case "$v" in
         Y|y|1|true|TRUE) echo "1" ;;
         N|n|0|false|FALSE) echo "0" ;;
@@ -226,7 +356,7 @@ sanitize_wl() { printf '%s' "$1" | tr -cd 'A-Za-z0-9_;.:-'; }
 sanitize_token() { printf '%s' "$1" | tr -cd 'A-Za-z0-9_-'; }
 sanitize_prof() { printf '%s' "$1" | tr -cd 'A-Za-z0-9_-' | cut -c1-24; }
 sanitize_num() {
-    case "$1" in
+case "$1" in
         ''|*[!0-9]*) echo "" ;;
         *) echo "$1" ;;
     esac
@@ -243,7 +373,7 @@ set_conf() {
 }
 
 validate_uv() {
-    case "$1" in
+case "$1" in
         0|-1|-2|-3|-4|-5) echo "$1" ;;
         *) echo "0" ;;
     esac
@@ -278,7 +408,7 @@ validate_kv() {
         CPU_LIT_GOV|CPU_BIG_GOV|TCP_CC|WIFI_TCP|CELL_TCP|IO_SCHED)
             sanitize_token "$v"
             ;;
-        CPU_LIT_MIN|CPU_BIG_MIN|GPU_MIN)
+        CPU_LIT_MIN|CPU_BIG_MIN|CPU_LIT_MAX|CPU_BIG_MAX|GPU_MIN)
             sanitize_num "$v"
             ;;
         QDISC|WIFI_QDISC|CELL_QDISC)
@@ -358,6 +488,8 @@ apply_one() {
         CPU_BIG_GOV) [ -n "$v" ] && write_val "$CPU4/scaling_governor" "$v" || true ;;
         CPU_LIT_MIN) [ -n "$v" ] && write_val "$CPU0/scaling_min_freq" "$v" || true ;;
         CPU_BIG_MIN) [ -n "$v" ] && write_val "$CPU4/scaling_min_freq" "$v" || true ;;
+        CPU_LIT_MAX) [ -n "$v" ] && write_val "$CPU0/scaling_max_freq" "$v" || true ;;
+        CPU_BIG_MAX) [ -n "$v" ] && write_val "$CPU4/scaling_max_freq" "$v" || true ;;
         UV_LIT) write_val "/sys/kernel/percent_margin/cpucl0_margin_percent" "$v" || true ;;
         UV_BIG) write_val "/sys/kernel/percent_margin/cpucl1_margin_percent" "$v" || true ;;
         UV_DSU) write_val "/sys/kernel/percent_margin/dsu_margin_percent" "$v" || true ;;
@@ -423,6 +555,26 @@ apply_one() {
     esac
 }
 
+apply_oc_cap() {
+    local lit="$1" big="$2" mode="$3" avail
+    if [ -n "$lit" ]; then
+        avail="$(read_str "$CPU0/scaling_available_frequencies")"
+        if printf ' %s ' "$avail" | grep -q " ${lit} "; then
+            [ "$mode" != "test" ] && set_conf CPU_LIT_MAX "$lit"
+            CPU_LIT_MAX="$lit"
+            write_val "$CPU0/scaling_max_freq" "$lit" || true
+        fi
+    fi
+    if [ -n "$big" ]; then
+        avail="$(read_str "$CPU4/scaling_available_frequencies")"
+        if printf ' %s ' "$avail" | grep -q " ${big} "; then
+            [ "$mode" != "test" ] && set_conf CPU_BIG_MAX "$big"
+            CPU_BIG_MAX="$big"
+            write_val "$CPU4/scaling_max_freq" "$big" || true
+        fi
+    fi
+}
+
 apply_all() {
     apply_one OC "$OC"
     apply_one GPU_OC "$GPU_OC"
@@ -434,6 +586,13 @@ apply_all() {
     [ -n "$CPU_BIG_GOV" ] && apply_one CPU_BIG_GOV "$CPU_BIG_GOV"
     [ -n "$CPU_LIT_MIN" ] && apply_one CPU_LIT_MIN "$CPU_LIT_MIN"
     [ -n "$CPU_BIG_MIN" ] && apply_one CPU_BIG_MIN "$CPU_BIG_MIN"
+    if [ "$OC" = "1" ]; then
+        [ -n "$CPU_LIT_MAX" ] && apply_one CPU_LIT_MAX "$CPU_LIT_MAX" || apply_oc_cap "$OC_LIT_SAFE" "" test
+        [ -n "$CPU_BIG_MAX" ] && apply_one CPU_BIG_MAX "$CPU_BIG_MAX" || apply_oc_cap "" "$OC_BIG_SAFE" test
+    else
+        [ -n "$CPU_LIT_MAX" ] && apply_one CPU_LIT_MAX "$CPU_LIT_MAX"
+        [ -n "$CPU_BIG_MAX" ] && apply_one CPU_BIG_MAX "$CPU_BIG_MAX"
+    fi
     apply_one UV_LIT "$UV_LIT"
     apply_one UV_BIG "$UV_BIG"
     apply_one UV_DSU "$UV_DSU"
@@ -468,6 +627,92 @@ apply_pair() {
     apply_one "$k" "$v"
 }
 
+write_ota_state() {
+    local sf="$DATA_DIR/.ota_state" tmp="$DATA_DIR/.ota_state.tmp"
+    printf '{"phase":"%s","pct":%s,"got":%s,"total":%s,"msg":"%s","error":"%s","tag":"%s"}\n' \
+        "$1" "${2:-0}" "${3:-0}" "${4:-0}" "$5" "${6:-}" "${7:-}" > "$tmp" && mv -f "$tmp" "$sf"
+}
+
+run_ota_worker() {
+    local url="$1" expect_sha="$2" total="$3" ota_dir zip tmp dl_pid got pct got_sha tag
+    ota_dir="$DATA_DIR/ota"
+    zip="$ota_dir/update.zip"
+    tmp="$ota_dir/ak3_tmp"
+    rm -rf "$ota_dir"
+    mkdir -p "$ota_dir" "$tmp"
+    write_ota_state "downloading" 0 0 "${total:-0}" "Downloading kernel..." "" ""
+
+    http_download "$url" "$zip" &
+    dl_pid=$!
+    while kill -0 "$dl_pid" 2>/dev/null; do
+        got=0
+        if [ -f "$zip" ]; then
+            got="$(wc -c < "$zip" 2>/dev/null || echo 0)"
+            got="${got//[^0-9]/}"
+            [ -n "$got" ] || got=0
+        fi
+        pct=0
+        if [ "${total:-0}" -gt 0 ] 2>/dev/null; then
+            pct=$(( got * 100 / total ))
+            [ "$pct" -gt 99 ] && pct=99
+        fi
+        write_ota_state "downloading" "$pct" "$got" "${total:-0}" "Downloading kernel..." "" ""
+        sleep 0.4 2>/dev/null || sleep 1
+    done
+    wait "$dl_pid" || {
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 0 "${total:-0}" "Download failed — check internet." "download_failed" ""
+        return 1
+    }
+    if [ ! -s "$zip" ]; then
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 0 "${total:-0}" "Downloaded file is empty." "empty_zip" ""
+        return 1
+    fi
+    got="$(wc -c < "$zip" 2>/dev/null || echo 0)"
+    got="${got//[^0-9]/}"
+    [ -n "$got" ] || got=0
+
+    write_ota_state "verifying" 100 "$got" "${total:-$got}" "Verifying SHA-256 & zip..." "" ""
+    if [ -n "$expect_sha" ] && command -v sha256sum >/dev/null 2>&1; then
+        got_sha="$(sha256sum "$zip" | awk '{print $1}')"
+        if [ "$got_sha" != "$expect_sha" ]; then
+            rm -rf "$ota_dir"
+            write_ota_state "error" 0 "$got" "${total:-$got}" "SHA-256 mismatch — file corrupted." "sha256_mismatch" ""
+            return 1
+        fi
+    fi
+    if ! command -v unzip >/dev/null 2>&1; then
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$got" "${total:-$got}" "unzip tool missing." "unzip_missing" ""
+        return 1
+    fi
+    if ! unzip -tq "$zip" >/dev/null 2>&1; then
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$got" "${total:-$got}" "Corrupt zip archive." "corrupt_zip" ""
+        return 1
+    fi
+
+    write_ota_state "flashing" 100 "$got" "${total:-$got}" "Flashing kernel image..." "" ""
+    unzip -oq "$zip" "META-INF/com/google/android/update-binary" -d "$tmp" >/dev/null 2>&1 || {
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$got" "${total:-$got}" "Invalid AnyKernel3 package." "no_update_binary" ""
+        return 1
+    }
+    chmod 0755 "$tmp/META-INF/com/google/android/update-binary"
+    if ! sh "$tmp/META-INF/com/google/android/update-binary" 3 1 "$zip" >/dev/null 2>&1; then
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$got" "${total:-$got}" "Kernel flash failed." "flash_failed" ""
+        return 1
+    fi
+
+    tag="$(printf '%s' "$url" | sed -n 's|.*/releases/download/\([^/]*\)/.*|\1|p')"
+    [ -n "$tag" ] && printf '%s\n' "$tag" > "$OTA_TAG_FILE"
+    update_mod_desc 0 ""
+    rm -rf "$ota_dir"
+    write_ota_state "done" 100 "$got" "${total:-$got}" "Flashed — reboot to apply." "" "$tag"
+}
+
 case "$1" in
     apply)
         apply_all
@@ -478,6 +723,14 @@ case "$1" in
         MODE="${4:-persist}"
         VAL="$(validate_kv "$KEY" "$RAW_VAL")" || { echo "Invalid key: $KEY" >&2; exit 1; }
         apply_pair "$KEY" "$VAL" "$MODE"
+        if [ "$KEY" = "OC" ]; then
+            if [ "$VAL" = "1" ]; then
+                apply_oc_cap "$OC_LIT_SAFE" "$OC_BIG_SAFE" "$MODE"
+            else
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
+                CPU_LIT_MAX=""; CPU_BIG_MAX=""
+            fi
+        fi
         ;;
     uv_all)
         VAL="$(validate_uv "$2")"
@@ -492,6 +745,7 @@ case "$1" in
         case "$PROF" in
             stock)
                 apply_pair OC 0 "$MODE"
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -500,6 +754,7 @@ case "$1" in
                 ;;
             balanced)
                 apply_pair OC 0 "$MODE"
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -515,6 +770,7 @@ case "$1" in
                 ;;
             gaming)
                 apply_pair OC 1 "$MODE"
+                apply_oc_cap "$OC_LIT_SAFE" "$OC_BIG_SAFE" "$MODE"
                 apply_pair GPU_OC 1 "$MODE"
                 apply_pair DSU_OC 1 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
@@ -530,6 +786,7 @@ case "$1" in
                 ;;
             battery)
                 apply_pair OC 0 "$MODE"
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -540,6 +797,7 @@ case "$1" in
                 ;;
             max)
                 apply_pair OC 1 "$MODE"
+                apply_oc_cap "$OC_LIT_PEAK" "$OC_BIG_PEAK" "$MODE"
                 apply_pair GPU_OC 1 "$MODE"
                 apply_pair DSU_OC 1 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
@@ -614,21 +872,78 @@ case "$1" in
                 echo "Invalid preset: $P" >&2; exit 1 ;;
         esac
         ;;
+    set_cluster_max)
+        POL="$2"
+        FREQ="$(sanitize_num "$3")"
+        MODE="${4:-persist}"
+        case "$POL" in
+            0) PDIR="$CPU0"; CKEY="CPU_LIT_MAX" ;;
+            4) PDIR="$CPU4"; CKEY="CPU_BIG_MAX" ;;
+            *) echo "Invalid cluster: $POL" >&2; exit 1 ;;
+        esac
+        if [ -z "$FREQ" ] || [ "$FREQ" = "0" ]; then
+            [ "$MODE" != "test" ] && set_conf "$CKEY" ""
+            if [ "$OC" = "1" ]; then
+                write_val "$PARAM_DIR/oc" 1 || true
+            else
+                write_val "$PARAM_DIR/oc" 0 || true
+            fi
+            exit 0
+        fi
+        AVAIL="$(read_str "$PDIR/scaling_available_frequencies")"
+        if ! printf ' %s ' "$AVAIL" | grep -q " ${FREQ} "; then
+            echo "Invalid freq: $FREQ" >&2
+            exit 1
+        fi
+        [ "$MODE" != "test" ] && set_conf "$CKEY" "$FREQ"
+        write_val "$PDIR/scaling_max_freq" "$FREQ" || true
+        ;;
+    ota_badge)
+        update_mod_desc "$2" "$3"
+        echo '{"ok":1}'
+        ;;
     ota_check)
-        command -v curl >/dev/null 2>&1 || { echo '{"error":"no_curl"}'; exit 0; }
-        OTA_URL="$(curl -fsSL "https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15" 2>/dev/null \
+        has_http_client || { echo '{"error":"no_http_client"}'; exit 0; }
+        OTA_URL="$(http_get "https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15" \
             | grep -oE 'https://github\.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/[^"]+/ota\.json' \
             | head -n 1)"
         if [ -z "$OTA_URL" ]; then
             echo '{"error":"no_ota"}'
             exit 0
         fi
-        BODY="$(curl -fsSL "$OTA_URL" 2>/dev/null || true)"
+        BODY="$(http_get "$OTA_URL" || true)"
         if [ -z "$BODY" ]; then
             echo '{"error":"fetch_failed"}'
             exit 0
         fi
         printf '%s\n' "$BODY"
+        ;;
+    ota_flash_start)
+        URL="$2"
+        EXPECT_SHA="$3"
+        TOTAL="$(sanitize_num "$4")"
+        case "$URL" in
+            https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/*) ;;
+            *) echo '{"ok":0,"error":"invalid_url"}'; exit 1 ;;
+        esac
+        has_http_client || { echo '{"ok":0,"error":"http_client_missing"}'; exit 1; }
+        write_ota_state "downloading" 0 0 "${TOTAL:-0}" "Starting download..." "" ""
+        if command -v setsid >/dev/null 2>&1; then
+            setsid sh "$0" _ota_worker "$URL" "$EXPECT_SHA" "${TOTAL:-0}" </dev/null >/dev/null 2>&1 &
+        else
+            sh "$0" _ota_worker "$URL" "$EXPECT_SHA" "${TOTAL:-0}" </dev/null >/dev/null 2>&1 &
+        fi
+        echo '{"ok":1}'
+        ;;
+    _ota_worker)
+        run_ota_worker "$2" "$3" "$4"
+        ;;
+    ota_flash_status)
+        if [ -r "$DATA_DIR/.ota_state" ]; then
+            cat "$DATA_DIR/.ota_state"
+        else
+            echo '{"phase":"idle","pct":0,"got":0,"total":0,"msg":"","error":"","tag":""}'
+        fi
         ;;
     ota_flash)
         URL="$2"
@@ -638,13 +953,13 @@ case "$1" in
             https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/*) ;;
             *) echo '{"ok":0,"error":"invalid_url"}'; exit 1 ;;
         esac
-        command -v curl >/dev/null 2>&1 || { echo '{"ok":0,"error":"curl_missing"}'; exit 1; }
+        has_http_client || { echo '{"ok":0,"error":"http_client_missing"}'; exit 1; }
         OTA_DIR="$DATA_DIR/ota"
         ZIP="$OTA_DIR/update.zip"
         TMP="$OTA_DIR/ak3_tmp"
         rm -rf "$OTA_DIR"
         mkdir -p "$OTA_DIR" "$TMP"
-        if ! curl -fSL --retry 2 -o "$ZIP" "$URL" >/dev/null 2>&1; then
+        if ! http_download "$URL" "$ZIP"; then
             echo '{"ok":0,"error":"download_failed"}'
             exit 1
         fi
@@ -693,6 +1008,11 @@ case "$1" in
             echo '{"ok":0,"error":"flash_failed"}'
             exit 1
         fi
+        if [ "$KIND" = "kernel" ]; then
+            TAG="$(printf '%s' "$URL" | sed -n 's|.*/releases/download/\([^/]*\)/.*|\1|p')"
+            [ -n "$TAG" ] && printf '%s\n' "$TAG" > "$OTA_TAG_FILE"
+            update_mod_desc 0 ""
+        fi
         rm -rf "$OTA_DIR"
         echo '{"ok":1,"kind":"kernel"}'
         ;;
@@ -711,79 +1031,102 @@ case "$1" in
         rm -f "$ROLLED_BACK"
         ;;
     status|*)
-        KVER="$(uname -r 2>/dev/null | tr -d '\r\n"\\')"
+        IFS= read -r KVER < /proc/sys/kernel/osrelease 2>/dev/null || KVER=""
+        KVER="${KVER%$'\r'}"
         [ -n "$KVER" ] || KVER="Bizarre Kernel"
 
-        CPU_LIT_MAX="$(read_num "$CPU0/scaling_max_freq" 0)"
-        CPU_LIT_MIN_CUR="$(read_num "$CPU0/scaling_min_freq" 0)"
-        CPU_LIT_CUR="$(read_num "$CPU0/scaling_cur_freq" 0)"
-        CPU_LIT_GOV_CUR="$(read_str "$CPU0/scaling_governor")"
-        CPU_LIT_GOVS="$(read_str "$CPU0/scaling_available_governors")"
-        CPU_LIT_FREQS="$(read_str "$CPU0/scaling_available_frequencies")"
+        read_num_v CPU_LIT_MAX "$CPU0/scaling_max_freq" 0
+        read_num_v CPU_LIT_MIN_CUR "$CPU0/scaling_min_freq" 0
+        read_num_v CPU_LIT_CUR "$CPU0/scaling_cur_freq" 0
+        read_str_v CPU_LIT_GOV_CUR "$CPU0/scaling_governor"
+        read_str_v CPU_LIT_GOVS "$CPU0/scaling_available_governors"
+        read_str_v CPU_LIT_FREQS "$CPU0/scaling_available_frequencies"
 
-        CPU_BIG_MAX="$(read_num "$CPU4/scaling_max_freq" 0)"
-        CPU_BIG_MIN_CUR="$(read_num "$CPU4/scaling_min_freq" 0)"
-        CPU_BIG_CUR="$(read_num "$CPU4/scaling_cur_freq" 0)"
-        CPU_BIG_GOV_CUR="$(read_str "$CPU4/scaling_governor")"
-        CPU_BIG_GOVS="$(read_str "$CPU4/scaling_available_governors")"
-        CPU_BIG_FREQS="$(read_str "$CPU4/scaling_available_frequencies")"
+        read_num_v CPU_BIG_MAX "$CPU4/scaling_max_freq" 0
+        read_num_v CPU_BIG_MIN_CUR "$CPU4/scaling_min_freq" 0
+        read_num_v CPU_BIG_CUR "$CPU4/scaling_cur_freq" 0
+        read_str_v CPU_BIG_GOV_CUR "$CPU4/scaling_governor"
+        read_str_v CPU_BIG_GOVS "$CPU4/scaling_available_governors"
+        read_str_v CPU_BIG_FREQS "$CPU4/scaling_available_frequencies"
 
-        GPU_MAX="$(read_num "$GPU_MAX_NODE" 0)"
-        GPU_MIN_CUR="$(read_num "$GPU_MIN_NODE" 0)"
-        GPU_CUR="$(read_num "$GPU_CUR_NODE" 0)"
-        GPU_GOV_CUR="$(read_str "$GPU_GOV_NODE")"
-        GPU_FREQS="$(read_str "$GPU_TABLE_NODE")"
+        read_num_v GPU_MAX "$GPU_MAX_NODE" 0
+        read_num_v GPU_MIN_CUR "$GPU_MIN_NODE" 0
+        read_num_v GPU_CUR "$GPU_CUR_NODE" 0
+        read_str_v GPU_GOV_CUR "$GPU_GOV_NODE"
+        read_str_v GPU_FREQS "$GPU_TABLE_NODE"
 
-        DSU_CUR="$(read_num "$DSU_CUR_NODE" 0)"
-        DSU_LIVE="$(read_bool_param "$PARAM_DIR/dsu_oc")"
+        read_num_v DSU_CUR "$DSU_CUR_NODE" 0
+        read_bool_v DSU_LIVE "$PARAM_DIR/dsu_oc"
         if [ "$DSU_LIVE" = "1" ]; then
             DSU_MAX="1898000"
         elif [ "$DSU_LIVE" = "0" ]; then
             DSU_MAX="1196000"
         else
-            DSU_MAX="$(read_num "$DSU_MAX_NODE" 0)"
+            read_num_v DSU_MAX "$DSU_MAX_NODE" 0
         fi
 
-        OC_LIVE="$(read_bool_param "$PARAM_DIR/oc")"
-        GPU_LIVE="$(read_bool_param "$PARAM_DIR/gpu_oc")"
-        THERMAL_LIVE="$(read_bool_param "$PARAM_DIR/thermal_oc")"
+        read_bool_v OC_LIVE "$PARAM_DIR/oc"
+        read_bool_v GPU_LIVE "$PARAM_DIR/gpu_oc"
+        read_bool_v THERMAL_LIVE "$PARAM_DIR/thermal_oc"
 
         SUP_OC=0; [ -w "$PARAM_DIR/oc" ] && SUP_OC=1
         SUP_GPU=0; [ -w "$PARAM_DIR/gpu_oc" ] && SUP_GPU=1
         SUP_DSU=0; [ -w "$PARAM_DIR/dsu_oc" ] && SUP_DSU=1
         SUP_THERMAL=0; [ -w "$PARAM_DIR/thermal_oc" ] && SUP_THERMAL=1
 
-        UV_LIT_CUR="$(read_num "/sys/kernel/percent_margin/cpucl0_margin_percent" 0)"
-        UV_BIG_CUR="$(read_num "/sys/kernel/percent_margin/cpucl1_margin_percent" 0)"
-        UV_DSU_CUR="$(read_num "/sys/kernel/percent_margin/dsu_margin_percent" 0)"
-        UV_GPU_CUR="$(read_num "/sys/kernel/percent_margin/g3d_margin_percent" 0)"
+        read_num_v UV_LIT_CUR "/sys/kernel/percent_margin/cpucl0_margin_percent" 0
+        read_num_v UV_BIG_CUR "/sys/kernel/percent_margin/cpucl1_margin_percent" 0
+        read_num_v UV_DSU_CUR "/sys/kernel/percent_margin/dsu_margin_percent" 0
+        read_num_v UV_GPU_CUR "/sys/kernel/percent_margin/g3d_margin_percent" 0
 
-        T_BIG="$(read_zone_temp "BIG")"
-        T_LIT="$(read_zone_temp "LITTLE")"
-        T_G3D="$(read_zone_temp "G3D")"
+        T_BIG=0; T_LIT=0; T_G3D=0
+        set -- $(awk '
+            FNR == 1 {
+                d = FILENAME; sub(/\/[^\/]+$/, "", d)
+                f = FILENAME; sub(/^.*\//, "", f)
+            }
+            {
+                v = $0; gsub(/\r/, "", v)
+                if (f == "type") ty[d] = v
+                else if (f == "temp") tv[d] = v + 0
+            }
+            END {
+                b = 0; l = 0; g = 0
+                for (d in ty) {
+                    if (ty[d] == "BIG") b = tv[d]
+                    else if (ty[d] == "LITTLE") l = tv[d]
+                    else if (ty[d] == "G3D") g = tv[d]
+                }
+                print b, l, g
+            }
+        ' /sys/class/thermal/thermal_zone*/type /sys/class/thermal/thermal_zone*/temp 2>/dev/null)
+        T_BIG="${1:-0}"; T_LIT="${2:-0}"; T_G3D="${3:-0}"
 
-        BAT_CAP="$(read_num "$BAT_CAP_NODE" 0)"
-        BAT_TEMP="$(read_num "$BAT_TEMP_NODE" 0)"
-        BAT_CURR="$(read_num "$BAT_CURR_NODE" 0)"
-        BAT_STAT="$(read_str "$BAT_STAT_NODE")"
+        read_num_v BAT_CAP "$BAT_CAP_NODE" 0
+        read_num_v BAT_TEMP "$BAT_TEMP_NODE" 0
+        read_num_v BAT_CURR "$BAT_CURR_NODE" 0
+        read_str_v BAT_STAT "$BAT_STAT_NODE"
 
         # RAM / ZRAM / Uptime / Loadavg
-        RAM_TOTAL="$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null)"
-        RAM_AVAIL="$(awk '/^MemAvailable:/{print $2; exit}' /proc/meminfo 2>/dev/null)"
-        RAM_TOTAL="${RAM_TOTAL:-0}"
-        RAM_AVAIL="${RAM_AVAIL:-0}"
+        set -- $(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{print t+0, a+0}' /proc/meminfo 2>/dev/null)
+        RAM_TOTAL="${1:-0}"
+        RAM_AVAIL="${2:-0}"
 
-        ZRAM_TOTAL="$(read_num /sys/block/zram0/disksize 0)"
+        read_num_v ZRAM_TOTAL /sys/block/zram0/disksize 0
         ZRAM_USED=0
         if [ -r /sys/block/zram0/mm_stat ]; then
-            ZRAM_USED="$(awk '{print $1; exit}' /sys/block/zram0/mm_stat 2>/dev/null)"
-            ZRAM_USED="${ZRAM_USED:-0}"
+            IFS= read -r _zr _ < /sys/block/zram0/mm_stat 2>/dev/null || _zr=""
+            case "$_zr" in ''|*[!0-9]*) ZRAM_USED=0 ;; *) ZRAM_USED="$_zr" ;; esac
         fi
         ZRAM_ALGO=""
         [ -r /sys/block/zram0/comp_algorithm ] && ZRAM_ALGO="$(parse_bracket_active < /sys/block/zram0/comp_algorithm)"
 
-        UPTIME_SEC="$(awk '{printf "%d", $1}' /proc/uptime 2>/dev/null)"
-        UPTIME_SEC="${UPTIME_SEC:-0}"
+        UPTIME_SEC=0
+        if [ -r /proc/uptime ]; then
+            IFS= read -r _up _ < /proc/uptime 2>/dev/null || _up=""
+            UPTIME_SEC="${_up%%.*}"
+            case "$UPTIME_SEC" in ''|*[!0-9]*) UPTIME_SEC=0 ;; esac
+        fi
         DEEP_SLEEP_SEC=-1
         if [ -r /proc/timer_list ] && [ "$UPTIME_SEC" -gt 0 ] 2>/dev/null; then
             MONO_SEC="$(awk '/^now at/ {printf "%d", $3/1000000000; exit}' /proc/timer_list 2>/dev/null)"
@@ -796,24 +1139,30 @@ case "$1" in
                     ;;
             esac
         fi
-        LOADAVG="$(awk '{print $1" "$2" "$3}' /proc/loadavg 2>/dev/null | tr -d '\r\n"\\')"
+        LOADAVG=""
+        if [ -r /proc/loadavg ]; then
+            IFS=' ' read -r _l1 _l2 _l3 _ < /proc/loadavg 2>/dev/null || true
+            LOADAVG="${_l1} ${_l2} ${_l3}"
+        fi
         CPU_STAT_TOTAL=0
         CPU_STAT_IDLE=0
         if [ -r /proc/stat ]; then
-            set -- $(awk '/^cpu / {print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6; exit}' /proc/stat 2>/dev/null)
-            CPU_STAT_TOTAL="${1:-0}"
-            CPU_STAT_IDLE="${2:-0}"
+            IFS=' ' read -r _c0 _cu _cn _cs _ci _cw _cq _cx _cst _ < /proc/stat 2>/dev/null || true
+            if [ "$_c0" = "cpu" ]; then
+                CPU_STAT_TOTAL=$(( _cu + _cn + _cs + _ci + _cw + _cq + _cx + _cst ))
+                CPU_STAT_IDLE=$(( _ci + _cw ))
+            fi
         fi
 
         NET_TYPE="$(detect_net_type)"
-        TCP_CUR="$(read_str "$TCP_CC_NODE")"
-        TCP_AVAIL="$(read_str "$TCP_AVAIL_NODE")"
-        QDISC_CUR="$(read_str "$QDISC_NODE")"
+        read_str_v TCP_CUR "$TCP_CC_NODE"
+        read_str_v TCP_AVAIL "$TCP_AVAIL_NODE"
+        read_str_v QDISC_CUR "$QDISC_NODE"
         QDISC_AVAIL="fq cake fq_codel codel sfq prio pfifo_fast"
-        TCP_FO_CUR="$(read_num "$TCP_FO_NODE" -1)"
-        TCP_ECN_CUR="$(read_num "$TCP_ECN_NODE" -1)"
+        read_num_v TCP_FO_CUR "$TCP_FO_NODE" -1
+        read_num_v TCP_ECN_CUR "$TCP_ECN_NODE" -1
 
-        MGLRU_RAW="$(read_str "$MGLRU_NODE")"
+        read_str_v MGLRU_RAW "$MGLRU_NODE"
         MGLRU_CUR=-1
         if [ -r "$MGLRU_NODE" ]; then
             case "$MGLRU_RAW" in
@@ -821,20 +1170,22 @@ case "$1" in
                 *) MGLRU_CUR=1 ;;
             esac
         fi
-        KSM_CUR="$(read_num "$KSM_NODE" -1)"
-        SWAP_CUR="$(read_num "$SWAP_NODE" -1)"
-        DIRTY_CUR="$(read_num "$DIRTY_NODE" -1)"
-        VFS_CUR="$(read_num "$VFS_NODE" -1)"
+        read_num_v KSM_CUR "$KSM_NODE" -1
+        read_num_v SWAP_CUR "$SWAP_NODE" -1
+        read_num_v DIRTY_CUR "$DIRTY_NODE" -1
+        read_num_v VFS_CUR "$VFS_NODE" -1
 
         QDIR="$(find_blk_queue)"
         RA_CUR=0
         IO_CUR=""
         IO_AVAIL=""
         if [ -n "$QDIR" ]; then
-            RA_CUR="$(read_num "$QDIR/read_ahead_kb" 0)"
+            read_num_v RA_CUR "$QDIR/read_ahead_kb" 0
             if [ -r "$QDIR/scheduler" ]; then
-                IO_CUR="$(parse_bracket_active < "$QDIR/scheduler")"
-                IO_AVAIL="$(tr -d '[]\r\n"\\' < "$QDIR/scheduler" 2>/dev/null)"
+                IFS= read -r _ios < "$QDIR/scheduler" 2>/dev/null || _ios=""
+                _ios="${_ios%$'\r'}"
+                IO_CUR="$(printf '%s' "$_ios" | sed -n 's/.*\[\([^]]*\)\].*/\1/p')"
+                IO_AVAIL="$(printf '%s' "$_ios" | tr -d '[]"\\')"
             fi
         fi
 
@@ -842,50 +1193,24 @@ case "$1" in
         [ -f "$ROLLED_BACK" ] && RB=1
 
         WL_LIST_SAFE="$(sanitize_wl "$WL_LIST")"
-        WL_LIVE_SAFE="$(sanitize_wl "$(read_str "$WL_BLOCK_NODE")")"
-        WL_VER="$(read_str /sys/class/misc/boeffla_wakelock_blocker/version)"
+        read_str_v _WL_LIVE_RAW "$WL_BLOCK_NODE"
+        WL_LIVE_SAFE="$(sanitize_wl "$_WL_LIVE_RAW")"
+        read_str_v WL_VER /sys/class/misc/boeffla_wakelock_blocker/version
 
-        # Top wakeup sources (from /sys/class/wakeup, fallback debugfs)
+        # Unused in current UI; keep empty array for JSON schema compatibility (avoids scanning 2,300+ wakeup files)
         WL_TOP=""
-        wl_raw=""
-        for w in /sys/class/wakeup/wakeup*; do
-            [ -r "$w/name" ] || continue
-            wname="$(cat "$w/name" 2>/dev/null | tr -cd 'A-Za-z0-9_.:-')"
-            [ -n "$wname" ] || continue
-            wcnt="$(read_num "$w/active_count" 0)"
-            wms="$(read_num "$w/total_time_ms" 0)"
-            [ "$wms" -gt 0 ] 2>/dev/null || continue
-            wl_raw="${wl_raw}${wms}	${wcnt}	${wname}
-"
-        done
-        if [ -n "$wl_raw" ]; then
-            first=1
-            for row in $(printf '%s' "$wl_raw" | sort -rn | head -n 15 | tr ' ' '_'); do
-                wms="$(printf '%s' "$row" | cut -f1)"
-                wcnt="$(printf '%s' "$row" | cut -f2)"
-                wname="$(printf '%s' "$row" | cut -f3)"
-                [ -n "$wname" ] || continue
-                item="{\"n\":\"$wname\",\"c\":$wcnt,\"ms\":$wms}"
-                if [ "$first" = "1" ]; then
-                    WL_TOP="$item"
-                    first=0
-                else
-                    WL_TOP="${WL_TOP},${item}"
-                fi
-            done
-        fi
 
-        # Per-core live status (CPU 0..7)
+        # Per-core live status (CPU 0..7) — zero-fork builtin reads
         CORES=""
         first=1
         for i in 0 1 2 3 4 5 6 7; do
             cdir="/sys/devices/system/cpu/cpu${i}"
             con=1
-            [ "$i" != "0" ] && [ -r "$cdir/online" ] && con="$(read_num "$cdir/online" 1)"
+            [ "$i" != "0" ] && [ -r "$cdir/online" ] && read_num_v con "$cdir/online" 1
             cfreq=0
             cmax=0
             if [ "$con" = "1" ]; then
-                cfreq="$(read_num "$cdir/cpufreq/scaling_cur_freq" 0)"
+                read_num_v cfreq "$cdir/cpufreq/scaling_cur_freq" 0
                 if [ "$i" -le 3 ]; then
                     cmax="$CPU_LIT_MAX"
                     [ "$cfreq" -gt 0 ] 2>/dev/null || cfreq="$CPU_LIT_CUR"
@@ -921,10 +1246,10 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
             "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" \
-            "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
-            "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
+            "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
+            "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
             "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" \
             "$T_BIG" "$T_LIT" "$T_G3D" \
             "$BAT_CAP" "$BAT_TEMP" "$BAT_CURR" "$BAT_STAT" \

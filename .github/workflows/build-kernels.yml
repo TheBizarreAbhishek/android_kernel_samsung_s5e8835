@@ -58,6 +58,11 @@ on:
         required: false
         default: false
         type: boolean
+      bump_companion:
+        description: "Bump Companion version (triggers KSU module update)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -443,6 +448,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref_name }}
           sparse-checkout: |
             Makefile
             companion
@@ -452,6 +458,60 @@ jobs:
           echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
           KVER=$(awk '/^VERSION =/{v=$3} /^PATCHLEVEL =/{p=$3} /^SUBLEVEL =/{s=$3} END{printf "%s.%s.%s",v,p,s}' Makefile)
           echo "KVER=$KVER" >> "$GITHUB_OUTPUT"
+
+      - name: Bump Companion version
+        id: comp_ver
+        env:
+          BUMP: ${{ github.event.inputs.bump_companion }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re
+
+          prop = pathlib.Path("companion/module.prop")
+          txt = prop.read_text()
+          vm = re.search(r'^version=v?(\d+)\.(\d+)\.(\d+)', txt, re.M)
+          cm = re.search(r'^versionCode=(\d+)', txt, re.M)
+          if not vm or not cm:
+              raise SystemExit("Could not parse version/versionCode in companion/module.prop")
+
+          maj, min_, pat = map(int, vm.groups())
+          code = int(cm.group(1))
+          old_ver = f"v{maj}.{min_}.{pat}"
+          bump = os.environ.get("BUMP", "false") == "true"
+
+          if bump:
+              pat += 1
+              code += 1
+              new_ver = f"v{maj}.{min_}.{pat}"
+              txt = re.sub(r'^version=.*$', f'version={new_ver}', txt, flags=re.M)
+              txt = re.sub(r'^versionCode=.*$', f'versionCode={code}', txt, flags=re.M)
+              prop.write_text(txt)
+              html = pathlib.Path("companion/webroot/index.html")
+              if html.exists():
+                  ht = html.read_text()
+                  ht_new = ht.replace(f'<span class="tag">{old_ver}</span>', f'<span class="tag">{new_ver}</span>', 1)
+                  if ht_new != ht:
+                      html.write_text(ht_new)
+              print(f"Bumped Companion: {old_ver} -> {new_ver} (versionCode {code})")
+          else:
+              new_ver = old_ver
+              print(f"Keeping Companion version: {new_ver} (versionCode {code})")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"VERSION={new_ver}\n")
+              out.write(f"CODE={code}\n")
+          PY
+          if [[ "$BUMP" == "true" ]]; then
+            git config user.name "Abhishek Babu"
+            git config user.email "164913157+TheBizarreAbhishek@users.noreply.github.com"
+            git add companion/module.prop companion/webroot/index.html
+            if ! git diff --cached --quiet; then
+              VER="$(grep '^version=' companion/module.prop | cut -d= -f2)"
+              git commit -m "companion: bump version to ${VER} [skip ci]"
+              git push origin "HEAD:${BRANCH}"
+            fi
+          fi
 
       - name: Download kernel artifacts
         uses: actions/download-artifact@v4
@@ -471,6 +531,8 @@ jobs:
           REPO: ${{ github.repository }}
           TAG: ${{ steps.meta.outputs.DATE }}
           KVER: ${{ steps.meta.outputs.KVER }}
+          COMP_VER: ${{ steps.comp_ver.outputs.VERSION }}
+          COMP_CODE: ${{ steps.comp_ver.outputs.CODE }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib
@@ -506,6 +568,8 @@ jobs:
               low = z.name.lower()
               if low.startswith("bizarre-companion-"):
                   companion = meta(z)
+                  companion["version"] = os.environ.get("COMP_VER", "")
+                  companion["versionCode"] = int(os.environ.get("COMP_CODE", "0") or 0)
                   continue
               norm = low.replace("+", "-")
               for key, pat in order:
