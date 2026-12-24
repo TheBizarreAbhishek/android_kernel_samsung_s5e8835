@@ -625,11 +625,19 @@ apply_oc_cap() {
 
 apply_zram_size() {
     local gb="$1" target cur avail_kb compr_b compr_kb need_kb
-    case "$gb" in 2|3|4|5|6|7|8) ;; *) return 1 ;; esac
+    case "$gb" in
+        2) target="2147483648" ;;
+        3) target="3221225472" ;;
+        4) target="4294967296" ;;
+        5) target="5368709120" ;;
+        6) target="6442450944" ;;
+        7) target="7516192768" ;;
+        8) target="8589934592" ;;
+        *) return 1 ;;
+    esac
     [ -e /dev/block/zram0 ] && [ -w /sys/block/zram0/disksize ] || { echo '{"ok":0,"error":"no_zram"}'; return 1; }
-    target=$((gb * 1073741824))
     read_num_v cur /sys/block/zram0/disksize 0
-    if [ "$cur" -ge $((target - 16777216)) ] && [ "$cur" -le $((target + 16777216)) ]; then
+    if [ "$cur" = "$target" ]; then
         echo "{\"ok\":1,\"skipped\":1,\"size_gb\":$gb}"
         return 0
     fi
