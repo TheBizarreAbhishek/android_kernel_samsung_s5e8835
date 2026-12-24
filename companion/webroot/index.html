@@ -1726,6 +1726,16 @@
         <div class="d" id="ota-meta" style="font-family:var(--mono);"></div>
         <button class="btn primary full" id="ota-flash-btn" onclick="flashOta()" style="border-radius:12px;padding:11px;">Flash Kernel OTA</button>
       </div>
+      <div class="row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
+          <div class="txt">
+            <div class="t">Flash Local Kernel</div>
+            <div class="d">Pick a downloaded AnyKernel3 .zip from Download</div>
+          </div>
+        </div>
+        <button class="btn" type="button" onclick="openLocalZipSheet()">Select .zip</button>
+      </div>
     </div>
 
     <div class="sec"><span>Preferences</span></div>
@@ -1955,6 +1965,21 @@
       </div>
     </div>
   </div>
+
+  <!-- Local Kernel Zip Picker Sheet -->
+  <div class="sheet-backdrop" id="zip-backdrop" onclick="closeLocalZipSheet()"></div>
+  <aside class="sheet" id="zip-sheet" role="dialog" aria-label="Select Kernel Zip">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Flash Local Kernel</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn" type="button" onclick="loadLocalZips()" style="padding:5px 10px;font-size:11px;">Scan</button>
+        <button class="sheet-close" type="button" onclick="closeLocalZipSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Showing .zip files in /sdcard/Download &amp; /sdcard. Tap twice on a file to flash.</div>
+    <div class="card" id="zip-sheet-list" style="max-height:56vh;overflow-y:auto;"></div>
+  </aside>
 
   <!-- Full-Screen OTA Flashing Console -->
   <section class="ota-console" id="ota-console" role="dialog" aria-label="Flashing Kernel">
@@ -2787,12 +2812,111 @@
       if (otaPhase === "running") return;
       document.getElementById("ota-console")?.classList.remove("open");
     }
+    let localZipArmed = "";
+    let localZipArmTimer = null;
+    let lastLocalZipPath = "";
+    function openLocalZipSheet() {
+      localZipArmed = "";
+      document.getElementById("zip-backdrop")?.classList.add("open");
+      document.getElementById("zip-sheet")?.classList.add("open");
+      loadLocalZips();
+    }
+    function closeLocalZipSheet() {
+      localZipArmed = "";
+      clearTimeout(localZipArmTimer);
+      document.getElementById("zip-backdrop")?.classList.remove("open");
+      document.getElementById("zip-sheet")?.classList.remove("open");
+    }
+    async function loadLocalZips() {
+      const list = document.getElementById("zip-sheet-list");
+      if (!list) return;
+      list.innerHTML = `<div class="row plain"><div class="d">Scanning .zip files...</div></div>`;
+      if (!HAS_KSU()) {
+        list.innerHTML = `<div class="row plain"><div class="d">Preview mode — file scanning works inside KernelSU WebUI.</div></div>`;
+        return;
+      }
+      try {
+        const out = await execKsu(`sh ${APPLY} local_zips`);
+        const items = JSON.parse(out.trim());
+        if (!Array.isArray(items) || !items.length) {
+          list.innerHTML = `<div class="row plain"><div class="d">No .zip files found in Download or /sdcard.</div></div>`;
+          return;
+        }
+        list.innerHTML = items.map((z, idx) => {
+          const escPath = String(z.path).replace(/'/g, "\\'");
+          const escName = String(z.name).replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+          const dir = String(z.path).includes("/Download/") ? "Download" : "Internal";
+          return `<button type="button" class="row" id="lzip-${idx}" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="confirmFlashLocal('${escPath}', '${escName.replace(/'/g, "\\'")}', ${idx})">
+            <div class="lead" style="min-width:0;flex:1;">
+              <div class="txt" style="min-width:0;">
+                <div class="t" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escName}</div>
+                <div class="d" style="font-family:var(--mono);">${dir} • ${fmtMb(z.size)}</div>
+              </div>
+            </div>
+            <span class="tag" id="lzip-tag-${idx}">Flash</span>
+          </button>`;
+        }).join("");
+      } catch (e) {
+        list.innerHTML = `<div class="row plain"><div class="d">Scan failed: ${e.message}</div></div>`;
+      }
+    }
+    async function confirmFlashLocal(path, name, idx) {
+      if (otaPhase === "running") return;
+      const tag = document.getElementById(`lzip-tag-${idx}`);
+      if (localZipArmed !== path) {
+        if (localZipArmed) {
+          document.querySelectorAll("#zip-sheet-list .tag").forEach(t => {
+            t.textContent = "Flash";
+            t.style.background = "";
+            t.style.color = "";
+            t.style.borderColor = "";
+          });
+        }
+        localZipArmed = path;
+        if (tag) {
+          tag.textContent = "Confirm";
+          tag.style.background = "var(--blue)";
+          tag.style.color = "#fff";
+          tag.style.borderColor = "var(--blue)";
+        }
+        clearTimeout(localZipArmTimer);
+        localZipArmTimer = setTimeout(() => {
+          localZipArmed = "";
+          if (tag) { tag.textContent = "Flash"; tag.style.background = ""; tag.style.color = ""; tag.style.borderColor = ""; }
+        }, 4000);
+        return;
+      }
+      localZipArmed = "";
+      clearTimeout(localZipArmTimer);
+      lastLocalZipPath = path;
+      closeLocalZipSheet();
+      const logEl = document.getElementById("ota-log");
+      if (logEl) logEl.textContent = `[LOCAL] Selected ${name}\n`;
+      openOtaConsole(name);
+      updateOtaProgress({ phase: "verifying", pct: 100, got: 0, total: 0, msg: "Checking zip integrity..." });
+      try {
+        const out = await execKsu(`sh ${APPLY} local_flash_start '${path.replace(/'/g, "'\\''")}'`);
+        const res = JSON.parse(out.trim());
+        if (!res.ok) throw new Error(res.error || "start failed");
+        pollOtaProgress(name);
+      } catch (e) {
+        updateOtaProgress({ phase: "error", pct: 0, msg: `Failed: ${e.message}` });
+        toast("Local flash failed: " + e.message);
+      }
+    }
+
     function onOtaConsoleAction() {
       if (otaPhase === "done") {
         rebootDevice();
       } else if (otaPhase === "error") {
-        otaArmed = true;
-        flashOta();
+        if (lastLocalZipPath && !otaManifest) {
+          const p = lastLocalZipPath;
+          closeOtaConsole();
+          openLocalZipSheet();
+        } else {
+          otaArmed = true;
+          flashOta();
+        }
       }
     }
 

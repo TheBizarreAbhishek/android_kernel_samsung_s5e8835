@@ -754,6 +754,71 @@ run_ota_worker() {
     write_ota_state "done" 100 "$got" "${total:-$got}" "Flashed — reboot to apply." "" "$tag"
 }
 
+run_local_worker() {
+    local zip="$1" ota_dir tmp log_f sz tag base
+    ota_dir="$DATA_DIR/ota"
+    tmp="$ota_dir/ak3_tmp"
+    log_f="$DATA_DIR/.ota_log"
+    rm -rf "$ota_dir"
+    mkdir -p "$ota_dir" "$tmp"
+    base="$(basename "$zip")"
+    sz="$(wc -c < "$zip" 2>/dev/null || echo 0)"
+    sz="$(sanitize_num "$sz")"
+    [ -n "$sz" ] || sz=0
+    printf '[LOCAL] Selected: %s (%s bytes)\n' "$zip" "$sz" > "$log_f"
+    write_ota_state "verifying" 100 "$sz" "$sz" "Checking zip integrity..." "" ""
+
+    if [ ! -f "$zip" ] || [ ! -s "$zip" ]; then
+        printf '[LOCAL] ERROR: File missing or empty\n' >> "$log_f"
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 0 "$sz" "Zip file missing or empty." "empty_zip" ""
+        return 1
+    fi
+    if ! command -v unzip >/dev/null 2>&1; then
+        printf '[LOCAL] ERROR: unzip binary missing\n' >> "$log_f"
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$sz" "$sz" "unzip tool missing." "unzip_missing" ""
+        return 1
+    fi
+    if ! unzip -tq "$zip" >/dev/null 2>&1; then
+        printf '[LOCAL] ERROR: Corrupt zip archive\n' >> "$log_f"
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$sz" "$sz" "Corrupt zip archive." "corrupt_zip" ""
+        return 1
+    fi
+    printf '[LOCAL] Zip integrity OK\n[LOCAL] Extracting AnyKernel3 installer...\n' >> "$log_f"
+
+    write_ota_state "flashing" 100 "$sz" "$sz" "Flashing kernel image..." "" ""
+    unzip -oq "$zip" "META-INF/com/google/android/update-binary" -d "$tmp" >> "$log_f" 2>&1 || {
+        printf '[LOCAL] ERROR: update-binary not found (not an AnyKernel3 zip?)\n' >> "$log_f"
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$sz" "$sz" "Not a valid AnyKernel3 zip." "no_update_binary" ""
+        return 1
+    }
+    chmod 0755 "$tmp/META-INF/com/google/android/update-binary"
+    printf '[LOCAL] Running AnyKernel3...\n' >> "$log_f"
+    if ! sh "$tmp/META-INF/com/google/android/update-binary" 3 1 "$zip" >> "$log_f" 2>&1; then
+        printf '[LOCAL] ERROR: AnyKernel3 exited with failure\n' >> "$log_f"
+        rm -rf "$ota_dir"
+        write_ota_state "error" 0 "$sz" "$sz" "Kernel flash failed — check log." "flash_failed" ""
+        return 1
+    fi
+
+    tag=""
+    case "$(printf '%s' "$base" | tr 'A-Z' 'a-z')" in
+        *bizarre*)
+            tag="$(printf '%s' "$base" | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | head -n 1)"
+            ;;
+    esac
+    if [ -n "$tag" ]; then
+        printf '%s\n' "$tag" > "$OTA_TAG_FILE"
+        update_mod_desc 0 ""
+    fi
+    rm -rf "$ota_dir"
+    printf '[LOCAL] Done! Reboot to apply %s.\n' "$base" >> "$log_f"
+    write_ota_state "done" 100 "$sz" "$sz" "Flashed — reboot to apply." "" "$tag"
+}
+
 case "$1" in
     apply)
         apply_all
@@ -993,6 +1058,45 @@ case "$1" in
                 | awk 'NF{blank=0; print; next} !blank{blank=1; print}' \
                 | tail -n 160
         fi
+        ;;
+    local_zips)
+        printf '['
+        ls -1t /sdcard/Download/*.zip /sdcard/*.zip 2>/dev/null | head -n 40 | awk '
+            BEGIN { first = 1 }
+            {
+                fp = $0
+                nm = fp; sub(/^.*\//, "", nm)
+                gsub(/["\\\r]/, "", fp)
+                gsub(/["\\\r]/, "", nm)
+                cmd = "wc -c < \"" fp "\" 2>/dev/null"
+                sz = 0
+                if ((cmd | getline line) > 0) sz = line + 0
+                close(cmd)
+                if (!first) printf ","
+                first = 0
+                printf "{\"name\":\"%s\",\"path\":\"%s\",\"size\":%d}", nm, fp, sz
+            }
+        '
+        printf ']\n'
+        ;;
+    local_flash_start)
+        ZIP_PATH="$2"
+        case "$ZIP_PATH" in
+            *..*) echo '{"ok":0,"error":"invalid_path"}'; exit 1 ;;
+            /sdcard/*.zip|/storage/emulated/0/*.zip) ;;
+            *) echo '{"ok":0,"error":"invalid_path"}'; exit 1 ;;
+        esac
+        [ -f "$ZIP_PATH" ] && [ -s "$ZIP_PATH" ] || { echo '{"ok":0,"error":"file_not_found"}'; exit 1; }
+        write_ota_state "verifying" 100 0 0 "Starting local flash..." "" ""
+        if command -v setsid >/dev/null 2>&1; then
+            setsid sh "$0" _local_worker "$ZIP_PATH" </dev/null >/dev/null 2>&1 &
+        else
+            sh "$0" _local_worker "$ZIP_PATH" </dev/null >/dev/null 2>&1 &
+        fi
+        echo '{"ok":1}'
+        ;;
+    _local_worker)
+        run_local_worker "$2"
         ;;
     ota_flash)
         URL="$2"
