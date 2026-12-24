@@ -502,7 +502,7 @@ jobs:
                   "version": new_ver,
                   "versionCode": code,
                   "zipUrl": f"https://github.com/{repo}/releases/download/{dt}/Bizarre-Companion-{dt}.zip",
-                  "changelog": f"https://github.com/{repo}/releases/tag/{dt}",
+                  "changelog": f"https://raw.githubusercontent.com/{repo}/{os.environ.get('BRANCH', 'android13-5.15')}/companion/CHANGELOG.md",
               }, indent=2) + "\n")
               print(f"Bumped Companion: {old_ver} -> {new_ver} (versionCode {code})")
           else:
