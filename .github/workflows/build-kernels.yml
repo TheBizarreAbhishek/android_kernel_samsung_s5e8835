@@ -206,6 +206,11 @@ jobs:
           if [[ "${{ matrix.kernelsu }}" == "bakasu" ]]; then
             # Keep symlink intact: BakaSU Kbuild verifies $(realpath KSU_SRC)/../.git exists.
             curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash -s main
+            # Hide the manager's "Starting from v3.0.0..." built-in/GKI deprecation banner
+            # (same patch as ksu variant — report KSU_GET_INFO_FLAG_LKM and never BUNDLED).
+            for f in KernelSU/kernel/supercall/dispatch.c; do
+              [[ -f "$f" ]] && sed -i -e 's/\.flags = 0/\.flags = KSU_GET_INFO_FLAG_LKM/g' -e 's/if (ksu_bundled)/if (0)/g' "$f" || true
+            done
             echo "BakaSU setup complete: $(git -C KernelSU rev-parse --short=8 HEAD)"
             exit 0
           elif [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
