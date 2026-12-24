@@ -648,7 +648,7 @@ run_ota_worker() {
         got=0
         if [ -f "$zip" ]; then
             got="$(wc -c < "$zip" 2>/dev/null || echo 0)"
-            got="${got//[^0-9]/}"
+            got="$(sanitize_num "$got")"
             [ -n "$got" ] || got=0
         fi
         pct=0
@@ -670,7 +670,7 @@ run_ota_worker() {
         return 1
     fi
     got="$(wc -c < "$zip" 2>/dev/null || echo 0)"
-    got="${got//[^0-9]/}"
+    got="$(sanitize_num "$got")"
     [ -n "$got" ] || got=0
 
     write_ota_state "verifying" 100 "$got" "${total:-$got}" "Verifying SHA-256 & zip..." "" ""
@@ -1197,6 +1197,30 @@ case "$1" in
         WL_LIVE_SAFE="$(sanitize_wl "$_WL_LIVE_RAW")"
         read_str_v WL_VER /sys/class/misc/boeffla_wakelock_blocker/version
 
+        # Installed kernel OTA tag (prefer explicit ota_tag, fallback to /proc/version build date for bizarrekernel)
+        OTA_TAG_CUR=""
+        if [ -r "$OTA_TAG_FILE" ]; then
+            read_str_v OTA_TAG_CUR "$OTA_TAG_FILE"
+        fi
+        if [ -z "$OTA_TAG_CUR" ] && [ -r /proc/version ]; then
+            read_str_v _PV /proc/version
+            case "$_PV" in
+                *bizarrekernel*)
+                    OTA_TAG_CUR="$(printf '%s' "$_PV" | awk '{
+                        m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
+                        m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
+                        m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
+                        for (i=1; i<=NF; i++) {
+                            if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
+                                printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0;
+                                exit;
+                            }
+                        }
+                    }')"
+                    ;;
+            esac
+        fi
+
         # Unused in current UI; keep empty array for JSON schema compatibility (avoids scanning 2,300+ wakeup files)
         WL_TOP=""
 
@@ -1246,7 +1270,7 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
             "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" \
             "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
             "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
@@ -1261,6 +1285,6 @@ case "$1" in
             "$IO_CUR" "$IO_AVAIL" "$RA_CUR" "$WL_LIVE_SAFE" "$WL_VER" "$WL_TOP" "$CPROFS" \
             "$OC" "$GPU_OC" "$DSU_OC" "$THERMAL_OC" "$GPU_GOV" \
             "$UV_LIT" "$UV_BIG" "$UV_DSU" "$UV_GPU" \
-            "$FAST_CHARGE" "$WL_BLOCK" "$WL_LIST_SAFE" "$OTA_VARIANT" "$OTA_ENABLED" "$BOOTLOOP_GUARD" "$LIQUID_GLASS"
+            "$FAST_CHARGE" "$WL_BLOCK" "$WL_LIST_SAFE" "$OTA_VARIANT" "$OTA_ENABLED" "$OTA_TAG_CUR" "$BOOTLOOP_GUARD" "$LIQUID_GLASS"
         ;;
 esac

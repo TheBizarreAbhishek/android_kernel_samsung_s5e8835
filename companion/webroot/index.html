@@ -2144,7 +2144,7 @@
       ksm: 0, mglru: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
       io: "mq-deadline", tcp: "bbr3", qdisc: "fq",
       wifiTcp: "bbr3", wifiQdisc: "fq", cellTcp: "bbr3", cellQdisc: "cake",
-      tfo: 3, ecn: 2, fastCharge: 0, otaVariant: "ksu-susfs", otaEnabled: 1, bootloopGuard: 1, liquidGlass: 0,
+      tfo: 3, ecn: 2, fastCharge: 0, otaVariant: "ksu-susfs", otaEnabled: 1, otaTag: "", bootloopGuard: 1, liquidGlass: 0,
     };
     let otaManifest = null;
     let otaCheckedOnce = false;
@@ -2642,32 +2642,40 @@
           return;
         }
         otaManifest = data;
-        tag.textContent = data.tag || "Ready";
-        desc.textContent = `Latest OTA: ${data.kernel || ""} (${data.date || data.tag})`;
+        const remoteTag = String(data.tag || "").trim();
+        let lsTag = "";
+        try { lsTag = localStorage.getItem("bizarre_ota_installed") || ""; } catch (_) {}
+        const installedTag = String(uiState.otaTag || lsTag || "").trim();
+        const isDateTag = (t) => /^\d{4}-\d{2}-\d{2}/.test(t);
+        const isUpToDate = !!(installedTag && remoteTag && (
+          installedTag === remoteTag ||
+          (isDateTag(installedTag) && isDateTag(remoteTag) && installedTag >= remoteTag)
+        ));
+        if (isUpToDate) {
+          if (dot) dot.classList.remove("show");
+          tag.textContent = "Up to date";
+          desc.textContent = `Running latest kernel (${installedTag})`;
+          document.getElementById("ota-details").style.display = "none";
+          if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 0 ''`).catch(() => {});
+          if (!silent) toast(`Already on latest kernel (${installedTag})`);
+          return;
+        }
+        tag.textContent = remoteTag || "Ready";
+        desc.textContent = `Latest OTA: ${data.kernel || ""} (${data.date || remoteTag})`;
         if (dot) dot.classList.add("show");
         renderOtaDetails();
+        if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${remoteTag.replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
         if (silent) {
-          let installedTag = "";
-          try { installedTag = localStorage.getItem("bizarre_ota_installed") || ""; } catch (_) {}
-          if (installedTag && installedTag === String(data.tag || "")) {
-            if (dot) dot.classList.remove("show");
-            tag.textContent = "Up to date";
-            desc.textContent = `Running latest OTA (${data.tag})`;
-            if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 0 ''`).catch(() => {});
-            return;
-          }
-          if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${String(data.tag || "").replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
           const modal = document.getElementById("ota-modal");
           const mTag = document.getElementById("ota-modal-tag");
           const mSub = document.getElementById("ota-modal-sub");
           const mNotes = document.getElementById("ota-modal-notes");
-          if (mTag) mTag.textContent = data.tag || "New";
-          if (mSub) mSub.textContent = `Bizarre Kernel ${data.kernel || ""} (${data.date || data.tag}) is available for ${uiState.otaVariant}.`;
-          if (mNotes) mNotes.textContent = data.notes || `Release ${data.tag}`;
+          if (mTag) mTag.textContent = remoteTag || "New";
+          if (mSub) mSub.textContent = `Bizarre Kernel ${data.kernel || ""} (${data.date || remoteTag}) is available for ${uiState.otaVariant}.`;
+          if (mNotes) mNotes.textContent = data.notes || `Release ${remoteTag}`;
           if (modal) modal.classList.add("open");
         } else {
-          if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${String(data.tag || "").replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
-          toast(`Update available: ${data.tag}`);
+          toast(`Update available: ${remoteTag}`);
         }
       } catch (e) {
         if (!silent) {
@@ -2730,6 +2738,7 @@
             clearInterval(otaPollTimer);
             const tag = st.tag || (otaManifest && otaManifest.tag) || "";
             if (tag) {
+              uiState.otaTag = String(tag);
               try { localStorage.setItem("bizarre_ota_installed", String(tag)); } catch (_) {}
             }
             document.getElementById("ota-nav-dot")?.classList.remove("show");
@@ -3128,6 +3137,7 @@
           uiState.otaEnabled = Number(d.OTA_ENABLED) === 0 ? 0 : 1;
           syncOtaToggleUi();
         }
+        if (d.OTA_TAG) uiState.otaTag = String(d.OTA_TAG);
         const bgEl = document.getElementById("BOOTLOOP_GUARD");
         if (bgEl) bgEl.checked = Number(d.BOOTLOOP_GUARD) !== 0;
         const lgEl = document.getElementById("LIQUID_GLASS");
