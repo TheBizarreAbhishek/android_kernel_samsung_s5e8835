@@ -1610,6 +1610,24 @@
         <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
           <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
         </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.07));">
+          <div>
+            <div class="d" style="font-size:10.5px;">Hot → Cold Pipeline</div>
+            <div id="zr-pipe" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">Compression Ratio</div>
+            <div id="zr-ratio" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">Recompressed (Cold)</div>
+            <div id="zr-recomp" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">RAM Saved</div>
+            <div id="zr-saved" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -3503,6 +3521,38 @@
           if (zTag) zTag.textContent = `${zGb} GB`;
           const zVal = document.getElementById("zram-slider-val");
           if (zVal) zVal.textContent = `${zGb} GB`;
+        }
+        const zc = Number(d.zram_compr_b) || 0;
+        const zm = Number(d.zram_mem_b) || zc;
+        const zSame = Number(d.zram_same_p) || 0;
+        const zRec = Number(d.zram_recomp_p) || 0;
+        const zAuto = Number(d.zram_auto_recomp) === 1;
+        const zrPipe = document.getElementById("zr-pipe");
+        if (zrPipe) {
+          const hot = d.zram_algo || "--";
+          const cold = d.zram_recomp_algo || "";
+          zrPipe.textContent = cold ? `${hot} → ${cold} (${zAuto ? "Auto" : "Off"})` : hot;
+        }
+        const zrRatio = document.getElementById("zr-ratio");
+        if (zrRatio) {
+          if (zu > 0 && zc > 0) zrRatio.textContent = `${(zu / zc).toFixed(2)}× (${fmtGb(zc)})`;
+          else zrRatio.textContent = "--";
+        }
+        const zrRecomp = document.getElementById("zr-recomp");
+        if (zrRecomp) {
+          if (zRec > 0) {
+            const kTxt = zRec >= 1000 ? `${(zRec / 1000).toFixed(1)}k` : `${zRec}`;
+            zrRecomp.textContent = `${kTxt}p • ${fmtGb(zRec * 4096)}`;
+          } else {
+            zrRecomp.textContent = d.zram_recomp_algo ? "0 pages" : "N/A";
+          }
+        }
+        const zrSaved = document.getElementById("zr-saved");
+        if (zrSaved) {
+          if (zu > zm && zm > 0) {
+            const sTxt = zSame >= 1000 ? `${(zSame / 1000).toFixed(1)}k` : `${zSame}`;
+            zrSaved.textContent = `${fmtGb(zu - zm)} • ${sTxt} same`;
+          } else zrSaved.textContent = "--";
         }
 
         // Live CPU Load % (delta of /proc/stat)

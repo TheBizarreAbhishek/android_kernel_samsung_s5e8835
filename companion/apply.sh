@@ -1389,12 +1389,23 @@ case "$1" in
 
         read_num_v ZRAM_TOTAL /sys/block/zram0/disksize 0
         ZRAM_USED=0
+        ZRAM_COMPR=0
+        ZRAM_MEM_USED=0
+        ZRAM_SAME=0
+        ZRAM_RECOMP=0
         if [ -r /sys/block/zram0/mm_stat ]; then
-            read -r _zr _ < /sys/block/zram0/mm_stat 2>/dev/null || _zr=""
+            read -r _zr _zc _zm _ _ _zs _ _ _ _zrc _ < /sys/block/zram0/mm_stat 2>/dev/null || true
             case "$_zr" in ''|*[!0-9]*) ZRAM_USED=0 ;; *) ZRAM_USED="$_zr" ;; esac
+            case "$_zc" in ''|*[!0-9]*) ZRAM_COMPR=0 ;; *) ZRAM_COMPR="$_zc" ;; esac
+            case "$_zm" in ''|*[!0-9]*) ZRAM_MEM_USED=0 ;; *) ZRAM_MEM_USED="$_zm" ;; esac
+            case "$_zs" in ''|*[!0-9]*) ZRAM_SAME=0 ;; *) ZRAM_SAME="$_zs" ;; esac
+            case "$_zrc" in ''|*[!0-9]*) ZRAM_RECOMP=0 ;; *) ZRAM_RECOMP="$_zrc" ;; esac
         fi
         ZRAM_ALGO=""
         [ -r /sys/block/zram0/comp_algorithm ] && ZRAM_ALGO="$(parse_bracket_active < /sys/block/zram0/comp_algorithm)"
+        ZRAM_RECOMP_ALGO=""
+        [ -r /sys/block/zram0/recomp_algorithm ] && ZRAM_RECOMP_ALGO="$(parse_bracket_active < /sys/block/zram0/recomp_algorithm)"
+        read_num_v ZRAM_AUTO_RECOMP /sys/block/zram0/auto_recomp 0
 
         UPTIME_SEC=0
         if [ -r /proc/uptime ]; then
@@ -1545,8 +1556,8 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
-            "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" "$ZRAM_SIZE" \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_compr_b":%s,"zram_mem_b":%s,"zram_same_p":%s,"zram_recomp_p":%s,"zram_algo":"%s","zram_recomp_algo":"%s","zram_auto_recomp":%s,"ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+            "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_COMPR" "$ZRAM_MEM_USED" "$ZRAM_SAME" "$ZRAM_RECOMP" "$ZRAM_ALGO" "$ZRAM_RECOMP_ALGO" "$ZRAM_AUTO_RECOMP" "$ZRAM_SIZE" \
             "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
             "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
             "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" "$DSU_FREQS" \
