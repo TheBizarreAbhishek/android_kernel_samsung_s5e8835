@@ -65,30 +65,39 @@ rm -f "$PENDING"
     done
 ) >/dev/null 2>&1 &
 
-# Background OTA check once after boot to update module.prop notification line
+# Background OTA check (25s after boot, then every 6h) — updates module.prop description without opening Companion
 (
-    [ "${OTA_ENABLED:-1}" = "1" ] || exit 0
     sleep 25
-    BODY="$(sh "$MODDIR/apply.sh" ota_check 2>/dev/null || true)"
-    TAG="$(printf '%s' "$BODY" | sed -n 's/.*"tag"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-    if [ -n "$TAG" ]; then
-        CUR_TAG="$(cat "$DATA_DIR/ota_tag" 2>/dev/null | tr -d '[:space:]')"
-        if [ -z "$CUR_TAG" ] && [ -r /proc/version ]; then
-            CUR_TAG="$(awk '/bizarrekernel/{
-                m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
-                m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
-                m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
-                for (i=1; i<=NF; i++) {
-                    if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
-                        printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0; exit;
-                    }
-                }
-            }' /proc/version 2>/dev/null)"
+    while true; do
+        OTA_ON=1
+        if [ -f "$CONF" ]; then
+            _oe="$(sed -n 's/^OTA_ENABLED=//p' "$CONF" | tail -n 1 | tr -d '[:space:]')"
+            [ "$_oe" = "0" ] && OTA_ON=0
         fi
-        if [ -z "$CUR_TAG" ] || [ "$TAG" \> "$CUR_TAG" ]; then
-            sh "$MODDIR/apply.sh" ota_badge 1 "$TAG" >/dev/null 2>&1 || true
-        else
-            sh "$MODDIR/apply.sh" ota_badge 0 "" >/dev/null 2>&1 || true
+        if [ "$OTA_ON" = "1" ]; then
+            BODY="$(sh "$MODDIR/apply.sh" ota_check 2>/dev/null || true)"
+            TAG="$(printf '%s' "$BODY" | sed -n 's/.*"tag"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+            if [ -n "$TAG" ]; then
+                CUR_TAG="$(cat "$DATA_DIR/ota_tag" 2>/dev/null | tr -d '[:space:]')"
+                if [ -z "$CUR_TAG" ] && [ -r /proc/version ]; then
+                    CUR_TAG="$(awk '/bizarrekernel/{
+                        m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
+                        m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
+                        m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
+                        for (i=1; i<=NF; i++) {
+                            if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
+                                printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0; exit;
+                            }
+                        }
+                    }' /proc/version 2>/dev/null)"
+                fi
+                if [ -z "$CUR_TAG" ] || awk -v a="$TAG" -v b="$CUR_TAG" 'BEGIN{exit !(a > b)}'; then
+                    sh "$MODDIR/apply.sh" ota_badge 1 "$TAG" >/dev/null 2>&1 || true
+                else
+                    sh "$MODDIR/apply.sh" ota_badge 0 "" >/dev/null 2>&1 || true
+                fi
+            fi
         fi
-    fi
+        sleep 21600
+    done
 ) >/dev/null 2>&1 &

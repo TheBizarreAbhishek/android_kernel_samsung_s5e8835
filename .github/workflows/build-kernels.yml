@@ -464,9 +464,11 @@ jobs:
         env:
           BUMP: ${{ github.event.inputs.bump_companion }}
           BRANCH: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          DATE: ${{ steps.meta.outputs.DATE }}
         run: |
           python3 - <<'PY'
-          import os, pathlib, re
+          import json, os, pathlib, re
 
           prop = pathlib.Path("companion/module.prop")
           txt = prop.read_text()
@@ -493,6 +495,15 @@ jobs:
                   ht_new = ht.replace(f'<span class="tag">{old_ver}</span>', f'<span class="tag">{new_ver}</span>', 1)
                   if ht_new != ht:
                       html.write_text(ht_new)
+              repo = os.environ.get("REPO", "")
+              dt = os.environ.get("DATE", "")
+              upd = pathlib.Path("companion/update.json")
+              upd.write_text(json.dumps({
+                  "version": new_ver,
+                  "versionCode": code,
+                  "zipUrl": f"https://github.com/{repo}/releases/download/{dt}/Bizarre-Companion-{dt}.zip",
+                  "changelog": f"https://github.com/{repo}/releases/tag/{dt}",
+              }, indent=2) + "\n")
               print(f"Bumped Companion: {old_ver} -> {new_ver} (versionCode {code})")
           else:
               new_ver = old_ver
@@ -505,7 +516,7 @@ jobs:
           if [[ "$BUMP" == "true" ]]; then
             git config user.name "Abhishek Babu"
             git config user.email "164913157+TheBizarreAbhishek@users.noreply.github.com"
-            git add companion/module.prop companion/webroot/index.html
+            git add companion/module.prop companion/update.json companion/webroot/index.html
             if ! git diff --cached --quiet; then
               VER="$(grep '^version=' companion/module.prop | cut -d= -f2)"
               git commit -m "companion: bump version to ${VER} [skip ci]"
