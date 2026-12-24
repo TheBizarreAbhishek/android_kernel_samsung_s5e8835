@@ -1595,6 +1595,23 @@
         </div>
       </div>
     </div>
+
+    <div class="sec"><span>ZRAM Size <span class="tag" id="zram-size-tag">4 GB</span></span><span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">lz4 + zstd multi-comp</span></div>
+    <div class="card">
+      <div class="row col" style="gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div class="txt">
+            <div class="t">Compressed RAM Swap</div>
+            <div class="d" id="zram-slider-sub">6 GB recommended for 8 GB RAM</div>
+          </div>
+          <span class="tag" id="zram-slider-val" style="font-family:var(--mono);">4 GB</span>
+        </div>
+        <input type="range" id="zram-slider" min="2" max="8" step="1" value="4" style="width:100%;accent-color:var(--blue);" oninput="previewZram(this.value)" onchange="applyZram(this.value)" />
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
+          <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- TAB 3: NETWORK -->
@@ -2246,6 +2263,48 @@
       } catch (e) {
         toast("Failed: " + e.message);
       } finally {
+        await refresh(true);
+      }
+    }
+
+    let zramDragging = false;
+    function previewZram(v) {
+      zramDragging = true;
+      const g = Number(v);
+      const zVal = document.getElementById("zram-slider-val");
+      if (zVal) zVal.textContent = `${g} GB`;
+      const zSub = document.getElementById("zram-slider-sub");
+      if (zSub) zSub.textContent = g === 6 ? "Recommended sweet spot for 8 GB RAM" : (g >= 7 ? "Higher CPU compression overhead under load" : (g === 4 ? "Stock default size" : "Release slider to apply"));
+    }
+    async function applyZram(v) {
+      const g = Math.max(2, Math.min(8, Math.round(Number(v) || 4)));
+      const mode = persistMode ? "persist" : "test";
+      const zTag = document.getElementById("zram-size-tag");
+      const zSub = document.getElementById("zram-slider-sub");
+      if (!HAS_KSU()) {
+        zramDragging = false;
+        if (zTag) zTag.textContent = `${g} GB`;
+        toast(`Preview: ZRAM ${g} GB`);
+        return;
+      }
+      toast(`Resizing ZRAM to ${g} GB...`);
+      if (zSub) zSub.textContent = `Applying ${g} GB (draining swap)...`;
+      try {
+        const out = await execKsu(`sh ${APPLY} set_zram ${g} ${mode}`);
+        const res = JSON.parse(String(out || "{}").trim());
+        if (res.ok) {
+          if (zTag) zTag.textContent = `${g} GB`;
+          if (zSub) zSub.textContent = g === 6 ? "Recommended sweet spot for 8 GB RAM" : "lz4 hot + zstd cold auto-recompress active";
+          toast(res.skipped ? `ZRAM already ${g} GB` : `ZRAM set to ${g} GB (lz4 + zstd)`);
+        } else if (res.error === "low_ram") {
+          toast(`Need ${res.need_mb} MB free RAM (have ${res.avail_mb} MB)`);
+        } else {
+          toast(`ZRAM resize failed: ${res.error || "error"}`);
+        }
+      } catch (e) {
+        toast("ZRAM resize failed: " + e.message);
+      } finally {
+        zramDragging = false;
         await refresh(true);
       }
     }
@@ -3436,6 +3495,15 @@
         document.getElementById("m-zram-sub").textContent = zt > 0 ? `of ${fmtGb(zt)}` : "Inactive";
         document.getElementById("mc-zram").textContent = d.zram_algo || (zt > 0 ? zp + "%" : "--");
         document.getElementById("b-zram").style.width = zp + "%";
+        if (!zramDragging && zt > 0) {
+          const zGb = Math.max(2, Math.min(8, Math.round(zt / 1073741824)));
+          const zs = document.getElementById("zram-slider");
+          if (zs) zs.value = String(zGb);
+          const zTag = document.getElementById("zram-size-tag");
+          if (zTag) zTag.textContent = `${zGb} GB`;
+          const zVal = document.getElementById("zram-slider-val");
+          if (zVal) zVal.textContent = `${zGb} GB`;
+        }
 
         // Live CPU Load % (delta of /proc/stat)
         const cTot = Number(d.cpu_stat_total), cIdle = Number(d.cpu_stat_idle);

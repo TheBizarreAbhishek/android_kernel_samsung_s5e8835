@@ -77,6 +77,7 @@ TCP_ECN=
 MGLRU=
 KSM=
 SWAPPINESS=
+ZRAM_SIZE=
 DIRTY_RATIO=
 VFS_PRESSURE=
 IO_SCHED=
@@ -138,6 +139,7 @@ DIRTY_RATIO="${DIRTY_RATIO:-}"
 VFS_PRESSURE="${VFS_PRESSURE:-}"
 IO_SCHED="${IO_SCHED:-}"
 READ_AHEAD="${READ_AHEAD:-}"
+ZRAM_SIZE="${ZRAM_SIZE:-}"
 FAST_CHARGE="${FAST_CHARGE:-0}"
 WL_BLOCK="${WL_BLOCK:-0}"
 WL_LIST="${WL_LIST:-wlan_rx_wake;NETLINK}"
@@ -482,6 +484,12 @@ validate_kv() {
                 *) echo "" ;;
             esac
             ;;
+        ZRAM_SIZE)
+            case "$v" in
+                2|3|4|5|6|7|8) echo "$v" ;;
+                *) echo "" ;;
+            esac
+            ;;
         WL_LIST)
             sanitize_wl "$v"
             ;;
@@ -615,6 +623,43 @@ apply_oc_cap() {
     fi
 }
 
+apply_zram_size() {
+    local gb="$1" target cur avail_kb compr_b compr_kb need_kb
+    case "$gb" in 2|3|4|5|6|7|8) ;; *) return 1 ;; esac
+    [ -e /dev/block/zram0 ] && [ -w /sys/block/zram0/disksize ] || { echo '{"ok":0,"error":"no_zram"}'; return 1; }
+    target=$((gb * 1073741824))
+    read_num_v cur /sys/block/zram0/disksize 0
+    if [ "$cur" -ge $((target - 16777216)) ] && [ "$cur" -le $((target + 16777216)) ]; then
+        echo "{\"ok\":1,\"skipped\":1,\"size_gb\":$gb}"
+        return 0
+    fi
+    # Check MemAvailable >= compressed_used + 512MB before swapoff to prevent OOM freeze
+    compr_b=0
+    if [ -r /sys/block/zram0/mm_stat ]; then
+        read -r _ compr_b _ < /sys/block/zram0/mm_stat 2>/dev/null || compr_b=0
+        case "$compr_b" in ''|*[!0-9]*) compr_b=0 ;; esac
+    fi
+    compr_kb=$((compr_b / 1024))
+    need_kb=$((compr_kb + 524288))
+    avail_kb="$(awk '/^MemAvailable:/{print $2+0; exit}' /proc/meminfo 2>/dev/null)"
+    avail_kb="$(sanitize_num "${avail_kb:-0}")"
+    [ -n "$avail_kb" ] || avail_kb=0
+    if [ "$avail_kb" -lt "$need_kb" ]; then
+        echo "{\"ok\":0,\"error\":\"low_ram\",\"avail_mb\":$((avail_kb/1024)),\"need_mb\":$((need_kb/1024))}"
+        return 1
+    fi
+    swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
+    echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon -p -2 /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
+    [ -w /sys/block/zram0/comp_algorithm ] && { echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true; }
+    [ -w /sys/block/zram0/recomp_algorithm ] && { echo zstd > /sys/block/zram0/recomp_algorithm 2>/dev/null || true; }
+    [ -w /sys/block/zram0/auto_recomp ] && { echo 1 > /sys/block/zram0/auto_recomp 2>/dev/null || true; }
+    echo "$target" > /sys/block/zram0/disksize 2>/dev/null || { echo '{"ok":0,"error":"disksize_failed"}'; return 1; }
+    mkswap /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"mkswap_failed"}'; return 1; }
+    swapon -p -2 /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"swapon_failed"}'; return 1; }
+    echo "{\"ok\":1,\"size_gb\":$gb}"
+    return 0
+}
+
 apply_all() {
     apply_one OC "$OC"
     apply_one GPU_OC "$GPU_OC"
@@ -658,6 +703,7 @@ apply_all() {
     [ -n "$MGLRU" ] && apply_one MGLRU "$MGLRU"
     [ -n "$KSM" ] && apply_one KSM "$KSM"
     [ -n "$SWAPPINESS" ] && apply_one SWAPPINESS "$SWAPPINESS"
+    [ -n "$ZRAM_SIZE" ] && apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
     [ -n "$DIRTY_RATIO" ] && apply_one DIRTY_RATIO "$DIRTY_RATIO"
     [ -n "$VFS_PRESSURE" ] && apply_one VFS_PRESSURE "$VFS_PRESSURE"
     [ -n "$IO_SCHED" ] && apply_one IO_SCHED "$IO_SCHED"
@@ -1046,6 +1092,18 @@ case "$1" in
         fi
         [ "$MODE" != "test" ] && set_conf "$CKEY" "$FREQ"
         write_val "$PDIR/scaling_max_freq" "$FREQ" || true
+        ;;
+    set_zram)
+        GB="$(validate_kv ZRAM_SIZE "$2")"
+        MODE="${3:-persist}"
+        [ -n "$GB" ] || { echo '{"ok":0,"error":"invalid_size"}'; exit 1; }
+        OUT="$(apply_zram_size "$GB")"
+        RC=$?
+        if [ "$RC" -eq 0 ] && [ "$MODE" != "test" ]; then
+            set_conf ZRAM_SIZE "$GB"
+        fi
+        printf '%s\n' "$OUT"
+        exit "$RC"
         ;;
     set_domain_max)
         DOM="$2"
@@ -1487,8 +1545,8 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
-            "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+            "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" "$ZRAM_SIZE" \
             "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
             "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
             "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" "$DSU_FREQS" \
