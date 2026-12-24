@@ -834,10 +834,15 @@ case "$1" in
         if [ "$KEY" = "OC" ]; then
             if [ "$VAL" = "1" ]; then
                 apply_oc_cap "$OC_LIT_SAFE" "$OC_BIG_SAFE" "$MODE"
+                # Disable CPU undervolt when CPU OC is enabled for stability
+                apply_pair UV_LIT 0 "$MODE"
+                apply_pair UV_BIG 0 "$MODE"
             else
                 [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
                 CPU_LIT_MAX=""; CPU_BIG_MAX=""
             fi
+        elif [ "$KEY" = "DSU_OC" ] && [ "$VAL" = "1" ]; then
+            apply_pair UV_DSU 0 "$MODE"
         fi
         ;;
     uv_all)
@@ -867,7 +872,7 @@ case "$1" in
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
                 apply_pair GPU_GOV Interactive "$MODE"
-                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -2 "$MODE"; done
+                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -1 "$MODE"; done
                 if grep -qw bbr3 "$TCP_AVAIL_NODE" 2>/dev/null; then
                     apply_pair TCP_CC bbr3 "$MODE"
                 elif grep -qw bbr "$TCP_AVAIL_NODE" 2>/dev/null; then
@@ -883,6 +888,7 @@ case "$1" in
                 apply_pair DSU_OC 1 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
+                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 if grep -qw bbr3 "$TCP_AVAIL_NODE" 2>/dev/null; then
                     apply_pair TCP_CC bbr3 "$MODE"
                 elif grep -qw bbr "$TCP_AVAIL_NODE" 2>/dev/null; then
@@ -899,7 +905,7 @@ case "$1" in
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
                 apply_pair GPU_GOV Interactive "$MODE"
-                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -2 "$MODE"; done
+                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -1 "$MODE"; done
                 apply_pair KSM 0 "$MODE"
                 apply_pair WL_BLOCK 1 "$MODE"
                 ;;
@@ -910,6 +916,7 @@ case "$1" in
                 apply_pair DSU_OC 1 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
+                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 apply_pair SWAPPINESS 60 "$MODE"
                 apply_pair READ_AHEAD 1024 "$MODE"
                 if grep -qw bbr3 "$TCP_AVAIL_NODE" 2>/dev/null; then
