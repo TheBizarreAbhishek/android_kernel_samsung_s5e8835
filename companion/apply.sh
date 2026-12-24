@@ -22,6 +22,11 @@ GPU_GOV_NODE="/sys/kernel/gpu/gpu_governor"
 GPU_TABLE_NODE="/sys/kernel/gpu/gpu_freq_table"
 DSU_MAX_NODE="/sys/devices/platform/exynos-dsufreq/dsufreq/scaling_max_freq"
 DSU_CUR_NODE="/sys/devices/platform/exynos-dsufreq/dsufreq/scaling_cur_freq"
+DSU_TIS_NODE="/sys/devices/platform/exynos-dsufreq/dsufreq/time_in_state"
+OC_DSU_SAFE="1536000"
+OC_DSU_PEAK="1872000"
+OC_GPU_STOCK="949000"
+OC_GPU_PEAK="1053000"
 TCP_CC_NODE="/proc/sys/net/ipv4/tcp_congestion_control"
 TCP_AVAIL_NODE="/proc/sys/net/ipv4/tcp_available_congestion_control"
 QDISC_NODE="/proc/sys/net/core/default_qdisc"
@@ -49,6 +54,8 @@ DSU_OC=0
 THERMAL_OC=0
 GPU_GOV=Interactive
 GPU_MIN=
+GPU_MAX=
+DSU_MAX=
 UV_LIT=0
 UV_BIG=0
 UV_DSU=0
@@ -104,6 +111,8 @@ DSU_OC="${DSU_OC:-0}"
 THERMAL_OC="${THERMAL_OC:-0}"
 GPU_GOV="${GPU_GOV:-Interactive}"
 GPU_MIN="${GPU_MIN:-}"
+GPU_MAX="${GPU_MAX:-}"
+DSU_MAX="${DSU_MAX:-}"
 UV_LIT="${UV_LIT:-0}"
 UV_BIG="${UV_BIG:-0}"
 UV_DSU="${UV_DSU:-0}"
@@ -437,7 +446,7 @@ validate_kv() {
         CPU_LIT_GOV|CPU_BIG_GOV|TCP_CC|WIFI_TCP|CELL_TCP|IO_SCHED)
             sanitize_token "$v"
             ;;
-        CPU_LIT_MIN|CPU_BIG_MIN|CPU_LIT_MAX|CPU_BIG_MAX|GPU_MIN)
+        CPU_LIT_MIN|CPU_BIG_MIN|CPU_LIT_MAX|CPU_BIG_MAX|GPU_MIN|GPU_MAX|DSU_MAX)
             sanitize_num "$v"
             ;;
         QDISC|WIFI_QDISC|CELL_QDISC)
@@ -513,6 +522,8 @@ apply_one() {
         THERMAL_OC) write_val "$PARAM_DIR/thermal_oc" "$v" || true ;;
         GPU_GOV) [ -n "$v" ] && write_val "$GPU_GOV_NODE" "$v" || true ;;
         GPU_MIN) [ -n "$v" ] && write_val "$GPU_MIN_NODE" "$v" || true ;;
+        GPU_MAX) [ -n "$v" ] && write_val "$GPU_MAX_NODE" "$v" || true ;;
+        DSU_MAX) [ -n "$v" ] && write_val "$DSU_MAX_NODE" "$v" || true ;;
         CPU_LIT_GOV) [ -n "$v" ] && write_val "$CPU0/scaling_governor" "$v" || true ;;
         CPU_BIG_GOV) [ -n "$v" ] && write_val "$CPU4/scaling_governor" "$v" || true ;;
         CPU_LIT_MIN) [ -n "$v" ] && write_val "$CPU0/scaling_min_freq" "$v" || true ;;
@@ -611,6 +622,12 @@ apply_all() {
     apply_one THERMAL_OC "$THERMAL_OC"
     apply_one GPU_GOV "$GPU_GOV"
     [ -n "$GPU_MIN" ] && apply_one GPU_MIN "$GPU_MIN"
+    [ -n "$GPU_MAX" ] && apply_one GPU_MAX "$GPU_MAX"
+    if [ "$DSU_OC" = "1" ]; then
+        [ -n "$DSU_MAX" ] && apply_one DSU_MAX "$DSU_MAX" || apply_one DSU_MAX "$OC_DSU_SAFE"
+    elif [ -n "$DSU_MAX" ]; then
+        apply_one DSU_MAX "$DSU_MAX"
+    fi
     [ -n "$CPU_LIT_GOV" ] && apply_one CPU_LIT_GOV "$CPU_LIT_GOV"
     [ -n "$CPU_BIG_GOV" ] && apply_one CPU_BIG_GOV "$CPU_BIG_GOV"
     [ -n "$CPU_LIT_MIN" ] && apply_one CPU_LIT_MIN "$CPU_LIT_MIN"
@@ -841,8 +858,21 @@ case "$1" in
                 [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
                 CPU_LIT_MAX=""; CPU_BIG_MAX=""
             fi
-        elif [ "$KEY" = "DSU_OC" ] && [ "$VAL" = "1" ]; then
-            apply_pair UV_DSU 0 "$MODE"
+        elif [ "$KEY" = "GPU_OC" ]; then
+            if [ "$VAL" = "0" ]; then
+                [ "$MODE" != "test" ] && set_conf GPU_MAX ""
+                GPU_MAX=""
+            elif [ -n "$GPU_MAX" ]; then
+                apply_pair GPU_MAX "$GPU_MAX" "$MODE"
+            fi
+        elif [ "$KEY" = "DSU_OC" ]; then
+            if [ "$VAL" = "1" ]; then
+                apply_pair DSU_MAX "$OC_DSU_SAFE" "$MODE"
+                apply_pair UV_DSU 0 "$MODE"
+            else
+                [ "$MODE" != "test" ] && set_conf DSU_MAX ""
+                DSU_MAX=""
+            fi
         fi
         ;;
     uv_all)
@@ -858,7 +888,7 @@ case "$1" in
         case "$PROF" in
             stock)
                 apply_pair OC 0 "$MODE"
-                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX "" && set_conf GPU_MAX "" && set_conf DSU_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -867,7 +897,7 @@ case "$1" in
                 ;;
             balanced)
                 apply_pair OC 0 "$MODE"
-                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX "" && set_conf GPU_MAX "" && set_conf DSU_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -885,7 +915,9 @@ case "$1" in
                 apply_pair OC 1 "$MODE"
                 apply_oc_cap "$OC_LIT_SAFE" "$OC_BIG_SAFE" "$MODE"
                 apply_pair GPU_OC 1 "$MODE"
+                [ "$MODE" != "test" ] && set_conf GPU_MAX "$OC_GPU_PEAK"
                 apply_pair DSU_OC 1 "$MODE"
+                apply_pair DSU_MAX "$OC_DSU_SAFE" "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
@@ -900,7 +932,7 @@ case "$1" in
                 ;;
             battery)
                 apply_pair OC 0 "$MODE"
-                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX ""
+                [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX "" && set_conf GPU_MAX "" && set_conf DSU_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
@@ -913,7 +945,9 @@ case "$1" in
                 apply_pair OC 1 "$MODE"
                 apply_oc_cap "$OC_LIT_PEAK" "$OC_BIG_PEAK" "$MODE"
                 apply_pair GPU_OC 1 "$MODE"
+                [ "$MODE" != "test" ] && set_conf GPU_MAX "$OC_GPU_PEAK"
                 apply_pair DSU_OC 1 "$MODE"
+                apply_pair DSU_MAX 1898000 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
@@ -1012,6 +1046,28 @@ case "$1" in
         fi
         [ "$MODE" != "test" ] && set_conf "$CKEY" "$FREQ"
         write_val "$PDIR/scaling_max_freq" "$FREQ" || true
+        ;;
+    set_domain_max)
+        DOM="$2"
+        FREQ="$(sanitize_num "$3")"
+        MODE="${4:-persist}"
+        case "$DOM" in
+            gpu)
+                [ -n "$FREQ" ] || { echo "Invalid freq" >&2; exit 1; }
+                AVAIL="$(read_str "$GPU_TABLE_NODE")"
+                printf ' %s ' "$AVAIL" | grep -q " ${FREQ} " || { echo "Invalid GPU freq: $FREQ" >&2; exit 1; }
+                [ "$MODE" != "test" ] && set_conf GPU_MAX "$FREQ"
+                write_val "$GPU_MAX_NODE" "$FREQ" || true
+                ;;
+            dsu)
+                [ -n "$FREQ" ] || { echo "Invalid freq" >&2; exit 1; }
+                AVAIL="$(awk '{printf "%s%s",(NR>1?" ":""),$1}' "$DSU_TIS_NODE" 2>/dev/null) 1196000 1898000"
+                printf ' %s ' "$AVAIL" | grep -q " ${FREQ} " || { echo "Invalid DSU freq: $FREQ" >&2; exit 1; }
+                [ "$MODE" != "test" ] && set_conf DSU_MAX "$FREQ"
+                write_val "$DSU_MAX_NODE" "$FREQ" || true
+                ;;
+            *) echo "Invalid domain: $DOM" >&2; exit 1 ;;
+        esac
         ;;
     ota_badge)
         update_mod_desc "$2" "$3"
@@ -1219,13 +1275,12 @@ case "$1" in
 
         read_num_v DSU_CUR "$DSU_CUR_NODE" 0
         read_bool_v DSU_LIVE "$PARAM_DIR/dsu_oc"
-        if [ "$DSU_LIVE" = "1" ]; then
-            DSU_MAX="1898000"
-        elif [ "$DSU_LIVE" = "0" ]; then
-            DSU_MAX="1196000"
-        else
-            read_num_v DSU_MAX "$DSU_MAX_NODE" 0
+        read_num_v DSU_MAX "$DSU_MAX_NODE" 0
+        if [ "$DSU_MAX" = "0" ]; then
+            [ "$DSU_LIVE" = "1" ] && DSU_MAX="1898000" || DSU_MAX="1196000"
         fi
+        DSU_FREQS=""
+        [ -r "$DSU_TIS_NODE" ] && DSU_FREQS="$(awk '{printf "%s%s",(NR>1?" ":""),$1}' "$DSU_TIS_NODE" 2>/dev/null)"
 
         read_bool_v OC_LIVE "$PARAM_DIR/oc"
         read_bool_v GPU_LIVE "$PARAM_DIR/gpu_oc"
@@ -1432,11 +1487,11 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_algo":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
             "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_ALGO" \
             "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
             "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
-            "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" \
+            "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" "$DSU_FREQS" \
             "$T_BIG" "$T_LIT" "$T_G3D" \
             "$BAT_CAP" "$BAT_TEMP" "$BAT_CURR" "$BAT_STAT" \
             "$OC_LIVE" "$GPU_LIVE" "$DSU_LIVE" "$THERMAL_LIVE" \

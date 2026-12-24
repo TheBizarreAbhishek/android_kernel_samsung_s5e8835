@@ -1398,22 +1398,22 @@
       </div>
 
       <div class="row">
-        <div class="lead">
+        <div class="lead" style="cursor:pointer;" onclick="openDomainSheet('gpu')">
           <div class="ic"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
           <div class="txt">
             <div class="t">GPU Overclock <span class="tag no" id="u-gpu" style="display:none;">Unsupported</span></div>
-            <div class="d">1053 MHz Mali-G68 (stock 949 MHz)</div>
+            <div class="d" id="gpu-oc-sub">1053 MHz Mali-G68 (stock 949) • Tap to cap</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="GPU_OC" onchange="setOpt('GPU_OC', this.checked ? 1 : 0)"><span></span></label>
       </div>
 
       <div class="row">
-        <div class="lead">
+        <div class="lead" style="cursor:pointer;" onclick="openDomainSheet('dsu')">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 16H5a4 4 0 0 1 0-8h1"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
           <div class="txt">
             <div class="t">DSU Overclock <span class="tag no" id="u-dsu" style="display:none;">Unsupported</span></div>
-            <div class="d">1898 MHz interconnect (stock 1196 MHz)</div>
+            <div class="d" id="dsu-oc-sub">1536 MHz Safe OC (stock 1196) • Tap to cap</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="DSU_OC" onchange="setOpt('DSU_OC', this.checked ? 1 : 0)"><span></span></label>
@@ -1921,7 +1921,7 @@
     <div class="card">
       <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC). You can also save custom snapshots.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">CPU Overclock (Safe OC Default)</div><div class="d">Turning CPU OC <b>ON</b> starts at <b>Safe OC</b> (2112 MHz Little / 2592 MHz Big) to avoid random soft reboots. To go higher (2210 / 2704 MHz Peak OC), go to the <b>Cores</b> tab and press &amp; hold any core box.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">GPU, DSU &amp; Thermal +5°C</div><div class="d">GPU OC unlocks 1053 MHz (stock 949 MHz). DSU OC boosts cache/interconnect up to 1898 MHz. Thermal +5°C raises throttling limit slightly — avoid if your phone gets too warm.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">GPU, DSU &amp; Thermal +5°C</div><div class="d">Tap the <b>GPU Overclock</b> or <b>DSU Overclock</b> label to pick a custom max cap. DSU OC starts at <b>1536 MHz (Safe OC)</b> and can go up to 1872/1898 MHz. GPU OC unlocks 1053 MHz (stock 949 MHz). Avoid Thermal +5°C if your phone runs hot.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Undervolting (UV)</div><div class="d">Lowers voltage for cooler temps and better battery. Start at <b>-1%</b> (Safest). Enabling CPU or DSU OC automatically resets that domain's UV to <b>0%</b> to prevent soft reboots.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Governors</div><div class="d">Choose CPU scaling governors (Little/Big) and GPU governor directly from dropdowns. <b>schedutil</b> / <b>Interactive</b> are balanced; <b>Booster</b> / <b>performance</b> favor max responsiveness.</div></div></div>
     </div>
@@ -2065,8 +2065,12 @@
     let prevCpuStat = null;
     let litFreqTable = [];
     let bigFreqTable = [];
+    let gpuFreqTable = [221000, 351000, 455000, 552000, 650000, 754000, 845000, 949000, 1053000];
+    let dsuFreqTable = [384000, 432000, 528000, 576000, 624000, 720000, 768000, 816000, 912000, 960000, 1008000, 1104000, 1152000, 1200000, 1248000, 1344000, 1440000, 1536000, 1632000, 1680000, 1728000, 1776000, 1872000];
     let litMaxCur = 2002000;
     let bigMaxCur = 2400000;
+    let gpuMaxCur = 949000;
+    let dsuMaxCur = 1196000;
     let longPressTimer = null;
     let longPressFired = false;
     let lpStartX = 0, lpStartY = 0;
@@ -2148,6 +2152,71 @@
     function closeFreqSheet() {
       document.getElementById("freq-backdrop")?.classList.remove("open");
       document.getElementById("freq-sheet")?.classList.remove("open");
+    }
+    function openDomainSheet(dom) {
+      const isGpu = dom === "gpu";
+      const title = document.getElementById("freq-sheet-title");
+      const sub = document.getElementById("freq-sheet-sub");
+      const list = document.getElementById("freq-sheet-list");
+      const ocOn = isGpu ? uiState.gpu : uiState.dsu;
+      const stockKhz = isGpu ? 949000 : 1196000;
+      const safeKhz = isGpu ? 1053000 : 1536000;
+      const peakKhz = isGpu ? 1053000 : 1872000;
+      const curMax = isGpu ? gpuMaxCur : dsuMaxCur;
+      const freqs = (isGpu ? gpuFreqTable : dsuFreqTable).filter(f => f > 0).sort((a, b) => b - a);
+      if (title) title.textContent = isGpu ? "GPU Max Frequency (Mali-G68)" : "DSU Max Frequency (Interconnect)";
+      if (sub) {
+        sub.textContent = ocOn
+          ? (isGpu ? "Cap GPU clock below 1053 MHz for cooler thermals." : "Cap below 1872 MHz if soft reboots occur — 1536 MHz is Safe OC.")
+          : (isGpu ? "GPU OC is OFF — enable toggle to unlock 1053 MHz." : "DSU OC is OFF — enable toggle to unlock above 1196 MHz.");
+      }
+      if (list) {
+        list.innerHTML = freqs.map(khz => {
+          const mhz = Math.round(khz / 1000);
+          const active = Math.abs(khz - curMax) < 28000 || (isGpu && khz === 1053000 && curMax >= 1053000) || (!isGpu && khz === 1872000 && curMax >= 1872000);
+          const locked = !ocOn && khz > stockKhz + 5000;
+          let badge = "";
+          if (khz >= peakKhz - 5000 && !isGpu) badge = `<span class="tag" style="color:var(--rose);border-color:rgba(217,74,86,.35);">Peak OC</span>`;
+          else if (isGpu && khz >= peakKhz - 5000) badge = `<span class="tag" style="color:var(--rose);border-color:rgba(217,74,86,.35);">OC</span>`;
+          else if (!isGpu && Math.abs(khz - safeKhz) < 5000) badge = `<span class="tag" style="color:var(--green);border-color:rgba(52,168,83,.35);">Safe OC</span>`;
+          else if (Math.abs(khz - stockKhz) < 50000 && khz <= stockKhz) {
+            if (isGpu ? khz === 949000 : khz === 1152000) badge = `<span class="tag">Stock</span>`;
+          }
+          const applyKhz = (!isGpu && khz === 1872000) ? 1898000 : khz;
+          return `<button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;opacity:${locked ? "0.42" : "1"};" onclick="setDomainMax('${dom}', ${applyKhz}, ${locked ? 1 : 0})">
+            <div class="lead"><div class="txt"><div class="t">${mhz} MHz ${badge}</div></div></div>
+            <span class="tag" style="${active ? "background:var(--blue-bg);color:#93c5fd;border-color:rgba(47,124,246,.4);" : ""}">${active ? "Active" : (locked ? "OC Off" : "Set")}</span>
+          </button>`;
+        }).join("");
+      }
+      document.getElementById("freq-backdrop")?.classList.add("open");
+      document.getElementById("freq-sheet")?.classList.add("open");
+    }
+    async function setDomainMax(dom, khz, locked) {
+      const label = dom === "gpu" ? "GPU" : "DSU";
+      if (locked) {
+        toast(`Enable ${label} OC first`);
+        return;
+      }
+      const mode = persistMode ? "persist" : "test";
+      const mhz = Math.round((khz === 1898000 ? 1872000 : khz) / 1000);
+      closeFreqSheet();
+      if (!HAS_KSU()) {
+        if (dom === "gpu") gpuMaxCur = khz; else dsuMaxCur = khz;
+        syncHeroAndUvSummary();
+        toast(`Preview: ${label} max ${mhz} MHz`);
+        return;
+      }
+      try {
+        await execKsu(`sh ${APPLY} set_domain_max ${dom} ${khz} ${mode}`);
+        if (dom === "gpu") gpuMaxCur = khz; else dsuMaxCur = khz;
+        syncHeroAndUvSummary();
+        toast(`${label} max set to ${mhz} MHz`);
+      } catch (e) {
+        toast("Failed: " + e.message);
+      } finally {
+        await refresh(true);
+      }
     }
     function openManualSheet() {
       document.getElementById("manual-backdrop")?.classList.add("open");
@@ -2340,9 +2409,18 @@
       }
 
       document.getElementById("hr-big").textContent = uiState.oc ? fmtGhz(bigMaxCur || 2592000) : "2.40 G";
-      document.getElementById("hr-gpu").textContent = uiState.gpu ? "1053M" : "949M";
-      document.getElementById("hr-dsu").textContent = uiState.dsu ? "1898M" : "1196M";
+      const gDisp = gpuMaxCur > 0 ? Math.round(gpuMaxCur / 1000) : (uiState.gpu ? 1053 : 949);
+      const dRaw = dsuMaxCur >= 1890000 ? 1872 : (dsuMaxCur > 0 ? Math.round(dsuMaxCur / 1000) : (uiState.dsu ? 1536 : 1196));
+      document.getElementById("hr-gpu").textContent = gDisp + "M";
+      document.getElementById("hr-dsu").textContent = dRaw + "M";
       document.getElementById("hr-th").textContent = uiState.th ? "+5°C" : "Stock";
+      const gSub = document.getElementById("gpu-oc-sub");
+      if (gSub) gSub.textContent = `${gDisp} MHz${uiState.gpu ? (gDisp >= 1053 ? " OC" : " cap") : " stock"} (stock 949) • Tap to cap`;
+      const dSub = document.getElementById("dsu-oc-sub");
+      if (dSub) {
+        const tag = !uiState.dsu ? " stock" : (dRaw >= 1872 ? " Peak OC" : (dRaw === 1536 ? " Safe OC" : " cap"));
+        dSub.textContent = `${dRaw} MHz${tag} (stock 1196) • Tap to cap`;
+      }
 
       const uvSum = document.getElementById("uv-summary");
       const sameUv = uiState.uvLit === uiState.uvBig && uiState.uvBig === uiState.uvDsu && uiState.uvDsu === uiState.uvGpu;
@@ -2364,8 +2442,15 @@
         litMaxCur = uiState.oc ? 2112000 : 2016000;
         bigMaxCur = uiState.oc ? 2592000 : 2400000;
       }
-      else if (key === "GPU_OC") uiState.gpu = Number(val) === 1;
-      else if (key === "DSU_OC") uiState.dsu = Number(val) === 1;
+      else if (key === "GPU_OC") {
+        uiState.gpu = Number(val) === 1;
+        gpuMaxCur = uiState.gpu ? 1053000 : 949000;
+      }
+      else if (key === "DSU_OC") {
+        uiState.dsu = Number(val) === 1;
+        dsuMaxCur = uiState.dsu ? 1536000 : 1196000;
+        if (uiState.dsu) uiState.uvDsu = 0;
+      }
       else if (key === "THERMAL_OC") uiState.th = Number(val) === 1;
       else if (key === "UV_LIT") uiState.uvLit = Number(val);
       else if (key === "UV_BIG") uiState.uvBig = Number(val);
@@ -3137,13 +3222,14 @@
           freq: c.on ? (i < 4 ? 1056000 : 1344000) : 0,
           max: i < 4 ? (uiState.oc ? 2210000 : 2002000) : (uiState.oc ? 2704000 : 2400000),
         })),
-        gpu_max: uiState.gpu ? 1053000 : 949000,
+        gpu_max: gpuMaxCur,
         gpu_min: 221000,
         gpu_cur: 455000,
         gpu_gov_cur: uiState.gov,
-        gpu_freqs: "221000 351000 455000 552000 650000 754000 845000 949000 1053000",
-        dsu_max: uiState.dsu ? 1898000 : 1196000,
+        gpu_freqs: gpuFreqTable.join(" "),
+        dsu_max: dsuMaxCur,
         dsu_cur: 832000,
+        dsu_freqs: dsuFreqTable.join(" "),
         t_lit: 37000,
         t_big: 41000,
         t_g3d: 39000,
@@ -3268,10 +3354,20 @@
         uiState.ra = Number(d.ra_cur);
         uiState.swap = Number(d.swappiness);
         uiState.qdisc = String(d.qdisc_cur || "");
+        if (d.gpu_freqs) {
+          const gf = String(d.gpu_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
+          if (gf.length) gpuFreqTable = gf;
+        }
+        if (d.dsu_freqs) {
+          const df = String(d.dsu_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
+          if (df.length) dsuFreqTable = df;
+        }
+        if (Number(d.gpu_max) > 0) gpuMaxCur = Number(d.gpu_max);
+        if (Number(d.dsu_max) > 0) dsuMaxCur = Number(d.dsu_max);
         syncHeroAndUvSummary();
         document.getElementById("hr-big").textContent = fmtGhz(d.cpu_big_max);
         document.getElementById("hr-gpu").textContent = d.gpu_max > 0 ? Math.round(d.gpu_max / 1000) + "M" : "--";
-        document.getElementById("hr-dsu").textContent = d.dsu_max > 0 ? Math.round(d.dsu_max / 1000) + "M" : "--";
+        document.getElementById("hr-dsu").textContent = d.dsu_max > 0 ? Math.round((Number(d.dsu_max) >= 1890000 ? 1872000 : Number(d.dsu_max)) / 1000) + "M" : "--";
         document.getElementById("hr-th").textContent = thOn ? "+5°C" : "Stock";
 
         // Tune tab toggles & UV
