@@ -1532,6 +1532,41 @@
         </div>
       </div>
     </div>
+
+    <div class="sec"><span>ZRAM Size <span class="tag" id="zram-size-tag">4 GB</span></span><span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">lz4 + zstd multi-comp</span></div>
+    <div class="card">
+      <div class="row col" style="gap:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <div class="txt">
+            <div class="t">Compressed RAM Swap</div>
+            <div class="d" id="zram-slider-sub">6 GB recommended for 8 GB RAM</div>
+          </div>
+          <span class="tag" id="zram-slider-val" style="font-family:var(--mono);">4 GB</span>
+        </div>
+        <input type="range" id="zram-slider" min="2" max="8" step="1" value="4" style="width:100%;accent-color:var(--blue);" oninput="previewZram(this.value)" onchange="applyZram(this.value)" />
+        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
+          <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.07));">
+          <div>
+            <div class="d" style="font-size:10.5px;">Hot → Cold Pipeline</div>
+            <div id="zr-pipe" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">Compression Ratio</div>
+            <div id="zr-ratio" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">Recompressed (Cold)</div>
+            <div id="zr-recomp" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+          <div>
+            <div class="d" style="font-size:10.5px;">RAM Saved</div>
+            <div id="zr-saved" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- TAB 2: CORES (FKM-style 8-Core Hotplug Control) -->
@@ -1592,41 +1627,6 @@
         <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;">
           <div class="mval" style="margin:0;" id="m-uptime">--</div>
           <div class="msub" style="margin:0;" id="m-net">--</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="sec"><span>ZRAM Size <span class="tag" id="zram-size-tag">4 GB</span></span><span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">lz4 + zstd multi-comp</span></div>
-    <div class="card">
-      <div class="row col" style="gap:10px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <div class="txt">
-            <div class="t">Compressed RAM Swap</div>
-            <div class="d" id="zram-slider-sub">6 GB recommended for 8 GB RAM</div>
-          </div>
-          <span class="tag" id="zram-slider-val" style="font-family:var(--mono);">4 GB</span>
-        </div>
-        <input type="range" id="zram-slider" min="2" max="8" step="1" value="4" style="width:100%;accent-color:var(--blue);" oninput="previewZram(this.value)" onchange="applyZram(this.value)" />
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
-          <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.07));">
-          <div>
-            <div class="d" style="font-size:10.5px;">Hot → Cold Pipeline</div>
-            <div id="zr-pipe" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">Compression Ratio</div>
-            <div id="zr-ratio" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">Recompressed (Cold)</div>
-            <div id="zr-recomp" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">RAM Saved</div>
-            <div id="zr-saved" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
         </div>
       </div>
     </div>
