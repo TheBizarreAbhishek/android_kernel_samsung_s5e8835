@@ -227,12 +227,37 @@ jobs:
           (cd companion && zip -r "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}" . -x "update.json" "CHANGELOG.md")
           ls -lh "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}"
 
-      - name: Upload Companion zip to latest release
+      - name: Upload Companion zip & sync ota.json on latest release
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.meta.outputs.TAG }}
+          COMP_VER: ${{ steps.meta.outputs.VERSION }}
+          COMP_CODE: ${{ steps.meta.outputs.CODE }}
+          ZIP_NAME: ${{ steps.meta.outputs.ZIP_NAME }}
         run: |
-          gh release upload "${{ steps.meta.outputs.TAG }}" "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}" \
-            -R "${{ github.repository }}" --clobber
+          set -euo pipefail
+          gh release upload "$TAG" "$RUNNER_TEMP/release/$ZIP_NAME" -R "$REPO" --clobber
+          if gh release download "$TAG" -R "$REPO" -p 'ota.json' -D "$RUNNER_TEMP/release" --clobber 2>/dev/null; then
+            python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          rel = pathlib.Path(os.environ["RUNNER_TEMP"]) / "release"
+          oj = rel / "ota.json"
+          z = rel / os.environ["ZIP_NAME"]
+          data = json.loads(oj.read_text())
+          data["companion"] = {
+              "name": z.name,
+              "url": f"https://github.com/{os.environ['REPO']}/releases/download/{os.environ['TAG']}/{z.name}",
+              "sha256": hashlib.sha256(z.read_bytes()).hexdigest(),
+              "size": z.stat().st_size,
+              "version": os.environ["COMP_VER"],
+              "versionCode": int(os.environ["COMP_CODE"]),
+          }
+          oj.write_text(json.dumps(data, indent=2) + "\n")
+          print("Synced ota.json companion ->", z.name)
+          PY
+            gh release upload "$TAG" "$RUNNER_TEMP/release/ota.json" -R "$REPO" --clobber
+          fi
 
       - name: Commit updated module metadata
         run: |
@@ -673,7 +698,7 @@ jobs:
               upd.write_text(json.dumps({
                   "version": new_ver,
                   "versionCode": code,
-                  "zipUrl": f"https://github.com/{repo}/releases/download/{dt}/Bizarre-Companion-{dt}.zip",
+                  "zipUrl": f"https://github.com/{repo}/releases/download/{dt}/Bizarre-Companion-{new_ver}.zip",
                   "changelog": f"https://raw.githubusercontent.com/{repo}/{os.environ.get('BRANCH', 'android13-5.15')}/companion/CHANGELOG.md",
               }, indent=2) + "\n")
               print(f"Bumped Companion: {old_ver} -> {new_ver} (versionCode {code})")
@@ -706,7 +731,7 @@ jobs:
       - name: Package Bizarre Companion module
         run: |
           mkdir -p /home/runner/release
-          (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.meta.outputs.DATE }}.zip" .)
+          (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.comp_ver.outputs.VERSION }}.zip" . -x "update.json" "CHANGELOG.md")
 
       - name: Generate OTA manifest
         if: github.event.inputs.publish_ota == 'true'
