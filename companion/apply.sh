@@ -478,7 +478,7 @@ validate_kv() {
             ;;
         OTA_VARIANT)
             case "$v" in
-                clean|permissive|apatch|ksu|ksunext|bakasu|ksu-susfs|ksunext-susfs|bakasu-susfs) echo "$v" ;;
+                clean|permissive|apatch|ksu|ksunext|bakasu|sukisu|ksu-susfs|ksunext-susfs|bakasu-susfs|sukisu-susfs) echo "$v" ;;
                 *) echo "ksu-susfs" ;;
             esac
             ;;
