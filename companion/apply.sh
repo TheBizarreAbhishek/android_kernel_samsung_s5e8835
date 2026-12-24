@@ -1332,7 +1332,7 @@ case "$1" in
         read_num_v ZRAM_TOTAL /sys/block/zram0/disksize 0
         ZRAM_USED=0
         if [ -r /sys/block/zram0/mm_stat ]; then
-            IFS= read -r _zr _ < /sys/block/zram0/mm_stat 2>/dev/null || _zr=""
+            read -r _zr _ < /sys/block/zram0/mm_stat 2>/dev/null || _zr=""
             case "$_zr" in ''|*[!0-9]*) ZRAM_USED=0 ;; *) ZRAM_USED="$_zr" ;; esac
         fi
         ZRAM_ALGO=""
@@ -1340,7 +1340,7 @@ case "$1" in
 
         UPTIME_SEC=0
         if [ -r /proc/uptime ]; then
-            IFS= read -r _up _ < /proc/uptime 2>/dev/null || _up=""
+            read -r _up _ < /proc/uptime 2>/dev/null || _up=""
             UPTIME_SEC="${_up%%.*}"
             case "$UPTIME_SEC" in ''|*[!0-9]*) UPTIME_SEC=0 ;; esac
         fi
