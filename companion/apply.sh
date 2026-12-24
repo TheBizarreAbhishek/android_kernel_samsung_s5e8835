@@ -164,19 +164,46 @@ http_get() {
 }
 
 http_download() {
-    local url="$1" out="$2" bb
+    local url="$1" out="$2" log_f="$3" bb i rc=1
     if command -v curl >/dev/null 2>&1; then
-        curl -fSL --connect-timeout 8 --max-time 180 --retry 2 -o "$out" "$url" >/dev/null 2>&1
-        return $?
+        for i in 1 2 3 4; do
+            rm -f "$out"
+            [ -n "$log_f" ] && printf '[OTA] Download attempt %d/4...\n' "$i" >> "$log_f"
+            if curl -fSL --connect-timeout 6 --max-time 180 -o "$out" "$url" >> "${log_f:-/dev/null}" 2>&1; then
+                return 0
+            fi
+            rc=$?
+            [ -n "$log_f" ] && printf '[OTA] Attempt %d failed (rc=%d), retrying...\n' "$i" "$rc" >> "$log_f"
+            sleep 1
+        done
+        return "$rc"
     fi
     bb="$(find_busybox)" || bb=""
     if [ -n "$bb" ]; then
-        "$bb" wget -T 25 -qO "$out" "$url" >/dev/null 2>&1
-        return $?
+        for i in 1 2 3 4; do
+            rm -f "$out"
+            [ -n "$log_f" ] && printf '[OTA] Download attempt %d/4...\n' "$i" >> "$log_f"
+            if "$bb" wget -T 10 -qO "$out" "$url" >> "${log_f:-/dev/null}" 2>&1 && [ -s "$out" ]; then
+                return 0
+            fi
+            rc=$?
+            [ -n "$log_f" ] && printf '[OTA] Attempt %d timed out/failed (rc=%d), retrying...\n' "$i" "$rc" >> "$log_f"
+            sleep 1
+        done
+        return "$rc"
     fi
     if command -v wget >/dev/null 2>&1; then
-        wget -T 25 -qO "$out" "$url" >/dev/null 2>&1
-        return $?
+        for i in 1 2 3 4; do
+            rm -f "$out"
+            [ -n "$log_f" ] && printf '[OTA] Download attempt %d/4...\n' "$i" >> "$log_f"
+            if wget -T 10 -qO "$out" "$url" >> "${log_f:-/dev/null}" 2>&1 && [ -s "$out" ]; then
+                return 0
+            fi
+            rc=$?
+            [ -n "$log_f" ] && printf '[OTA] Attempt %d timed out/failed (rc=%d), retrying...\n' "$i" "$rc" >> "$log_f"
+            sleep 1
+        done
+        return "$rc"
     fi
     return 127
 }
@@ -644,7 +671,7 @@ run_ota_worker() {
     printf '[OTA] Starting Bizarre Kernel OTA\n[OTA] URL: %s\n' "$url" > "$log_f"
     write_ota_state "downloading" 0 0 "${total:-0}" "Downloading kernel..." "" ""
 
-    http_download "$url" "$zip" &
+    http_download "$url" "$zip" "$log_f" &
     dl_pid=$!
     while kill -0 "$dl_pid" 2>/dev/null; do
         got=0
