@@ -2601,10 +2601,6 @@
       if ((tab === "tune" || tab === "monitor") && Date.now() - lastRefreshAt > 2500) {
         tabRefreshTimer = setTimeout(() => { refresh(); }, 260);
       }
-      if (tab === "manager" && uiState.otaEnabled !== 0 && !otaCheckedOnce) {
-        otaCheckedOnce = true;
-        checkOta();
-      }
     }
 
     function applyGlassTheme(on) {
@@ -2691,19 +2687,17 @@
       const tag = document.getElementById("ota-tag");
       const desc = document.getElementById("ota-desc");
       const dot = document.getElementById("ota-nav-dot");
-      if (btn) { btn.disabled = true; btn.textContent = "..."; }
       if (!silent) {
+        if (btn) { btn.disabled = true; btn.textContent = "..."; }
         tag.textContent = "Checking";
         desc.textContent = "Checking for updates...";
+        otaManifest = null;
+        document.getElementById("ota-details").style.display = "none";
+        if (otaPhase !== "running" && otaPhase !== "done") {
+          setOtaBtnState("idle", "Flash Kernel OTA");
+        }
+        if (dot) dot.classList.remove("show");
       }
-      otaManifest = null;
-      document.getElementById("ota-details").style.display = "none";
-      if (otaPhase !== "running" && otaPhase !== "done") {
-        const prog = document.getElementById("ota-prog");
-        if (prog) prog.style.display = "none";
-        setOtaBtnState("idle", "Flash Kernel OTA");
-      }
-      if (dot) dot.classList.remove("show");
       try {
         let data = null;
         if (HAS_KSU()) {
@@ -2779,7 +2773,7 @@
           desc.textContent = e.message;
         }
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = "Check"; }
+        if (!silent && btn) { btn.disabled = false; btn.textContent = "Check"; }
       }
     }
 
@@ -3541,11 +3535,14 @@
     (async () => {
       await refresh();
       setTimeout(() => {
-        if (uiState.otaEnabled !== 0 && !otaCheckedOnce) {
-          otaCheckedOnce = true;
-          checkOta(true);
-        }
-      }, 1500);
+        if (uiState.otaEnabled === 0 || otaCheckedOnce) return;
+        let lastChk = 0;
+        try { lastChk = Number(localStorage.getItem("bizarre_ota_last_check")) || 0; } catch (_) {}
+        if (Date.now() - lastChk < 6 * 3600 * 1000) return;
+        otaCheckedOnce = true;
+        try { localStorage.setItem("bizarre_ota_last_check", String(Date.now())); } catch (_) {}
+        checkOta(true);
+      }, 4500);
     })();
     setInterval(() => {
       if ((currentTab === "tune" || currentTab === "monitor") && !document.hidden && !refreshInFlight) refresh();
