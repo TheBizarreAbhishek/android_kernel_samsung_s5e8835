@@ -1363,7 +1363,7 @@
       <div class="hero-top">
         <div>
           <div class="hero-k">Active Profile • Tap to switch</div>
-          <div class="hero-v" id="hero-state">Stock Balanced</div>
+          <div class="hero-v" id="hero-state">Stock</div>
         </div>
         <div class="hero-right">
           <div class="hero-chip" id="hero-chip">Stock</div>
@@ -1828,7 +1828,7 @@
       <div class="prof-card" id="pc-stock">
         <div class="lead">
           <div class="ic neutral"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
-          <div class="txt"><div class="t">Stock Balanced</div><div class="d">Stock clocks, Interactive GPU, 0% UV, stock thermals</div></div>
+          <div class="txt"><div class="t">Stock</div><div class="d">Stock clocks, Interactive GPU, 0% UV, stock thermals</div></div>
         </div>
         <button class="btn" onclick="applyProfile('stock')">Apply</button>
       </div>
@@ -1915,7 +1915,7 @@
 
     <div class="sec"><span>Tune Tab</span></div>
     <div class="card">
-      <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock Balanced</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC). You can also save custom snapshots.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC). You can also save custom snapshots.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">CPU Overclock (Safe OC Default)</div><div class="d">Turning CPU OC <b>ON</b> starts at <b>Safe OC</b> (2112 MHz Little / 2592 MHz Big) to avoid random soft reboots. To go higher (2210 / 2704 MHz Peak OC), go to the <b>Cores</b> tab and press &amp; hold any core box.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">GPU, DSU &amp; Thermal +5°C</div><div class="d">GPU OC unlocks 1053 MHz (stock 949 MHz). DSU OC boosts cache/interconnect up to 1898 MHz. Thermal +5°C raises throttling limit slightly — avoid if your phone gets too warm.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Undervolting (UV)</div><div class="d">Lowers voltage for cooler temps and better battery. Start at <b>-2%</b> (Sweet Spot). Values from <b>-3% to -5%</b> depend on silicon luck — test in Test Mode first.</div></div></div>
@@ -2305,7 +2305,7 @@
       const allUv = (v) => uiState.uvLit === v && uiState.uvBig === v && uiState.uvDsu === v && uiState.uvGpu === v;
       let prof = { id: "custom", title: "Custom", chip: "Custom", on: true };
       if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(0) && !uiState.wl) {
-        prof = { id: "stock", title: "Stock Balanced", chip: "Stock", on: false };
+        prof = { id: "stock", title: "Stock", chip: "Stock", on: false };
       } else if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(-2) && uiState.wl && uiState.ksm !== 1) {
         prof = { id: "battery", title: "Battery Saver", chip: "Battery", on: true };
       } else if (!uiState.oc && !uiState.gpu && !uiState.dsu && !uiState.th && uiState.gov === "Interactive" && allUv(-2) && !uiState.wl) {
