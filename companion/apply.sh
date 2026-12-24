@@ -634,12 +634,14 @@ write_ota_state() {
 }
 
 run_ota_worker() {
-    local url="$1" expect_sha="$2" total="$3" ota_dir zip tmp dl_pid got pct got_sha tag
+    local url="$1" expect_sha="$2" total="$3" ota_dir zip tmp log_f dl_pid got pct got_sha tag
     ota_dir="$DATA_DIR/ota"
     zip="$ota_dir/update.zip"
     tmp="$ota_dir/ak3_tmp"
+    log_f="$DATA_DIR/.ota_log"
     rm -rf "$ota_dir"
     mkdir -p "$ota_dir" "$tmp"
+    printf '[OTA] Starting Bizarre Kernel OTA\n[OTA] URL: %s\n' "$url" > "$log_f"
     write_ota_state "downloading" 0 0 "${total:-0}" "Downloading kernel..." "" ""
 
     http_download "$url" "$zip" &
@@ -660,11 +662,13 @@ run_ota_worker() {
         sleep 0.4 2>/dev/null || sleep 1
     done
     wait "$dl_pid" || {
+        printf '[OTA] ERROR: Download failed\n' >> "$log_f"
         rm -rf "$ota_dir"
         write_ota_state "error" 0 0 "${total:-0}" "Download failed — check internet." "download_failed" ""
         return 1
     }
     if [ ! -s "$zip" ]; then
+        printf '[OTA] ERROR: Downloaded file is empty\n' >> "$log_f"
         rm -rf "$ota_dir"
         write_ota_state "error" 0 0 "${total:-0}" "Downloaded file is empty." "empty_zip" ""
         return 1
@@ -672,37 +676,46 @@ run_ota_worker() {
     got="$(wc -c < "$zip" 2>/dev/null || echo 0)"
     got="$(sanitize_num "$got")"
     [ -n "$got" ] || got=0
+    printf '[OTA] Downloaded %s bytes\n' "$got" >> "$log_f"
 
     write_ota_state "verifying" 100 "$got" "${total:-$got}" "Verifying SHA-256 & zip..." "" ""
     if [ -n "$expect_sha" ] && command -v sha256sum >/dev/null 2>&1; then
         got_sha="$(sha256sum "$zip" | awk '{print $1}')"
         if [ "$got_sha" != "$expect_sha" ]; then
+            printf '[OTA] ERROR: SHA-256 mismatch (got %s)\n' "$got_sha" >> "$log_f"
             rm -rf "$ota_dir"
             write_ota_state "error" 0 "$got" "${total:-$got}" "SHA-256 mismatch — file corrupted." "sha256_mismatch" ""
             return 1
         fi
+        printf '[OTA] SHA-256 verified OK\n' >> "$log_f"
     fi
     if ! command -v unzip >/dev/null 2>&1; then
+        printf '[OTA] ERROR: unzip binary missing\n' >> "$log_f"
         rm -rf "$ota_dir"
         write_ota_state "error" 0 "$got" "${total:-$got}" "unzip tool missing." "unzip_missing" ""
         return 1
     fi
     if ! unzip -tq "$zip" >/dev/null 2>&1; then
+        printf '[OTA] ERROR: Corrupt zip archive\n' >> "$log_f"
         rm -rf "$ota_dir"
         write_ota_state "error" 0 "$got" "${total:-$got}" "Corrupt zip archive." "corrupt_zip" ""
         return 1
     fi
+    printf '[OTA] Zip integrity OK\n[OTA] Extracting AnyKernel3 installer...\n' >> "$log_f"
 
     write_ota_state "flashing" 100 "$got" "${total:-$got}" "Flashing kernel image..." "" ""
-    unzip -oq "$zip" "META-INF/com/google/android/update-binary" -d "$tmp" >/dev/null 2>&1 || {
+    unzip -oq "$zip" "META-INF/com/google/android/update-binary" -d "$tmp" >> "$log_f" 2>&1 || {
+        printf '[OTA] ERROR: update-binary not found\n' >> "$log_f"
         rm -rf "$ota_dir"
         write_ota_state "error" 0 "$got" "${total:-$got}" "Invalid AnyKernel3 package." "no_update_binary" ""
         return 1
     }
     chmod 0755 "$tmp/META-INF/com/google/android/update-binary"
-    if ! sh "$tmp/META-INF/com/google/android/update-binary" 3 1 "$zip" >/dev/null 2>&1; then
+    printf '[OTA] Running AnyKernel3...\n' >> "$log_f"
+    if ! sh "$tmp/META-INF/com/google/android/update-binary" 3 1 "$zip" >> "$log_f" 2>&1; then
+        printf '[OTA] ERROR: AnyKernel3 exited with failure\n' >> "$log_f"
         rm -rf "$ota_dir"
-        write_ota_state "error" 0 "$got" "${total:-$got}" "Kernel flash failed." "flash_failed" ""
+        write_ota_state "error" 0 "$got" "${total:-$got}" "Kernel flash failed — check log." "flash_failed" ""
         return 1
     fi
 
@@ -710,6 +723,7 @@ run_ota_worker() {
     [ -n "$tag" ] && printf '%s\n' "$tag" > "$OTA_TAG_FILE"
     update_mod_desc 0 ""
     rm -rf "$ota_dir"
+    printf '[OTA] Done! Reboot to boot %s.\n' "${tag:-new kernel}" >> "$log_f"
     write_ota_state "done" 100 "$got" "${total:-$got}" "Flashed — reboot to apply." "" "$tag"
 }
 
@@ -943,6 +957,11 @@ case "$1" in
             cat "$DATA_DIR/.ota_state"
         else
             echo '{"phase":"idle","pct":0,"got":0,"total":0,"msg":"","error":"","tag":""}'
+        fi
+        ;;
+    ota_flash_log)
+        if [ -r "$DATA_DIR/.ota_log" ]; then
+            sed 's/^ui_print //; s/^ui_print$//; /^progress /d; /^set_progress /d' "$DATA_DIR/.ota_log" | tr -d '\r' | tail -n 120
         fi
         ;;
     ota_flash)
