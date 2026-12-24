@@ -2798,6 +2798,8 @@ static void dw_mci_tasklet_func(unsigned long priv)
 				break;
 			}
 
+			dw_mci_stop_dma(host);
+			host->data = NULL;
 			set_bit(EVENT_DATA_COMPLETE, &host->completed_events);
 			err = dw_mci_data_complete(host, data);
 

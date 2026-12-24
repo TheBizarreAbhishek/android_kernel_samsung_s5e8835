@@ -21,6 +21,9 @@
 #include <trace/events/power.h>
 
 #include "power.h"
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+#include "boeffla_wl_blocker.h"
+#endif
 
 #ifndef CONFIG_SUSPEND
 suspend_state_t pm_suspend_target_state;
@@ -598,6 +601,11 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 	if (WARN_ONCE(wakeup_source_not_registered(ws),
 			"unregistered wakeup source\n"))
 		return;
+
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+	if (boeffla_wl_is_blocked(ws->name))
+		return;
+#endif
 
 	ws->active = true;
 	ws->active_count++;

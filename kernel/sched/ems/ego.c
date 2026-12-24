@@ -1207,9 +1207,15 @@ static int ego_start(struct cpufreq_policy *policy)
 	unsigned int cpu;
 
 	egp->pelt_margin		= DEFAULT_PELT_MARGIN;
-	egp->freq_update_delay_ns	= 4 * NSEC_PER_MSEC;
-	egp->up_rate_limit_ns		= 4 * NSEC_PER_MSEC;
-	egp->down_rate_limit_ns		= 4 * NSEC_PER_MSEC;
+	if (policy->cpu >= 4) {
+		egp->up_rate_limit_ns	= 2 * NSEC_PER_MSEC;
+		egp->down_rate_limit_ns	= 4 * NSEC_PER_MSEC;
+	} else {
+		egp->up_rate_limit_ns	= 4 * NSEC_PER_MSEC;
+		egp->down_rate_limit_ns	= 6 * NSEC_PER_MSEC;
+	}
+	egp->freq_update_delay_ns	= min(egp->up_rate_limit_ns,
+					      egp->down_rate_limit_ns);
 	egp->last_freq_update_time	= 0;
 	egp->next_freq			= 0;
 	egp->work_in_progress		= false;

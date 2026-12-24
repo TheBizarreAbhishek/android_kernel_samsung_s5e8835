@@ -331,3 +331,12 @@ config ENERGY_MODEL
 	  The exact usage of the energy model is subsystem-dependent.
 
 	  If in doubt, say N.
+
+config BOEFFLA_WL_BLOCKER
+	bool "Boeffla generic wakelock blocker driver"
+	depends on PM_SLEEP
+	default y
+	help
+	  This enables the Boeffla generic wakelock blocker, allowing userspace
+	  to block specific noisy kernel wakelocks via
+	  /sys/class/misc/boeffla_wakelock_blocker/wakelock_blocker.

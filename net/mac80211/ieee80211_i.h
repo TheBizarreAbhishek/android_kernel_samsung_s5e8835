@@ -49,7 +49,7 @@ struct ieee80211_local;
 
 /* Required encryption head and tailroom */
 #define IEEE80211_ENCRYPT_HEADROOM 8
-#define IEEE80211_ENCRYPT_TAILROOM 18
+#define IEEE80211_ENCRYPT_TAILROOM 26 /* current max: GMAC/CMAC-256 MME */
 
 /* power level hasn't been configured (or set to automatic) */
 #define IEEE80211_UNSET_POWER_LEVEL	INT_MIN
@@ -596,6 +596,7 @@ struct ieee80211_if_ibss {
 
 	spinlock_t incomplete_lock;
 	struct list_head incomplete_stations;
+	atomic_t incomplete_sta_count;
 
 	enum {
 		IEEE80211_IBSS_MLME_SEARCH,
@@ -610,6 +611,7 @@ struct ieee80211_if_ibss {
  * @wrkq_flags: OCB deferred task action
  * @incomplete_lock: delayed STA insertion lock
  * @incomplete_stations: list of STAs waiting for delayed insertion
+ * @incomplete_sta_count: pending entries and reserved allocations
  * @joined: indication if the interface is connected to an OCB network
  */
 struct ieee80211_if_ocb {
@@ -618,6 +620,7 @@ struct ieee80211_if_ocb {
 
 	spinlock_t incomplete_lock;
 	struct list_head incomplete_stations;
+	atomic_t incomplete_sta_count;
 
 	bool joined;
 };
@@ -1293,6 +1296,9 @@ struct ieee80211_local {
 	bool wowlan;
 
 	struct work_struct radar_detected_work;
+	struct work_struct compat_wiphy_work;
+	struct list_head compat_wiphy_work_list;
+	spinlock_t compat_wiphy_work_lock;
 
 	/* number of RX chains the hardware has */
 	u8 rx_chains;
@@ -2159,7 +2165,7 @@ int ieee80211_reconfig(struct ieee80211_local *local);
 void ieee80211_stop_device(struct ieee80211_local *local);
 
 int __ieee80211_suspend(struct ieee80211_hw *hw,
-			struct cfg80211_wowlan *wowlan);
+			struct cfg80211_wowlan *wowlan, bool reset);
 
 static inline int __ieee80211_resume(struct ieee80211_hw *hw)
 {
@@ -2528,5 +2534,27 @@ u32 ieee80211_calc_expected_tx_airtime(struct ieee80211_hw *hw,
 
 void ieee80211_init_frag_cache(struct ieee80211_fragment_cache *cache);
 void ieee80211_destroy_frag_cache(struct ieee80211_fragment_cache *cache);
+
+/* Compat wiphy_work shim so mac80211.ko loads against older stock vendor_dlkm cfg80211.ko */
+void mac80211_wiphy_work_queue(struct wiphy *wiphy, struct wiphy_work *work);
+void mac80211_wiphy_work_cancel(struct wiphy *wiphy, struct wiphy_work *work);
+void mac80211_wiphy_delayed_work_timer(struct timer_list *t);
+void mac80211_wiphy_delayed_work_queue(struct wiphy *wiphy,
+				       struct wiphy_delayed_work *dwork,
+				       unsigned long delay);
+void mac80211_wiphy_delayed_work_cancel(struct wiphy *wiphy,
+					struct wiphy_delayed_work *dwork);
+
+#define wiphy_work_queue mac80211_wiphy_work_queue
+#define wiphy_work_cancel mac80211_wiphy_work_cancel
+#define wiphy_delayed_work_timer mac80211_wiphy_delayed_work_timer
+#define wiphy_delayed_work_queue mac80211_wiphy_delayed_work_queue
+#define wiphy_delayed_work_cancel mac80211_wiphy_delayed_work_cancel
+#undef wiphy_delayed_work_init
+#define wiphy_delayed_work_init(dwork, fn) do {				\
+	struct wiphy_delayed_work *__dw = (dwork);			\
+	timer_setup(&__dw->timer, mac80211_wiphy_delayed_work_timer, 0); \
+	wiphy_work_init(&__dw->work, (fn));				\
+} while (0)
 
 #endif /* IEEE80211_I_H */

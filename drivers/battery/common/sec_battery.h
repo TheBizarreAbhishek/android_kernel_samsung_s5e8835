@@ -1289,6 +1289,7 @@ struct sec_battery_info {
 	bool srccap_transit;
 	int dc_check_cnt;
 	bool usb_slow_chg;
+	bool usb_fast_charge;
 	bool usb_bootcomplete;
 	unsigned int flash_state;
 	unsigned int mst_en;
@@ -1363,6 +1364,16 @@ extern int sec_bat_check_power_type(int max_chg_pwr, int pd_max_chg_pwr, int ct,
 extern void sec_bat_check_lrp_temp(struct sec_battery_info *battery, int ct, int ws, int siop_level, bool lcd_sts);
 extern void sec_bat_check_tx_temperature(struct sec_battery_info *battery);
 extern void sec_bat_change_default_current(struct sec_battery_info *battery, int cable_type, int input, int output);
+#define SEC_USB_FAST_CHARGE_MA	900
+static inline void sec_bat_get_usb_sdp_currents(struct sec_battery_info *battery, int *icl, int *fcc)
+{
+	*icl = battery->usb_fast_charge ?
+		max(battery->pdata->default_usb_input_current, SEC_USB_FAST_CHARGE_MA) :
+		battery->pdata->default_usb_input_current;
+	*fcc = battery->usb_fast_charge ?
+		max(battery->pdata->default_usb_charging_current, SEC_USB_FAST_CHARGE_MA) :
+		battery->pdata->default_usb_charging_current;
+}
 extern int sec_bat_set_charge(void *data, int chg_mode);
 extern int lr_predict_bat_temp(struct sec_battery_info *battery, int batt_temp, int sub_bat_temp);
 extern int get_chg_power_type(int ct, int ws, int pd_max_pw, int max_pw);
