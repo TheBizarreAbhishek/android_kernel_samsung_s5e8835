@@ -649,13 +649,13 @@ apply_zram_size() {
         return 1
     fi
     swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
-    echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon -p -2 /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
+    echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
     [ -w /sys/block/zram0/comp_algorithm ] && { echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true; }
     [ -w /sys/block/zram0/recomp_algorithm ] && { echo zstd > /sys/block/zram0/recomp_algorithm 2>/dev/null || true; }
     [ -w /sys/block/zram0/auto_recomp ] && { echo 1 > /sys/block/zram0/auto_recomp 2>/dev/null || true; }
     echo "$target" > /sys/block/zram0/disksize 2>/dev/null || { echo '{"ok":0,"error":"disksize_failed"}'; return 1; }
     mkswap /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"mkswap_failed"}'; return 1; }
-    swapon -p -2 /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"swapon_failed"}'; return 1; }
+    swapon /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"swapon_failed"}'; return 1; }
     echo "{\"ok\":1,\"size_gb\":$gb}"
     return 0
 }
