@@ -1745,7 +1745,7 @@
           <div class="ic green"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
           <div class="txt">
             <div class="t">Save Changes on Boot</div>
-            <div class="d">Off = live test mode until next reboot</div>
+            <div class="d">Off = always boot on Stock defaults</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="sw-persist" checked onchange="setPersist(this.checked)"><span></span></label>
@@ -2635,14 +2635,22 @@
       try { localStorage.setItem("bizarre_liquid_glass", on ? "1" : "0"); } catch (_) {}
     }
 
-    function setPersist(on) {
+    function setPersist(on, skipSave) {
       persistMode = !!on;
       const chip = document.getElementById("mode-chip");
-      chip.textContent = persistMode ? "Boot Save" : "Test Mode";
-      chip.classList.toggle("test", !persistMode);
+      if (chip) {
+        chip.textContent = persistMode ? "Boot Save" : "Test Mode";
+        chip.classList.toggle("test", !persistMode);
+      }
       const sw = document.getElementById("sw-persist");
       if (sw) sw.checked = persistMode;
-      toast(persistMode ? "Changes save on boot" : "Test mode: live until reboot");
+      if (!skipSave) {
+        localLockUntil = Date.now() + 1400;
+        if (HAS_KSU()) {
+          execKsu(`sh ${APPLY} set BOOT_SAVE ${persistMode ? 1 : 0} persist`).catch(() => {});
+        }
+        toast(persistMode ? "Boot Save ON — applied on boot" : "Boot Save OFF — next boot uses Stock");
+      }
     }
 
     function fmtMb(bytes) {
@@ -3423,6 +3431,9 @@
           syncOtaToggleUi();
         }
         if (d.OTA_TAG) uiState.otaTag = String(d.OTA_TAG);
+        if (d.BOOT_SAVE !== undefined) {
+          setPersist(Number(d.BOOT_SAVE) !== 0, true);
+        }
         const bgEl = document.getElementById("BOOTLOOP_GUARD");
         if (bgEl) bgEl.checked = Number(d.BOOTLOOP_GUARD) !== 0;
         const lgEl = document.getElementById("LIQUID_GLASS");

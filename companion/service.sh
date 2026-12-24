@@ -24,13 +24,13 @@ if [ -f "$CONF" ]; then
     . "$CONF"
 fi
 
-if [ "${BOOTLOOP_GUARD:-1}" = "0" ]; then
+if [ "${BOOT_SAVE:-1}" = "0" ]; then
+    # Boot Save is OFF — always boot cleanly on Stock defaults.
+    rm -f "$PENDING"
+elif [ "${BOOTLOOP_GUARD:-1}" = "0" ]; then
     rm -f "$PENDING"
     sh "$MODDIR/apply.sh" apply
-    exit 0
-fi
-
-if [ -f "$PENDING" ]; then
+elif [ -f "$PENDING" ]; then
     # Previous boot crashed within 45s after applying OC/UV/thermal; roll back safely.
     if [ -f "$CONF" ]; then
         for k in OC GPU_OC DSU_OC THERMAL_OC UV UV_LIT UV_BIG UV_DSU UV_GPU; do
@@ -44,15 +44,15 @@ if [ -f "$PENDING" ]; then
     rm -f "$PENDING"
     touch "$ROLLED_BACK"
     sh "$MODDIR/apply.sh" apply
-    exit 0
+else
+    touch "$PENDING"
+    sh "$MODDIR/apply.sh" apply
+    sleep 45
+    rm -f "$PENDING"
 fi
 
-touch "$PENDING"
-sh "$MODDIR/apply.sh" apply
-sleep 45
-rm -f "$PENDING"
-
-# Lightweight watcher: auto-switch TCP CC & qdisc when Wi-Fi <-> Cellular changes
+# Lightweight watcher: auto-switch TCP CC & qdisc when Wi-Fi <-> Cellular changes (only when Boot Save is ON)
+if [ "${BOOT_SAVE:-1}" != "0" ]; then
 (
     LAST_NET=""
     while true; do
@@ -64,6 +64,7 @@ rm -f "$PENDING"
         sleep 15
     done
 ) >/dev/null 2>&1 &
+fi
 
 # Background OTA check (25s after boot, then every 6h) — updates module.prop description without opening Companion
 (
