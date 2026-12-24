@@ -265,12 +265,25 @@
       border: 1px solid var(--line-2);
       background: var(--surface-2);
       color: var(--text);
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
+      padding: 0;
       border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
       font-size: 16px;
       line-height: 1;
       cursor: pointer;
+    }
+    .sheet-close svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2.2;
+      stroke-linecap: round;
     }
     .prof-card.selected {
       background: rgba(62, 139, 255, 0.1);
@@ -1797,7 +1810,7 @@
     <div class="sheet-grab"></div>
     <div class="sheet-head">
       <div class="sheet-title">Select Profile</div>
-      <button class="sheet-close" type="button" onclick="closeProfileSheet()">×</button>
+      <button class="sheet-close" type="button" onclick="closeProfileSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
     <div class="sec first"><span>Built-In Presets</span></div>
@@ -1868,7 +1881,7 @@
     <div class="sheet-grab"></div>
     <div class="sheet-head">
       <div class="sheet-title" id="freq-sheet-title">Cluster Max Freq</div>
-      <button class="sheet-close" type="button" onclick="closeFreqSheet()" aria-label="Close">×</button>
+      <button class="sheet-close" type="button" onclick="closeFreqSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="d" id="freq-sheet-sub" style="margin:-4px 2px 10px;">Shared clock domain — applies to all cores in cluster.</div>
     <div class="card" id="freq-sheet-list" style="max-height:52vh;overflow-y:auto;"></div>
@@ -1880,7 +1893,7 @@
     <div class="sheet-grab"></div>
     <div class="sheet-head">
       <div class="sheet-title">User Manual</div>
-      <button class="sheet-close" type="button" onclick="closeManualSheet()" aria-label="Close">×</button>
+      <button class="sheet-close" type="button" onclick="closeManualSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="d" style="margin:-4px 2px 10px;">Quick guide for Bizarre Kernel Companion (Galaxy M35 5G).</div>
 
@@ -1953,7 +1966,7 @@
         </div>
         <div class="ota-con-sub" id="ota-con-sub">Preparing OTA package...</div>
       </div>
-      <button class="sheet-close" id="ota-con-close" type="button" onclick="closeOtaConsole()" aria-label="Close" style="display:none;">×</button>
+      <button class="sheet-close" id="ota-con-close" type="button" onclick="closeOtaConsole()" aria-label="Close" style="display:none;"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px;font-family:var(--mono);">
       <span id="ota-prog-label" style="color:var(--text);">Preparing...</span>

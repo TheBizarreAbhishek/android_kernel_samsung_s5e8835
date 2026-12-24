@@ -988,7 +988,10 @@ case "$1" in
         ;;
     ota_flash_log)
         if [ -r "$DATA_DIR/.ota_log" ]; then
-            sed 's/^ui_print //; s/^ui_print$//; /^progress /d; /^set_progress /d' "$DATA_DIR/.ota_log" | tr -d '\r' | tail -n 120
+            tr -d '\r' < "$DATA_DIR/.ota_log" \
+                | sed -E '/^[[:space:]]*(progress|set_progress) /d; /TLS certificate validation not implemented/d; s/^[[:space:]]*ui_print[[:space:]]?//; /^[[:space:]]*inflating:/d; /^[[:space:]]*Archive:/d' \
+                | awk 'NF{blank=0; print; next} !blank{blank=1; print}' \
+                | tail -n 160
         fi
         ;;
     ota_flash)
