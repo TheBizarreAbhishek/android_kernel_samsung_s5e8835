@@ -1,7 +1,7 @@
 id=bizarre_companion
 name=Bizarre Kernel Companion
-version=v2.1.4
-versionCode=214
+version=v2.1.5
+versionCode=215
 author=Abhishek Babu
 description=Official companion app for Bizarre Kernel — tune performance, battery, network, and install updates.
 updateJson=https://raw.githubusercontent.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/android13-5.15/companion/update.json

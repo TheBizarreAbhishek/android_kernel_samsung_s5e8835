@@ -1,6 +1,6 @@
 {
-  "version": "v2.1.4",
-  "versionCode": 214,
-  "zipUrl": "https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/2026-12-25/Bizarre-Companion-v2.1.4.zip",
+  "version": "v2.1.5",
+  "versionCode": 215,
+  "zipUrl": "https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/2026-12-25/Bizarre-Companion-v2.1.5.zip",
   "changelog": "https://raw.githubusercontent.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/android13-5.15/companion/CHANGELOG.md"
 }
