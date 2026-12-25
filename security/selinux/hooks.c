@@ -6641,16 +6641,18 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 	if (error)
 		return error;
 
+	if (size && str[0] && str[0] != '\n' &&
+	    !strcmp(name, "current") &&
+	    (current_uid().val % 100000) >= 10000 &&
+	    selinux_is_hidden_ctx_probe(str, size))
+		return -EINVAL;
+
 	/* Obtain a SID for the context, if one was specified. */
 	if (size && str[0] && str[0] != '\n') {
 		if (str[size-1] == '\n') {
 			str[size-1] = 0;
 			size--;
 		}
-		if (!strcmp(name, "current") &&
-		    (current_uid().val % 100000) >= 10000 &&
-		    selinux_is_hidden_ctx_probe(str, size))
-			return -EINVAL;
 		error = security_context_to_sid(&selinux_state, value, size,
 						&sid, GFP_KERNEL);
 		if (error == -EINVAL && !strcmp(name, "fscreate")) {
