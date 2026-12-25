@@ -1336,19 +1336,1102 @@
       border-radius: 999px;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 28px rgba(0, 0, 0, 0.48);
     }
+
+    /* Unified Tricky Addon Enhanced Liquid Glass + Pill Design System */
+    :root {
+      --accent: #7c9cff;
+      --accent-rgb: 124, 156, 255;
+      --blue: var(--accent);
+      --blue-bg: rgba(var(--accent-rgb), 0.14);
+    }
+    .header {
+      padding: 4px 2px 6px;
+      margin-bottom: 12px;
+    }
+    .header-title h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.35px;
+    }
+    .mode-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .mode-pill.test {
+      background: rgba(255, 184, 0, 0.14);
+      border-color: rgba(255, 184, 0, 0.42);
+      color: #ffca52;
+    }
+    /* Smooth compact 42x22 toggles matching Tricky Addon Enhanced */
+    .sw { width: 42px; height: 22px; }
+    .sw span {
+      border-radius: 11px !important;
+      background: rgba(255, 255, 255, 0.10) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    }
+    .sw span::before {
+      width: 16px !important;
+      height: 16px !important;
+      top: 2px !important;
+      left: 2px !important;
+      border-radius: 8px !important;
+      transform: none !important;
+      transition: left 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.18s ease !important;
+    }
+    .sw input:checked + span {
+      background: rgba(var(--accent-rgb), 0.26) !important;
+      border-color: rgb(var(--accent-rgb)) !important;
+    }
+    .sw input:checked + span::before {
+      left: 22px !important;
+      transform: none !important;
+      background: rgb(var(--accent-rgb)) !important;
+    }
+    /* Spectrum Accent Bar */
+    .accent-spectrum-wrap {
+      padding: 10px 14px 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .accent-spectrum-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .accent-spectrum-bar {
+      position: relative;
+      width: 100%;
+      height: 36px;
+      border-radius: 999px;
+      background: linear-gradient(90deg,hsl(0,88%,56%),hsl(30,88%,56%),hsl(60,88%,56%),hsl(120,88%,56%),hsl(175,88%,56%),hsl(215,88%,56%),hsl(265,88%,56%),hsl(315,88%,56%),hsl(360,88%,56%));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.22);
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .accent-spectrum-thumb {
+      position: absolute;
+      top: 50%;
+      left: 44%;
+      width: 24px;
+      height: 40px;
+      transform: translate(-50%, -50%);
+      border-radius: 999px;
+      border: 2.5px solid #fff;
+      background: rgb(var(--accent-rgb));
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+    }
+    /* Upgraded Liquid Glass — zero per-card backdrop-filter (silky 120Hz, zero black tiles) */
+    body.liquid-glass::before {
+      background-image:
+        radial-gradient(620px circle at 12% 8%, rgba(var(--accent-rgb), 0.22), transparent 55%),
+        radial-gradient(540px circle at 92% 22%, rgba(92, 148, 255, 0.16), transparent 52%),
+        radial-gradient(680px circle at 78% 88%, rgba(var(--accent-rgb), 0.14), transparent 58%),
+        radial-gradient(520px circle at 18% 82%, rgba(168, 118, 255, 0.12), transparent 55%),
+        linear-gradient(180deg, #0b0c12 0%, #090a10 100%) !important;
+    }
+    body.liquid-glass .hero,
+    body.liquid-glass .card,
+    body.liquid-glass .mcard,
+    body.liquid-glass .core-box {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.05) 100%) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      border: 1px solid rgba(255, 255, 255, 0.15) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 8px 22px rgba(0, 0, 0, 0.24) !important;
+      border-radius: 16px !important;
+    }
+    body.liquid-glass .mode-pill {
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 100%) !important;
+      backdrop-filter: blur(24px) saturate(190%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px rgba(0, 0, 0, 0.26) !important;
+    }
+    body.liquid-glass .btn {
+      border-radius: 12px !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      background: rgba(255, 255, 255, 0.06) !important;
+    }
+    body.liquid-glass .btn.primary {
+      background: rgba(var(--accent-rgb), 0.18) !important;
+      border-color: rgba(var(--accent-rgb), 0.48) !important;
+      color: rgb(var(--accent-rgb)) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20) !important;
+    }
+    body.liquid-glass .pill.active,
+    body.liquid-glass .uv-preset.active {
+      background: rgba(var(--accent-rgb), 0.20) !important;
+      border: 1px solid rgba(var(--accent-rgb), 0.42) !important;
+      color: rgb(var(--accent-rgb)) !important;
+    }
+    body.liquid-glass .live-dot {
+      background: var(--sec) !important;
+      box-shadow: none !important;
+    }
+    body.liquid-glass .nav-btn.active .nav-pill {
+      background: rgba(var(--accent-rgb), 0.20) !important;
+      color: rgb(var(--accent-rgb)) !important;
+      border: 1px solid rgba(var(--accent-rgb), 0.36);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+    body.liquid-glass .nav-btn.active { color: rgb(var(--accent-rgb)) !important; }
+    /* Blur app background whenever any sheet or modal opens */
+    body:has(.sheet.open) > .header,
+    body:has(.sheet.open) > .panes,
+    body:has(.sheet.open) > .bottom-nav,
+    body:has(.modal-backdrop.open) > .header,
+    body:has(.modal-backdrop.open) > .panes,
+    body:has(.modal-backdrop.open) > .bottom-nav {
+      filter: blur(10px) brightness(0.76);
+      transition: filter 0.18s ease;
+    }
+    .sheet-backdrop.open,
+    .modal-backdrop.open {
+      background: rgba(6, 8, 14, 0.48) !important;
+      backdrop-filter: blur(14px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+    }
+    /* Crisp bottom 14px rounded-square toast pill matching Tricky Addon Enhanced */
+    .toast {
+      bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+      padding: 12px 18px !important;
+      border-radius: 14px !important;
+      background: rgba(20, 22, 32, 0.90) !important;
+      backdrop-filter: blur(22px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 10px 30px rgba(0, 0, 0, 0.42) !important;
+      font-size: 13px !important;
+      z-index: 9999 !important;
+    }
+    /* NoMount-Suite Material 3 Design System (Blue -> Teal + Light/Dark + Capsule Dock) */
+    :root {
+      --surf: #0f1217;
+      --sc-low: #151922;
+      --sc: #191e28;
+      --sc-hi: #222836;
+      --sc-max: #2b3240;
+      --on: #e4e8f2;
+      --onv: #aeb6c7;
+      --outl: #8b94ab;
+      --outlv: #2b3342;
+      --pri: #a9c0ff;
+      --pri-c: #22305c;
+      --on-pri-c: #d8e2ff;
+      --sec: #57e6c3;
+      --sec-c: #10352f;
+      --on-sec-c: #a3f0dc;
+      --grad: linear-gradient(135deg, #a9c0ff, #7c9cff 52%, #57e6c3);
+      --accent: #7c9cff;
+      --accent-rgb: 124, 156, 255;
+      --bg: var(--surf);
+      --surface: var(--sc);
+      --card: var(--sc);
+      --text: var(--on);
+      --muted: var(--onv);
+      --dim: var(--outl);
+      --blue: var(--pri);
+      --blue-bg: var(--pri-c);
+      --green: var(--sec);
+    }
+    html[data-theme="light"] {
+      --surf: #f4f6fc;
+      --sc-low: #ffffff;
+      --sc: #ffffff;
+      --sc-hi: #eaeef8;
+      --sc-max: #ffffff;
+      --on: #101725;
+      --onv: #515a70;
+      --outl: #5c6579;
+      --outlv: #dde3ef;
+      --pri: #3f63e0;
+      --pri-c: #dde3ff;
+      --on-pri-c: #17307f;
+      --sec: #0f9e84;
+      --sec-c: #d3f3ea;
+      --on-sec-c: #0a5f4f;
+      --grad: linear-gradient(135deg, #5a7ce8, #3f63e0 52%, #0f9e84);
+    }
+    body {
+      background: var(--surf) !important;
+      color: var(--on) !important;
+      padding-bottom: calc(108px + env(safe-area-inset-bottom)) !important;
+    }
+    body.liquid-glass {
+      background: var(--surf) !important;
+    }
+    body.liquid-glass::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-color: #0b0f18;
+      background-image:
+        radial-gradient(680px 440px at 8% -4%, rgba(124, 156, 255, 0.28), transparent 62%),
+        radial-gradient(600px 420px at 96% 18%, rgba(87, 230, 195, 0.16), transparent 58%),
+        radial-gradient(640px 460px at 42% 96%, rgba(124, 156, 255, 0.14), transparent 62%) !important;
+    }
+    html[data-theme="light"] body {
+      background: var(--surf) !important;
+    }
+    html[data-theme="light"] body.liquid-glass::before {
+      background-color: #eef2fa;
+      background-image:
+        radial-gradient(680px 440px at 8% -4%, rgba(63, 99, 224, 0.18), transparent 62%),
+        radial-gradient(600px 420px at 96% 18%, rgba(15, 158, 132, 0.14), transparent 58%),
+        radial-gradient(640px 460px at 42% 96%, rgba(63, 99, 224, 0.10), transparent 62%) !important;
+    }
+
+    /* Clean Material 3 top app bar (no left icon box) */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: max(14px, env(safe-area-inset-top)) 4px 12px;
+      margin-bottom: 6px;
+      background: var(--surf);
+    }
+    body.liquid-glass .header {
+      background: rgba(11, 15, 24, 0.62);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    html[data-theme="light"] body.liquid-glass .header {
+      background: rgba(238, 242, 250, 0.68);
+      border-bottom: 1px solid rgba(20, 32, 64, 0.08);
+    }
+    .header-title { min-width: 0; flex: 1 1 auto; }
+    .header-title h1 {
+      font-size: 20px !important;
+      font-weight: 560 !important;
+      letter-spacing: -0.25px !important;
+      color: var(--on) !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kline {
+      margin-top: 2px;
+      font-size: 12px !important;
+      color: var(--onv) !important;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-dot {
+      width: 7px !important;
+      height: 7px !important;
+      background: var(--sec) !important;
+      box-shadow: none !important;
+      flex: none;
+    }
+    .h-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+    .nm-iconbtn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--sc-hi);
+      color: var(--onv);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex: none;
+      transition: transform 0.1s, background 0.18s, color 0.18s;
+    }
+    .nm-iconbtn:active { transform: scale(0.92); }
+    .nm-iconbtn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+    .nm-iconbtn .ico-moon { display: none; }
+    html[data-theme="light"] .nm-iconbtn .ico-sun { display: none; }
+    html[data-theme="light"] .nm-iconbtn .ico-moon { display: block; }
+    .mode-pill {
+      height: 36px !important;
+      padding: 0 13px !important;
+      border-radius: 999px !important;
+      border: 0 !important;
+      background: var(--sc-hi) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: none !important;
+      color: var(--on) !important;
+      font-size: 11.5px !important;
+      font-weight: 640 !important;
+    }
+    body.liquid-glass .mode-pill,
+    body.liquid-glass .nm-iconbtn {
+      background: rgba(255, 255, 255, 0.10) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      backdrop-filter: blur(16px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .mode-pill,
+    html[data-theme="light"] body.liquid-glass .nm-iconbtn {
+      background: rgba(255, 255, 255, 0.62) !important;
+      border-color: rgba(20, 32, 64, 0.12) !important;
+      box-shadow: inset 0 1px 0 #fff !important;
+    }
+    .mode-pill.test,
+    body.liquid-glass .mode-pill.test {
+      background: var(--pri-c) !important;
+      color: var(--on-pri-c) !important;
+      border-color: rgba(124, 156, 255, 0.35) !important;
+    }
+
+    /* Clean Material 3 section headers (no green dash/rule) */
+    .sec {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      margin: 20px 4px 9px !important;
+      padding: 0 !important;
+      font-size: 11.5px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.08em !important;
+      text-transform: uppercase !important;
+      color: var(--onv) !important;
+      opacity: 1 !important;
+    }
+    .sec > span:first-child {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sec > span:first-child::before {
+      display: none !important;
+      content: none !important;
+    }
+    .sec.first { margin-top: 6px !important; }
+
+    /* Material 3 solid tonal cards (Matte) vs frosted translucent glass (Liquid Glass) */
+    .card {
+      background: var(--sc) !important;
+      border: 0 !important;
+      border-radius: 24px !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      margin-bottom: 12px !important;
+      overflow: hidden;
+    }
+    body.liquid-glass .card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.34) !important;
+      backdrop-filter: blur(22px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    }
+    html[data-theme="light"] .card {
+      box-shadow: 0 2px 10px rgba(20, 32, 64, 0.06) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.44)) !important;
+      border: 1px solid rgba(20, 32, 64, 0.10) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 22px rgba(20, 32, 64, 0.10) !important;
+    }
+    .row {
+      padding: 13px 16px !important;
+      border-top: 1px solid var(--outlv) !important;
+    }
+    .row:first-child { border-top: none !important; }
+    .row .txt .t { font-size: 14.5px !important; font-weight: 540 !important; color: var(--on) !important; }
+    .row .txt .d { font-size: 12px !important; color: var(--onv) !important; margin-top: 2px !important; opacity: 1 !important; }
+    .row .txt .d:empty { display: none !important; }
+    .ic {
+      width: 38px !important;
+      height: 38px !important;
+      border-radius: 13px !important;
+      background: linear-gradient(145deg, rgba(124, 156, 255, 0.24), rgba(87, 230, 195, 0.14)) !important;
+      color: #cdd9ff !important;
+      border: 0 !important;
+    }
+    html[data-theme="light"] .ic {
+      background: linear-gradient(145deg, rgba(63, 99, 224, 0.16), rgba(15, 158, 132, 0.11)) !important;
+      color: #23367e !important;
+    }
+    .ic.green { background: var(--sec-c) !important; color: var(--on-sec-c) !important; }
+    .ic.amber { background: var(--pri-c) !important; color: var(--on-pri-c) !important; }
+    .ic.rose { background: rgba(248, 113, 122, 0.16) !important; color: #ffadb3 !important; }
+    .ic.neutral { background: var(--sc-hi) !important; color: var(--onv) !important; }
+
+    /* Row-wise Material 3 Core & Telemetry rows */
+    .core-list { padding: 0; }
+    .core-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 17px 16px;
+      border-top: 1px solid var(--outlv);
+      user-select: none;
+      -webkit-user-select: none;
+      transition: opacity 0.16s ease;
+    }
+    .core-row:first-child { border-top: none; }
+    .core-row.off { opacity: 0.56; }
+    .core-row-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .core-row-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .core-row-name {
+      font-size: 14.5px;
+      font-weight: 560;
+      color: var(--on);
+      letter-spacing: -0.1px;
+    }
+    .core-row-freq {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--onv);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .core-row .core-bar {
+      height: 5px;
+      margin-top: 2px;
+      border-radius: 999px;
+      background: var(--sc-hi);
+      overflow: hidden;
+    }
+    .core-row .core-bar > i {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--pri);
+      transition: width 0.25s ease;
+    }
+    .core-row.big .core-bar > i { background: var(--sec); }
+    .core-row.off .core-bar > i { background: var(--outl); }
+    .core-row .sw { flex: none; }
+    .core-row .sw input:disabled + span { opacity: 0.55; cursor: not-allowed; }
+
+    .tele-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 16px;
+      border-top: 1px solid var(--outlv);
+    }
+    .tele-row:first-child { border-top: none; }
+    .tele-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .tele-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tele-name {
+      font-size: 14.5px;
+      font-weight: 560;
+      color: var(--on);
+    }
+    .tele-sub {
+      font-size: 12px;
+      color: var(--onv);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tele-sub:empty { display: none; }
+    .tele-bar {
+      height: 3px;
+      margin-top: 2px;
+      border-radius: 999px;
+      background: var(--sc-hi);
+      overflow: hidden;
+    }
+    .tele-bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--pri);
+      transition: width 0.25s ease;
+    }
+    .tele-val {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 650;
+      color: var(--on);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex: none;
+    }
+
+    /* Samsung One UI split-row vertical divider left of toggle */
+    .oneui-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--outlv);
+      flex: none;
+      margin: 0 2px;
+      border-radius: 1px;
+    }
+    .row .lead.tap {
+      cursor: pointer;
+      padding: 2px 0;
+      border-radius: 10px;
+    }
+    .row .lead.tap:active { opacity: 0.7; }
+
+    /* Clean Hero / Profile Card (matching M3 24px radius on all 4 corners) */
+    .hero {
+      position: relative !important;
+      overflow: hidden !important;
+      padding: 18px 16px 16px !important;
+      margin-bottom: 14px !important;
+      border: 1px solid var(--outlv) !important;
+      border-radius: 24px !important;
+      background: var(--sc) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+    .hero::before {
+      display: none !important;
+      content: none !important;
+    }
+    body.liquid-glass .hero {
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      background: linear-gradient(145deg, rgba(124, 156, 255, 0.18), rgba(255, 255, 255, 0.04) 72%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 24px rgba(0, 0, 0, 0.34) !important;
+      backdrop-filter: blur(22px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    }
+    html[data-theme="light"] .hero {
+      background: var(--sc) !important;
+      border-color: var(--outlv) !important;
+      box-shadow: 0 2px 10px rgba(20, 32, 64, 0.06) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .hero {
+      background: linear-gradient(145deg, rgba(63, 99, 224, 0.14), rgba(255, 255, 255, 0.62) 72%) !important;
+      border-color: rgba(20, 32, 64, 0.12) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 22px rgba(20, 32, 64, 0.10) !important;
+    }
+    .hero-k {
+      font-size: 11px !important;
+      letter-spacing: 0.10em !important;
+      text-transform: uppercase !important;
+      color: var(--onv) !important;
+      opacity: 1 !important;
+    }
+    .hero-v {
+      font-size: 24px !important;
+      font-weight: 560 !important;
+      letter-spacing: -0.4px !important;
+      color: var(--on) !important;
+      background: none !important;
+      -webkit-background-clip: border-box !important;
+      background-clip: border-box !important;
+    }
+    html[data-theme="light"] .hero-v {
+      color: var(--on) !important;
+      background: none !important;
+    }
+    .hero-chip {
+      border: 0 !important;
+      border-radius: 9px !important;
+      padding: 5px 10px !important;
+      font-size: 11px !important;
+      font-weight: 660 !important;
+      background: var(--sc-hi) !important;
+      color: var(--onv) !important;
+    }
+    .hero-chip.on {
+      background: var(--pri-c) !important;
+      color: var(--on-pri-c) !important;
+    }
+    .hero-row {
+      display: grid !important;
+      grid-template-columns: repeat(4, 1fr) !important;
+      gap: 8px !important;
+      margin-top: 14px !important;
+      padding: 0 !important;
+      border: 0 !important;
+    }
+    .hero-row > div {
+      background: var(--sc-hi);
+      border-radius: 14px;
+      padding: 9px 8px;
+      text-align: center;
+    }
+    body.liquid-glass .hero-row > div { background: rgba(255, 255, 255, 0.08); }
+    html[data-theme="light"] .hero-row > div { background: var(--sc-hi); }
+    html[data-theme="light"] body.liquid-glass .hero-row > div { background: rgba(255, 255, 255, 0.62); }
+    .hero-row .hr-k { font-size: 10.5px; color: var(--onv); }
+    .hero-row .hr-v { font-family: var(--mono); font-size: 13.5px; font-weight: 650; margin-top: 3px; color: var(--on); }
+    .hero-row > div:first-child .hr-v { color: #a9c0ff; }
+    html[data-theme="light"] .hero-row > div:first-child .hr-v { color: #2b47ab; }
+    .hero-temps {
+      margin-top: 10px !important;
+      padding: 8px 8px !important;
+      border-radius: 14px !important;
+      background: var(--sc-hi) !important;
+      border: 0 !important;
+      gap: 6px !important;
+    }
+    body.liquid-glass .hero-temps { background: rgba(255, 255, 255, 0.07) !important; }
+    html[data-theme="light"] .hero-temps { background: var(--sc-hi) !important; }
+    html[data-theme="light"] body.liquid-glass .hero-temps { background: rgba(255, 255, 255, 0.56) !important; }
+    .ht {
+      background: var(--sc-max) !important;
+      border: 0 !important;
+      border-radius: 10px !important;
+      padding: 6px 5px !important;
+      box-shadow: none !important;
+    }
+    .ht span { color: var(--on) !important; font-family: var(--mono); font-size: 11px; font-weight: 600; }
+    body.liquid-glass .ht {
+      background: rgba(255, 255, 255, 0.08) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    }
+    html[data-theme="light"] .ht {
+      background: #ffffff !important;
+      border: 1px solid var(--outlv) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .ht {
+      background: rgba(255, 255, 255, 0.78) !important;
+      border: 1px solid rgba(20, 32, 64, 0.10) !important;
+    }
+    html[data-theme="light"] .ht.cool span { color: #0a5f4f !important; }
+    html[data-theme="light"] .ht.warm span { color: #8a5308 !important; }
+    html[data-theme="light"] .ht.hot span { color: #9d2b33 !important; }
+
+    /* Telemetry & Core Tiles */
+    .mcard,
+    .core-box {
+      background: var(--sc) !important;
+      border: 0 !important;
+      border-radius: 20px !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      padding: 13px 14px !important;
+    }
+    body.liquid-glass .mcard,
+    body.liquid-glass .core-box {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(0, 0, 0, 0.30) !important;
+      backdrop-filter: blur(20px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    }
+    html[data-theme="light"] .mcard,
+    html[data-theme="light"] .core-box {
+      box-shadow: 0 2px 10px rgba(20, 32, 64, 0.06) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .mcard,
+    html[data-theme="light"] body.liquid-glass .core-box {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.44)) !important;
+      border: 1px solid rgba(20, 32, 64, 0.10) !important;
+      box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(20, 32, 64, 0.08) !important;
+    }
+    .mcard .msub:empty { display: none !important; }
+    .mchip, .tag {
+      border: 0 !important;
+      border-radius: 9px !important;
+      background: var(--sc-hi) !important;
+      color: var(--onv) !important;
+      font-weight: 640 !important;
+      padding: 4px 9px !important;
+    }
+    .tag.no { background: rgba(248, 113, 122, 0.16) !important; color: #ffadb3 !important; }
+
+    /* Buttons & Inputs matching NoMount */
+    .btn,
+    body.liquid-glass .btn {
+      border: 0 !important;
+      border-radius: 14px !important;
+      background: var(--sc-hi) !important;
+      color: var(--on) !important;
+      font-weight: 620 !important;
+      box-shadow: none !important;
+    }
+    .btn.primary,
+    body.liquid-glass .btn.primary {
+      background: var(--grad) !important;
+      color: #08101c !important;
+      font-weight: 680 !important;
+      box-shadow: none !important;
+    }
+    html[data-theme="light"] .btn.primary,
+    html[data-theme="light"] body.liquid-glass .btn.primary {
+      background: linear-gradient(135deg, #3f63e0, #2d6fb4 45%, #0a7a66) !important;
+      color: #ffffff !important;
+    }
+    .btn.danger {
+      background: rgba(248, 113, 122, 0.12) !important;
+      color: #ffd7d9 !important;
+    }
+    html[data-theme="light"] .btn.danger {
+      background: rgba(200, 60, 70, 0.10) !important;
+      color: #9d2b33 !important;
+    }
+    select, input[type="text"] {
+      background: var(--sc-hi) !important;
+      color: var(--on) !important;
+      border: 1px solid var(--outlv) !important;
+      border-radius: 14px !important;
+    }
+    .pill, .uv-preset {
+      background: transparent !important;
+      color: var(--onv) !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+    }
+    .pill.active,
+    .uv-preset.active,
+    body.liquid-glass .pill.active,
+    body.liquid-glass .uv-preset.active {
+      background: linear-gradient(145deg, rgba(124, 156, 255, 0.28), rgba(87, 230, 195, 0.16)) !important;
+      border: 0 !important;
+      color: var(--on) !important;
+      font-weight: 650 !important;
+    }
+    .seg {
+      background: var(--sc-hi) !important;
+      border: 1px solid var(--outlv) !important;
+      border-radius: 16px !important;
+      padding: 3px !important;
+    }
+    .sw span {
+      background: var(--sc-max) !important;
+      border: 1px solid var(--outlv) !important;
+    }
+    .sw input:checked + span {
+      background: linear-gradient(135deg, rgba(124, 156, 255, 0.38), rgba(87, 230, 195, 0.32)) !important;
+      border-color: var(--pri) !important;
+    }
+    .sw input:checked + span::before {
+      background: var(--sec) !important;
+    }
+    .sheet, .modal-box {
+      background: var(--sc-low) !important;
+      border: 1px solid var(--outlv) !important;
+      border-radius: 28px 28px 0 0 !important;
+    }
+    .modal-box { border-radius: 28px !important; }
+    .zram-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--outlv);
+    }
+    .zram-stat-k { font-size: 10.5px; color: var(--onv); }
+    .zram-stat-v { font-family: var(--mono); font-size: 12.5px; margin-top: 1px; color: var(--on); }
+
+    /* Exact NoMount Suite Nav Bar:
+       - Default (Matte): flat edge-anchored dock, 2-row grid per item, 56x30 pill behind icon only
+       - Liquid Glass: NoMount floating frosted capsule with travelling spring #nm-navpill (no glow) */
+    .bottom-nav {
+      position: fixed !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      transform: none !important;
+      width: 100% !important;
+      max-width: none !important;
+      gap: 0 !important;
+      padding: 8px 4px calc(8px + env(safe-area-inset-bottom)) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-around !important;
+      border: 0 !important;
+      border-top: 1px solid var(--outlv) !important;
+      border-radius: 0 !important;
+      background: var(--sc-low) !important;
+      box-shadow: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      z-index: 60 !important;
+    }
+    .bottom-nav::before { display: none; }
+    #nm-navpill { display: none; }
+
+    /* Dock mode button: exact NoMount 2-row grid (30px pill cell + label) */
+    .nav-btn {
+      -webkit-tap-highlight-color: transparent;
+      position: relative !important;
+      z-index: 1 !important;
+      display: grid !important;
+      grid-template-columns: 1fr !important;
+      grid-template-rows: 30px auto !important;
+      align-content: center !important;
+      justify-items: center !important;
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      height: auto !important;
+      min-height: 56px !important;
+      padding: 5px 0 4px !important;
+      gap: 5px 0 !important;
+      border: 1px solid transparent !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      color: var(--onv) !important;
+      font: 600 11.5px/1 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important;
+      letter-spacing: 0.01em !important;
+      transition: color 0.2s ease, transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    .nav-btn:active { transform: scale(0.93); }
+    .nav-btn::before {
+      content: "";
+      grid-area: 1 / 1;
+      align-self: center;
+      width: 56px;
+      max-width: 100%;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid rgba(124, 156, 255, 0.48);
+      background: linear-gradient(135deg, rgba(124, 156, 255, 0.42), rgba(87, 230, 195, 0.26));
+      opacity: 0;
+      transform: scaleX(0.35);
+      transition: opacity 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+    }
+    .nav-btn.active::before {
+      opacity: 1;
+      transform: none;
+    }
+    html[data-theme="light"] .nav-btn::before {
+      border-color: rgba(63, 99, 224, 0.30);
+      background: linear-gradient(135deg, rgba(63, 99, 224, 0.16), rgba(15, 158, 132, 0.13));
+    }
+    .nav-btn .nav-pill {
+      grid-area: 1 / 1;
+      align-self: center;
+      position: relative;
+      z-index: 1;
+      width: 56px !important;
+      height: 30px !important;
+      padding: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+    .nav-btn .nav-dot {
+      top: 3px;
+      right: 12px;
+      border-color: var(--sc-low);
+    }
+    .nav-btn svg {
+      width: 21px !important;
+      height: 21px !important;
+      stroke: currentColor;
+      filter: none !important;
+      transition: transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1);
+    }
+    .nav-btn > span:last-child {
+      grid-area: 2 / 1;
+      margin-top: 0;
+      font-size: 11.5px;
+    }
+    .nav-btn.active {
+      color: var(--on) !important;
+    }
+    .nav-btn.active svg {
+      stroke: url(#nmNavGrad) !important;
+      transform: none;
+      filter: none !important;
+    }
+    html[data-theme="light"] .nav-btn { color: #5b6479 !important; }
+    html[data-theme="light"] .nav-btn.active { color: var(--on) !important; }
+    html[data-theme="light"] .nav-btn.active svg {
+      stroke: url(#nmNavGradLight) !important;
+    }
+    .nav-btn.active > span:last-child {
+      background-image: linear-gradient(135deg, #ffffff, #cfe0ff 60%, #9df0dc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent !important;
+    }
+    html[data-theme="light"] .nav-btn.active > span:last-child {
+      background-image: linear-gradient(135deg, #17307f, #0a5f4f);
+    }
+
+    /* Liquid Glass mode: exact NoMount floating capsule bar */
+    body.liquid-glass .bottom-nav {
+      left: 50% !important;
+      right: auto !important;
+      bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+      transform: translateX(-50%) !important;
+      width: auto !important;
+      max-width: calc(100% - 32px) !important;
+      gap: 4px !important;
+      padding: 7px !important;
+      border-radius: 26px !important;
+      border: 1px solid rgba(255, 255, 255, 0.085) !important;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
+        linear-gradient(180deg, rgba(21, 25, 34, 0.62), rgba(15, 18, 23, 0.72)) !important;
+      backdrop-filter: blur(24px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+      box-shadow:
+        0 14px 38px rgba(0, 0, 0, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35) !important;
+      justify-content: center !important;
+    }
+    body.liquid-glass .bottom-nav::before {
+      display: block;
+      content: "";
+      position: absolute;
+      inset: 0 14% auto 14%;
+      height: 1px;
+      border-radius: 1px;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
+    }
+    html[data-theme="light"] body.liquid-glass .bottom-nav {
+      border-color: rgba(16, 26, 48, 0.105) !important;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52)),
+        linear-gradient(180deg, rgba(236, 240, 250, 0.60), rgba(226, 232, 245, 0.70)) !important;
+      box-shadow:
+        0 14px 34px rgba(20, 32, 64, 0.18),
+        0 2px 8px rgba(20, 32, 64, 0.10),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        inset 0 -1px 0 rgba(16, 26, 48, 0.10) !important;
+    }
+    html[data-theme="light"] body.liquid-glass .bottom-nav::before {
+      background: linear-gradient(90deg, transparent, rgba(16, 26, 48, 0.14), transparent);
+    }
+    body.liquid-glass #nm-navpill {
+      display: block;
+      position: absolute;
+      left: 0;
+      top: 7px;
+      z-index: 0;
+      width: 0;
+      height: 58px;
+      border-radius: 19px;
+      opacity: 0;
+      pointer-events: none;
+      border: 1px solid rgba(124, 156, 255, 0.55);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.02)),
+        linear-gradient(135deg, rgba(124, 156, 255, 0.42), rgba(87, 230, 195, 0.28));
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.38),
+        inset 0 -2px 7px rgba(0, 0, 0, 0.30) !important;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1.55, 0.36, 1),
+        width 0.46s cubic-bezier(0.22, 1.62, 0.38, 1),
+        opacity 0.2s ease;
+    }
+    body.liquid-glass #nm-navpill.noanim { transition: none; }
+    html[data-theme="light"] body.liquid-glass #nm-navpill {
+      border-color: rgba(63, 99, 224, 0.45);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.15)),
+        linear-gradient(135deg, rgba(63, 99, 224, 0.30), rgba(15, 158, 132, 0.22));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+    }
+    body.liquid-glass .nav-btn {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex: 0 0 auto !important;
+      min-width: 64px !important;
+      height: 58px !important;
+      padding: 0 10px !important;
+      gap: 4px !important;
+      border-radius: 19px !important;
+      font-size: 11px !important;
+    }
+    body.liquid-glass .nav-btn::before { display: none !important; }
+    body.liquid-glass .nav-btn .nav-pill {
+      width: auto !important;
+      height: auto !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    body.liquid-glass .nav-btn .nav-dot {
+      top: -2px;
+      right: -5px;
+      border-color: rgba(15, 18, 23, 0.85);
+    }
+    body.liquid-glass .nav-btn > span:last-child { font-size: 11px; }
+    body.liquid-glass .nav-btn.active { color: var(--on) !important; }
+    body.liquid-glass .nav-btn.active svg {
+      transform: translateY(-0.5px) scale(1.06);
+      filter: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nav-btn, .nav-btn::before, .nav-btn svg { transition: none !important; }
+      body.liquid-glass #nm-navpill { transition: opacity 0.2s ease !important; }
+    }
+    .toast,
+    body.liquid-glass .toast.show {
+      bottom: calc(92px + env(safe-area-inset-bottom)) !important;
+      background: var(--sc-max) !important;
+      border: 1px solid var(--outlv) !important;
+      color: var(--on) !important;
+      border-radius: 16px !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.30) !important;
+    }
   </style>
 </head>
 <body>
 
   <header class="header">
     <div class="header-title">
-      <h1>Bizarre Kernel Companion</h1>
+      <h1>Bizarre Companion</h1>
       <div class="kline">
         <span class="live-dot"></span>
-        <span id="kver">Loading kernel info...</span>
+        <span id="kver">Loading...</span>
       </div>
     </div>
-    <button class="mode-pill" id="mode-chip" onclick="setPersist(!persistMode)">Boot Save</button>
+    <div class="h-actions">
+      <button class="nm-iconbtn" id="nm-theme-btn" type="button" onclick="toggleNmTheme()" aria-label="Toggle theme">
+        <svg class="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.4 12h2.4M19.2 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.4 8.4 0 1 0 10.5 10.5z"/></svg>
+      </button>
+      <button class="mode-pill" id="mode-chip" onclick="setPersist(!persistMode)">Boot Save</button>
+    </div>
   </header>
 
   <div class="panes" style="position:relative;">
@@ -1362,7 +2445,7 @@
     <button class="hero" type="button" onclick="openProfileSheet()">
       <div class="hero-top">
         <div>
-          <div class="hero-k">Active Profile • Tap to switch</div>
+          <div class="hero-k">Profile</div>
           <div class="hero-v" id="hero-state">Stock</div>
         </div>
         <div class="hero-right">
@@ -1384,38 +2467,41 @@
       </div>
     </button>
 
-    <div class="sec first"><span>Overclock &amp; Thermals</span></div>
+    <div class="sec first"><span>Performance</span></div>
     <div class="card">
       <div class="row">
-        <div class="lead">
+        <div class="lead tap" onclick="openFreqSheet(4)">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
           <div class="txt">
             <div class="t">CPU Overclock <span class="tag no" id="u-oc" style="display:none;">Unsupported</span></div>
-            <div class="d">Safe OC default (2.11 / 2.59 GHz) • hold cores for max</div>
+            <div class="d" id="cpu-oc-sub">2.11 / 2.59 GHz</div>
           </div>
         </div>
+        <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw"><input type="checkbox" id="OC" onchange="setOpt('OC', this.checked ? 1 : 0)"><span></span></label>
       </div>
 
       <div class="row">
-        <div class="lead" style="cursor:pointer;" onclick="openDomainSheet('gpu')">
+        <div class="lead tap" onclick="openDomainSheet('gpu')">
           <div class="ic"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
           <div class="txt">
             <div class="t">GPU Overclock <span class="tag no" id="u-gpu" style="display:none;">Unsupported</span></div>
-            <div class="d" id="gpu-oc-sub">1053 MHz Mali-G68 (stock 949) • Tap to cap</div>
+            <div class="d" id="gpu-oc-sub">949 MHz</div>
           </div>
         </div>
+        <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw"><input type="checkbox" id="GPU_OC" onchange="setOpt('GPU_OC', this.checked ? 1 : 0)"><span></span></label>
       </div>
 
       <div class="row">
-        <div class="lead" style="cursor:pointer;" onclick="openDomainSheet('dsu')">
+        <div class="lead tap" onclick="openDomainSheet('dsu')">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 16H5a4 4 0 0 1 0-8h1"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
           <div class="txt">
             <div class="t">DSU Overclock <span class="tag no" id="u-dsu" style="display:none;">Unsupported</span></div>
-            <div class="d" id="dsu-oc-sub">1536 MHz Safe OC (stock 1196) • Tap to cap</div>
+            <div class="d" id="dsu-oc-sub">1196 MHz</div>
           </div>
         </div>
+        <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw"><input type="checkbox" id="DSU_OC" onchange="setOpt('DSU_OC', this.checked ? 1 : 0)"><span></span></label>
       </div>
 
@@ -1423,8 +2509,8 @@
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
           <div class="txt">
-            <div class="t">+5°C Thermal Headroom <span class="tag no" id="u-thermal" style="display:none;">Unsupported</span></div>
-            <div class="d">80/90°C CPU &amp; 93°C GPU limits</div>
+            <div class="t">Thermal +5°C <span class="tag no" id="u-thermal" style="display:none;">Unsupported</span></div>
+            <div class="d">80 / 90 / 93°C</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="THERMAL_OC" onchange="setOpt('THERMAL_OC', this.checked ? 1 : 0)"><span></span></label>
@@ -1434,7 +2520,7 @@
         <div class="t">Governors</div>
         <div class="grid2">
           <div>
-            <div class="d" style="margin:0 0 5px;">CPU Little (A55)</div>
+            <div class="d" style="margin:0 0 4px;">Little</div>
             <select id="tune-sel-lit-gov" style="width:100%;" onchange="setOpt('CPU_LIT_GOV', this.value)">
               <option value="schedutil" selected>schedutil</option>
               <option value="energy_aware">energy_aware</option>
@@ -1446,7 +2532,7 @@
             </select>
           </div>
           <div>
-            <div class="d" style="margin:0 0 5px;">CPU Big (A78)</div>
+            <div class="d" style="margin:0 0 4px;">Big</div>
             <select id="tune-sel-big-gov" style="width:100%;" onchange="setOpt('CPU_BIG_GOV', this.value)">
               <option value="schedutil" selected>schedutil</option>
               <option value="energy_aware">energy_aware</option>
@@ -1459,7 +2545,7 @@
           </div>
         </div>
         <div>
-          <div class="d" style="margin:2px 0 5px;">GPU (Mali-G68)</div>
+          <div class="d" style="margin:2px 0 4px;">GPU</div>
           <select id="tune-sel-gpu-gov" style="width:100%;" onchange="setOpt('GPU_GOV', this.value)">
             <option value="Interactive" selected>Interactive</option>
             <option value="Booster">Booster</option>
@@ -1473,185 +2559,137 @@
     </div>
 
     <div class="sec">
-      <span>Voltage &amp; Idle</span>
+      <span>Power</span>
     </div>
-    <div class="card uv-card" id="uv-card">
-      <button class="uv-toggle" type="button" onclick="toggleUvDropdown()">
-        <div class="lead">
+    <div class="card" id="uv-card">
+      <div class="row">
+        <div class="lead tap" onclick="openUvSheet()">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
           <div class="txt">
-            <div class="t">Undervolt <span class="tag" id="uv-summary">Stock 0%</span></div>
-            <div class="d">Tap to tune A55, A78, DSU &amp; GPU margins</div>
+            <div class="t">Undervolt</div>
+            <div class="d" id="uv-summary">Stock 0%</div>
           </div>
         </div>
-        <svg class="uv-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-      </button>
-      <div class="uv-body">
-        <div class="uv-inner">
-          <div class="uv-presets" id="uv-presets">
-            <button class="uv-preset" data-v="0" onclick="setUvAll(0)">0%</button>
-            <button class="uv-preset" data-v="-1" onclick="setUvAll(-1)">-1%</button>
-            <button class="uv-preset sweet" data-v="-2" onclick="setUvAll(-2)">-2% ★</button>
-            <button class="uv-preset" data-v="-3" onclick="setUvAll(-3)">-3%</button>
-          </div>
-          <div id="uv-rails"></div>
-        </div>
+        <span class="oneui-sep" aria-hidden="true"></span>
+        <label class="sw" aria-label="Toggle Undervolt"><input type="checkbox" id="UV_MASTER_SW" onchange="toggleUvMaster(this.checked)"><span></span></label>
       </div>
-    </div>
-
-    <div class="card drop-card" id="wl-card">
-      <div class="uv-toggle" onclick="toggleWlDropdown()" role="button" tabindex="0">
-        <div class="lead">
+      <div class="row" id="wl-card">
+        <div class="lead tap" onclick="openWlSheet()">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
           <div class="txt">
-            <div class="t">Wakelock Blocker <span class="tag" id="wl-ver-tag">Boeffla</span></div>
-            <div class="d" id="wl-status-desc">Disabled • tap to configure</div>
+            <div class="t">Wakelock Blocker <span class="tag" id="wl-ver-tag" style="display:none;">Boeffla</span></div>
+            <div class="d" id="wl-status-desc">Off</div>
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
-          <label class="sw" onclick="event.stopPropagation()"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
-          <svg class="uv-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
-        </div>
+        <span class="oneui-sep" aria-hidden="true"></span>
+        <label class="sw" aria-label="Toggle Wakelock Blocker"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
       </div>
-      <div class="uv-body">
-        <div class="uv-inner" style="display:flex;flex-direction:column;gap:10px;">
-          <div class="d" style="margin-top:6px;">Avoid blocking core locks: <b>PowerManagerService</b>, <b>alarmtimer</b>, <b>KeyEvents</b>, <b>usb</b>.</div>
-          <div class="chip-row" id="wl-chips">
-            <span class="d">No wakelocks blocked.</span>
-          </div>
-          <div class="input-row">
-            <input type="text" id="WL_LIST" placeholder="Add lock (e.g. wlan_rx_wake)" />
-            <button class="btn primary" onclick="addWlToken()">Add</button>
-          </div>
-          <div class="chip-row">
-            <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK')">Default</button>
-            <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK;wlan_wake')">Wi-Fi Aggressive</button>
-            <button class="chip" onclick="presetWl('')">Clear All</button>
-          </div>
-          <div class="d" id="wl-live">Active in kernel: None</div>
-        </div>
-      </div>
-    </div>
-
-    <div class="sec"><span>ZRAM Size <span class="tag" id="zram-size-tag">4 GB</span></span><span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">lz4 + zstd multi-comp</span></div>
-    <div class="card">
-      <div class="row col" style="gap:10px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
           <div class="txt">
-            <div class="t">Compressed RAM Swap</div>
-            <div class="d" id="zram-slider-sub">6 GB recommended for 8 GB RAM</div>
-          </div>
-          <span class="tag" id="zram-slider-val" style="font-family:var(--mono);">4 GB</span>
-        </div>
-        <input type="range" id="zram-slider" min="2" max="8" step="1" value="4" style="width:100%;accent-color:var(--blue);" oninput="previewZram(this.value)" onchange="applyZram(this.value)" />
-        <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
-          <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line,rgba(255,255,255,.07));">
-          <div>
-            <div class="d" style="font-size:10.5px;">Hot → Cold Pipeline</div>
-            <div id="zr-pipe" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">Compression Ratio</div>
-            <div id="zr-ratio" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">Recompressed (Cold)</div>
-            <div id="zr-recomp" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
-          </div>
-          <div>
-            <div class="d" style="font-size:10.5px;">RAM Saved</div>
-            <div id="zr-saved" style="font-family:var(--mono);font-size:12.5px;margin-top:2px;">--</div>
+            <div class="t">ZRAM</div>
+            <div class="d" id="zram-slider-sub">lz4 + zstd</div>
           </div>
         </div>
-      </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
     </div>
   </main>
 
-  <!-- TAB 2: CORES (FKM-style 8-Core Hotplug Control) -->
+  <!-- TAB 2: CORES (Row-wise Material 3 Hotplug & Telemetry) -->
   <main class="pane" id="tab-monitor">
     <div class="sec first">
-      <span>Core Control <span class="tag" id="cores-online">8/8 ON</span></span>
-      <span style="font-size:10.5px;letter-spacing:0.2px;text-transform:none;color:var(--dim);">Tap: on/off • Hold: max freq</span>
+      <span>Cores <span class="tag" id="cores-online">8/8 ON</span></span>
     </div>
 
     <div class="sec" style="margin-top:4px;">
-      <span>Little Cluster — Cortex-A55</span>
+      <span>Little • A55</span>
       <span id="lit-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
     </div>
-    <div class="core-grid" id="cores-lit"></div>
+    <div class="card core-list" id="cores-lit"></div>
 
     <div class="sec" style="margin-top:6px;">
-      <span>Big Cluster — Cortex-A78</span>
+      <span>Big • A78</span>
       <span id="big-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
     </div>
-    <div class="core-grid" id="cores-big"></div>
+    <div class="card core-list" id="cores-big"></div>
 
-    <div class="sec"><span>Other Telemetry</span></div>
-    <div class="grid2">
-      <div class="mcard">
-        <div class="mhead"><span class="mname">CPU Load</span><span class="mchip" id="mc-cpu-load">--</span></div>
-        <div class="mval" id="m-cpu-load">--</div>
-        <div class="msub" id="m-cpu-load-sub">Live usage</div>
-        <div class="bar"><i id="b-cpu-load"></i></div>
-      </div>
-      <div class="mcard">
-        <div class="mhead"><span class="mname">Deep Sleep</span><span class="mchip" id="mc-sleep">--</span></div>
-        <div class="mval" id="m-sleep">--</div>
-        <div class="msub" id="m-sleep-sub">--</div>
-        <div class="bar"><i id="b-sleep" style="background:var(--green);"></i></div>
-      </div>
-      <div class="mcard wide">
-        <div class="mhead"><span class="mname">Battery</span><span class="mchip" id="tc-bat">--</span></div>
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;">
-          <div class="mval" style="margin:0;" id="m-bat-cap">--</div>
-          <div class="msub" style="margin:0;" id="m-bat-sub">--</div>
+    <div class="sec"><span>Telemetry</span></div>
+    <div class="card">
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">Load</span><span class="mchip" id="mc-cpu-load">--</span></div>
+          <div class="tele-sub" id="m-cpu-load-sub"></div>
+          <div class="tele-bar"><i id="b-cpu-load"></i></div>
         </div>
-        <div class="bar"><i id="b-bat" style="background:var(--green);"></i></div>
+        <div class="tele-val" id="m-cpu-load">--</div>
       </div>
-      <div class="mcard">
-        <div class="mhead"><span class="mname">RAM</span><span class="mchip" id="mc-ram">--</span></div>
-        <div class="mval" id="m-ram">--</div>
-        <div class="msub" id="m-ram-sub">--</div>
-        <div class="bar"><i id="b-ram"></i></div>
-      </div>
-      <div class="mcard">
-        <div class="mhead"><span class="mname">ZRAM</span><span class="mchip" id="mc-zram">--</span></div>
-        <div class="mval" id="m-zram">--</div>
-        <div class="msub" id="m-zram-sub">--</div>
-        <div class="bar"><i id="b-zram"></i></div>
-      </div>
-      <div class="mcard wide">
-        <div class="mhead"><span class="mname">Uptime &amp; Load</span><span class="mchip" id="m-load">--</span></div>
-        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:6px;">
-          <div class="mval" style="margin:0;" id="m-uptime">--</div>
-          <div class="msub" style="margin:0;" id="m-net">--</div>
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">Deep Sleep</span><span class="mchip" id="mc-sleep">--</span></div>
+          <div class="tele-sub" id="m-sleep-sub">--</div>
+          <div class="tele-bar"><i id="b-sleep" style="background:var(--sec);"></i></div>
         </div>
+        <div class="tele-val" id="m-sleep">--</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">Battery</span><span class="mchip" id="tc-bat">--</span></div>
+          <div class="tele-sub" id="m-bat-sub">--</div>
+          <div class="tele-bar"><i id="b-bat" style="background:var(--sec);"></i></div>
+        </div>
+        <div class="tele-val" id="m-bat-cap">--</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">RAM</span><span class="mchip" id="mc-ram">--</span></div>
+          <div class="tele-sub" id="m-ram-sub">--</div>
+          <div class="tele-bar"><i id="b-ram"></i></div>
+        </div>
+        <div class="tele-val" id="m-ram">--</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">ZRAM</span><span class="mchip" id="mc-zram">--</span></div>
+          <div class="tele-sub" id="m-zram-sub">--</div>
+          <div class="tele-bar"><i id="b-zram"></i></div>
+        </div>
+        <div class="tele-val" id="m-zram">--</div>
+      </div>
+      <div class="tele-row">
+        <div class="tele-main">
+          <div class="tele-head"><span class="tele-name">Uptime &amp; Load</span><span class="mchip" id="m-load">--</span></div>
+          <div class="tele-sub" id="m-net">--</div>
+        </div>
+        <div class="tele-val" id="m-uptime">--</div>
       </div>
     </div>
   </main>
 
   <!-- TAB 3: NETWORK -->
   <main class="pane" id="tab-network">
-    <div class="sec first"><span>Active Stack <span class="tag" id="net-type-tag">Wi-Fi</span></span></div>
+    <div class="sec first"><span>Active <span class="tag" id="net-type-tag">Wi-Fi</span></span></div>
     <div class="grid2">
       <div class="mcard">
-        <div class="mhead"><span class="mname">Live TCP CC</span></div>
+        <div class="mhead"><span class="mname">TCP CC</span></div>
         <div class="mval" id="net-sum-tcp">bbr3</div>
-        <div class="msub" id="net-sub-tcp">Active network</div>
+        <div class="msub" id="net-sub-tcp"></div>
       </div>
       <div class="mcard">
-        <div class="mhead"><span class="mname">Live Scheduler</span></div>
+        <div class="mhead"><span class="mname">Scheduler</span></div>
         <div class="mval" id="net-sum-qdisc">fq</div>
-        <div class="msub" id="net-sub-qdisc">Active network</div>
+        <div class="msub" id="net-sub-qdisc"></div>
       </div>
     </div>
 
-    <div class="sec"><span>Wi-Fi Profile (wlan0)</span></div>
+    <div class="sec"><span>Wi-Fi</span></div>
     <div class="card">
       <div class="row plain">
-        <div class="txt"><div class="t">TCP Congestion</div><div class="d">Auto-applied on Wi-Fi</div></div>
+        <div class="txt"><div class="t">TCP CC</div></div>
         <select id="sel-wifi-tcp" onchange="setOpt('WIFI_TCP', this.value)">
           <option value="bbr3" selected>bbr3</option>
           <option value="cubic">cubic</option>
@@ -1659,7 +2697,7 @@
         </select>
       </div>
       <div class="row plain">
-        <div class="txt"><div class="t">Packet Scheduler</div><div class="d">Per-iface tc qdisc</div></div>
+        <div class="txt"><div class="t">Scheduler</div></div>
         <select id="sel-wifi-qdisc" onchange="setOpt('WIFI_QDISC', this.value)">
           <option value="fq" selected>fq</option>
           <option value="cake">cake</option>
@@ -1672,10 +2710,10 @@
       </div>
     </div>
 
-    <div class="sec"><span>Cellular Profile (4G / 5G rmnet)</span></div>
+    <div class="sec"><span>Cellular</span></div>
     <div class="card">
       <div class="row plain">
-        <div class="txt"><div class="t">TCP Congestion</div><div class="d">Auto-applied on Cellular</div></div>
+        <div class="txt"><div class="t">TCP CC</div></div>
         <select id="sel-cell-tcp" onchange="setOpt('CELL_TCP', this.value)">
           <option value="bbr3" selected>bbr3</option>
           <option value="cubic">cubic</option>
@@ -1683,7 +2721,7 @@
         </select>
       </div>
       <div class="row plain">
-        <div class="txt"><div class="t">Packet Scheduler</div><div class="d">Per-iface tc qdisc</div></div>
+        <div class="txt"><div class="t">Scheduler</div></div>
         <select id="sel-cell-qdisc" onchange="setOpt('CELL_QDISC', this.value)">
           <option value="fq">fq</option>
           <option value="cake" selected>cake</option>
@@ -1696,11 +2734,10 @@
       </div>
     </div>
 
-    <div class="sec"><span>Global TCP Options</span></div>
+    <div class="sec"><span>TCP</span></div>
     <div class="card">
       <div class="row col">
-        <div class="t">TCP Fast Open <span class="tag" id="d-tfo">Both</span></div>
-        <div class="d">Reduce handshake latency on repeat connections</div>
+        <div class="t">Fast Open <span class="tag" id="d-tfo">Both</span></div>
         <div class="seg g3" id="tfo-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_FO', 0)">Off</button>
           <button class="pill" data-v="1" onclick="setOpt('TCP_FO', 1)">Client</button>
@@ -1708,8 +2745,7 @@
         </div>
       </div>
       <div class="row col">
-        <div class="t">TCP ECN <span class="tag" id="d-ecn">Auto</span></div>
-        <div class="d">Explicit Congestion Notification signaling</div>
+        <div class="t">ECN <span class="tag" id="d-ecn">Auto</span></div>
         <div class="seg g3" id="ecn-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_ECN', 0)">Off</button>
           <button class="pill" data-v="2" onclick="setOpt('TCP_ECN', 2)">Auto</button>
@@ -1717,34 +2753,31 @@
         </div>
       </div>
     </div>
-    <div class="d" style="padding:2px 6px 4px;color:var(--dim);font-size:11.5px;">qdisc applies per-interface via <code>tc</code>; global TCP CC auto-switches on Wi-Fi ↔ Cellular change.</div>
   </main>
 
   <!-- TAB 4: SETTINGS (OTA + App Preferences + About) -->
   <main class="pane" id="tab-manager">
-    <div class="sec first"><span>Kernel OTA Update</span></div>
+    <div class="sec first"><span>Updates</span></div>
     <div class="card">
       <div class="row plain">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></div>
           <div class="txt">
             <div class="t">OTA Updates <span class="tag" id="ota-tag">On</span></div>
-            <div class="d" id="ota-desc">Auto-check for new kernel releases</div>
+            <div class="d" id="ota-desc"></div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="OTA_ENABLED" checked onchange="setOpt('OTA_ENABLED', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row plain" id="ota-check-row">
         <div class="txt">
-          <div class="t">Check for Updates</div>
-          <div class="d">Tap to check latest OTA release</div>
+          <div class="t">Check Updates</div>
         </div>
         <button class="btn primary" id="ota-check-btn" onclick="checkOta()">Check</button>
       </div>
       <div class="row plain">
         <div class="txt">
-          <div class="t">Kernel Variant</div>
-          <div class="d">Must match your installed root setup</div>
+          <div class="t">Variant</div>
         </div>
         <select id="sel-ota-var" onchange="setOpt('OTA_VARIANT', this.value)">
           <option value="ksu-susfs">ksu-susfs</option>
@@ -1769,11 +2802,10 @@
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></div>
           <div class="txt">
-            <div class="t">Flash Local Kernel</div>
-            <div class="d">Pick a downloaded AnyKernel3 .zip from Download</div>
+            <div class="t">Flash Local .zip</div>
           </div>
         </div>
-        <button class="btn" type="button" onclick="openLocalZipSheet()">Select .zip</button>
+        <button class="btn" type="button" onclick="openLocalZipSheet()">Browse</button>
       </div>
     </div>
 
@@ -1783,8 +2815,7 @@
         <div class="lead">
           <div class="ic green"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
           <div class="txt">
-            <div class="t">Save Changes on Boot</div>
-            <div class="d">Off = always boot on Stock defaults</div>
+            <div class="t">Boot Save</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="sw-persist" checked onchange="setPersist(this.checked)"><span></span></label>
@@ -1793,8 +2824,8 @@
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
           <div class="txt">
-            <div class="t">Bootloop Protection (45s)</div>
-            <div class="d">Auto-reset OC/UV to stock if boot crashes within 45s</div>
+            <div class="t">Bootloop Guard</div>
+            <div class="d">45s auto-rollback</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="BOOTLOOP_GUARD" checked onchange="setOpt('BOOTLOOP_GUARD', this.checked ? 1 : 0)"><span></span></label>
@@ -1803,53 +2834,53 @@
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 10h18"/><circle cx="8" cy="6.5" r="1"/></svg></div>
           <div class="txt">
-            <div class="t">Liquid Glass UI</div>
-            <div class="d">Apple-style refractive glass cards &amp; floating pill dock</div>
+            <div class="t">Liquid Glass</div>
           </div>
         </div>
-        <label class="sw"><input type="checkbox" id="LIQUID_GLASS" onchange="setOpt('LIQUID_GLASS', this.checked ? 1 : 0)"><span></span></label>
+        <label class="sw"><input type="checkbox" id="LIQUID_GLASS" checked onchange="setOpt('LIQUID_GLASS', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="accent-spectrum-wrap">
+        <div class="accent-spectrum-label">
+          <span>Accent</span>
+          <span id="accent-hue-label" style="font-family:var(--mono);color:rgb(var(--accent-rgb))">#7c9cff</span>
+        </div>
+        <div class="accent-spectrum-bar" id="accent-spectrum-bar" role="slider" aria-label="Accent Color" aria-valuemin="0" aria-valuemax="360" aria-valuenow="160" tabindex="0">
+          <div class="accent-spectrum-thumb" id="accent-spectrum-thumb"></div>
+        </div>
       </div>
       <div class="row">
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
           <div class="txt">
-            <div class="t">USB Fast Charge (900 mA)</div>
-            <div class="d">Boost PC/SDP USB charging from 500 mA</div>
+            <div class="t">USB Fast Charge</div>
+            <div class="d">900 mA</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="FAST_CHARGE" onchange="setOpt('FAST_CHARGE', this.checked ? 1 : 0)"><span></span></label>
       </div>
     </div>
 
-    <div class="sec"><span>Help</span></div>
+    <div class="sec"><span>About</span></div>
     <div class="card">
       <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openManualSheet()">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
           <div class="txt">
             <div class="t">User Manual</div>
-            <div class="d">How to use profiles, Safe OC, UV, cores, network &amp; OTA</div>
           </div>
         </div>
         <svg class="hero-chev" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
-    </div>
-
-    <div class="sec"><span>About</span></div>
-    <div class="card">
       <div class="row plain">
-        <div class="txt"><div class="t">Bizarre Kernel Companion</div><div class="d">Samsung Exynos 1380 (s5e8835)</div></div>
+        <div class="txt"><div class="t">Bizarre Companion</div><div class="d">s5e8835 • Abhishek Babu</div></div>
         <span class="tag">v2.1.3</span>
       </div>
       <div class="row plain">
-        <div class="txt"><div class="t">Running Kernel</div><div class="d" id="about-kver" style="font-family:var(--mono);">Loading...</div></div>
-      </div>
-      <div class="row plain">
-        <div class="txt"><div class="t">Author</div><div class="d">Abhishek Babu</div></div>
+        <div class="txt"><div class="t">Kernel</div><div class="d" id="about-kver" style="font-family:var(--mono);">Loading...</div></div>
       </div>
     </div>
 
-    <button class="btn danger full" id="reset-btn" onclick="resetAll()">Reset All Settings to Stock</button>
+    <button class="btn danger full" id="reset-btn" onclick="resetAll()">Reset to Stock</button>
   </main>
   </div>
 
@@ -1862,47 +2893,47 @@
       <button class="sheet-close" type="button" onclick="closeProfileSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
 
-    <div class="sec first"><span>Built-In Presets</span></div>
+    <div class="sec first"><span>Presets</span></div>
     <div class="card">
       <div class="prof-card" id="pc-stock">
         <div class="lead">
           <div class="ic neutral"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
-          <div class="txt"><div class="t">Stock</div><div class="d">Stock clocks, Interactive GPU, 0% UV, stock thermals</div></div>
+          <div class="txt"><div class="t">Stock</div><div class="d">2.0 / 2.4G • 0% UV</div></div>
         </div>
         <button class="btn" onclick="applyProfile('stock')">Apply</button>
       </div>
       <div class="prof-card" id="pc-balanced">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 5-3.5 7.5-8 8-4.5-.5-8-3-8-8V7l8-4z"/></svg></div>
-          <div class="txt"><div class="t">Balanced UV</div><div class="d">Stock clocks, -1% all rails, BBR + fq, Fast Open</div></div>
+          <div class="txt"><div class="t">Balanced UV</div><div class="d">Stock • -1% UV • BBR</div></div>
         </div>
         <button class="btn" onclick="applyProfile('balanced')">Apply</button>
       </div>
       <div class="prof-card" id="pc-gaming">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
-          <div class="txt"><div class="t">Gaming</div><div class="d">Safe OC (2.11/2.59G) +5°C, 0% UV, Booster GPU, cake</div></div>
+          <div class="txt"><div class="t">Gaming</div><div class="d">2.11 / 2.59G • +5°C • Booster</div></div>
         </div>
         <button class="btn primary" onclick="applyProfile('gaming')">Apply</button>
       </div>
       <div class="prof-card" id="pc-battery">
         <div class="lead">
           <div class="ic green"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 12h6"/></svg></div>
-          <div class="txt"><div class="t">Battery Saver</div><div class="d">Stock clocks, -1% UV, KSM off, Wakelock Blocker on</div></div>
+          <div class="txt"><div class="t">Battery Saver</div><div class="d">-1% UV • Wakelock ON</div></div>
         </div>
         <button class="btn" onclick="applyProfile('battery')">Apply</button>
       </div>
       <div class="prof-card" id="pc-max">
         <div class="lead">
           <div class="ic rose"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-6 0 2 1 3 2 3 0-3 0-5 0-7z"/></svg></div>
-          <div class="txt"><div class="t">Benchmark MAX</div><div class="d">Peak OC (2.21/2.70G) +5°C, 0% UV, Booster, 1024 RA</div></div>
+          <div class="txt"><div class="t">Benchmark MAX</div><div class="d">2.21 / 2.70G • +5°C • Booster</div></div>
         </div>
         <button class="btn" onclick="applyProfile('max')">Apply</button>
       </div>
       <div class="prof-card" id="pc-custom">
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
-          <div class="txt"><div class="t">Custom <span class="tag" id="pc-custom-tag" style="display:none;">Active</span></div><div class="d" id="pc-custom-desc">Manual tweaks across OC, thermal &amp; UV</div></div>
+          <div class="txt"><div class="t">Custom <span class="tag" id="pc-custom-tag" style="display:none;">Active</span></div><div class="d" id="pc-custom-desc">Custom</div></div>
         </div>
         <button class="btn" onclick="focusCustomSave()">Save</button>
       </div>
@@ -1932,8 +2963,83 @@
       <div class="sheet-title" id="freq-sheet-title">Cluster Max Freq</div>
       <button class="sheet-close" type="button" onclick="closeFreqSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
+    <div class="seg" id="freq-cluster-tabs" style="display:none;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;">
+      <button type="button" class="pill" id="fc-tab-4" onclick="openFreqSheet(4)">Big • A78</button>
+      <button type="button" class="pill" id="fc-tab-0" onclick="openFreqSheet(0)">Little • A55</button>
+    </div>
     <div class="d" id="freq-sheet-sub" style="margin:-4px 2px 10px;">Shared clock domain — applies to all cores in cluster.</div>
     <div class="card" id="freq-sheet-list" style="max-height:52vh;overflow-y:auto;"></div>
+  </aside>
+
+  <!-- Undervolt Bottom Sheet -->
+  <div class="sheet-backdrop" id="uv-backdrop" onclick="closeUvSheet()"></div>
+  <aside class="sheet" id="uv-sheet" aria-label="Undervolt">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Undervolt</div>
+      <button class="sheet-close" type="button" onclick="closeUvSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Per-domain voltage margin — lower values reduce heat &amp; power.</div>
+    <div class="uv-presets" id="uv-presets">
+      <button class="uv-preset" data-v="0" onclick="setUvAll(0)">0%</button>
+      <button class="uv-preset" data-v="-1" onclick="setUvAll(-1)">-1%</button>
+      <button class="uv-preset sweet" data-v="-2" onclick="setUvAll(-2)">-2% ★</button>
+      <button class="uv-preset" data-v="-3" onclick="setUvAll(-3)">-3%</button>
+    </div>
+    <div class="card" style="max-height:52vh;overflow-y:auto;padding:12px 14px;" id="uv-rails"></div>
+  </aside>
+
+  <!-- Wakelock Blocker Bottom Sheet -->
+  <div class="sheet-backdrop" id="wl-backdrop" onclick="closeWlSheet()"></div>
+  <aside class="sheet" id="wl-sheet" aria-label="Wakelock Blocker">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Wakelock Blocker</div>
+      <button class="sheet-close" type="button" onclick="closeWlSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Keep: PowerManagerService, alarmtimer, KeyEvents, usb</div>
+    <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div class="chip-row" id="wl-chips">
+        <span class="d">None</span>
+      </div>
+      <div class="input-row">
+        <input type="text" id="WL_LIST" placeholder="wlan_rx_wake" />
+        <button class="btn primary" onclick="addWlToken()">Add</button>
+      </div>
+      <div class="chip-row">
+        <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK')">Default</button>
+        <button class="chip" onclick="presetWl('wlan_rx_wake;NETLINK;wlan_wake')">Aggressive</button>
+        <button class="chip" onclick="presetWl('')">Clear</button>
+      </div>
+      <div class="d" id="wl-live">Kernel: None</div>
+    </div>
+  </aside>
+
+  <!-- ZRAM Bottom Sheet -->
+  <div class="sheet-backdrop" id="zram-backdrop" onclick="closeZramSheet()"></div>
+  <aside class="sheet" id="zram-sheet" aria-label="ZRAM">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">ZRAM</div>
+      <button class="sheet-close" type="button" onclick="closeZramSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Swap compression size — applies live with safety RAM check.</div>
+    <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <div class="t" style="font-size:13.5px;">Size</div>
+        <span class="tag" id="zram-slider-val" style="font-family:var(--mono);">4 GB</span>
+      </div>
+      <input type="range" id="zram-slider" min="2" max="8" step="1" value="4" style="width:100%;accent-color:var(--blue);" oninput="previewZram(this.value)" onchange="applyZram(this.value)" />
+      <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
+        <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
+      </div>
+      <div class="zram-stats">
+        <div><div class="zram-stat-k">Pipeline</div><div id="zr-pipe" class="zram-stat-v">--</div></div>
+        <div><div class="zram-stat-k">Ratio</div><div id="zr-ratio" class="zram-stat-v">--</div></div>
+        <div><div class="zram-stat-k">Cold</div><div id="zr-recomp" class="zram-stat-v">--</div></div>
+        <div><div class="zram-stat-k">Saved</div><div id="zr-saved" class="zram-stat-v">--</div></div>
+      </div>
+    </div>
   </aside>
 
   <!-- User Manual Bottom Sheet -->
@@ -2046,8 +3152,23 @@
 
   <div class="toast" id="toast"></div>
 
-  <!-- WhatsApp-style 4-Tab Bottom Navigation Bar -->
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;">
+    <defs>
+      <linearGradient id="nmNavGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24">
+        <stop offset="0%" stop-color="#a9c0ff"/>
+        <stop offset="55%" stop-color="#7c9cff"/>
+        <stop offset="100%" stop-color="#57e6c3"/>
+      </linearGradient>
+      <linearGradient id="nmNavGradLight" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="24">
+        <stop offset="0%" stop-color="#5a7ce8"/>
+        <stop offset="55%" stop-color="#3f63e0"/>
+        <stop offset="100%" stop-color="#0f9e84"/>
+      </linearGradient>
+    </defs>
+  </svg>
+  <!-- NoMount-style Capsule Floating Bottom Navigation Bar -->
   <nav class="bottom-nav" role="tablist">
+    <span id="nm-navpill" class="noanim" aria-hidden="true"></span>
     <button class="nav-btn active" data-tab="tune" onclick="switchTab('tune')">
       <span class="nav-pill">
         <svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
@@ -2148,6 +3269,12 @@
 
     function openFreqSheet(cluster) {
       const isLit = cluster === 0;
+      const tabs = document.getElementById("freq-cluster-tabs");
+      if (tabs) {
+        tabs.style.display = "grid";
+        document.getElementById("fc-tab-4")?.classList.toggle("active", !isLit);
+        document.getElementById("fc-tab-0")?.classList.toggle("active", isLit);
+      }
       const title = document.getElementById("freq-sheet-title");
       const sub = document.getElementById("freq-sheet-sub");
       const list = document.getElementById("freq-sheet-list");
@@ -2156,7 +3283,7 @@
       const stockKhz = isLit ? 2016000 : 2400000;
       const safeOcKhz = isLit ? 2112000 : 2592000;
       const peakOcKhz = isLit ? 2210000 : 2704000;
-      if (title) title.textContent = isLit ? "Little Cluster (CPU 0–3)" : "Big Cluster (CPU 4–7)";
+      if (title) title.textContent = "CPU Max Frequency";
       if (sub) {
         sub.textContent = uiState.oc
           ? "Shared clock domain — cap below peak if soft reboots occur."
@@ -2190,6 +3317,8 @@
     }
     function openDomainSheet(dom) {
       const isGpu = dom === "gpu";
+      const tabs = document.getElementById("freq-cluster-tabs");
+      if (tabs) tabs.style.display = "none";
       const title = document.getElementById("freq-sheet-title");
       const sub = document.getElementById("freq-sheet-sub");
       const list = document.getElementById("freq-sheet-list");
@@ -2271,12 +3400,14 @@
       closeFreqSheet();
       if (!HAS_KSU()) {
         if (cluster === 0) litMaxCur = khz; else bigMaxCur = khz;
+        syncHeroAndUvSummary();
         toast(`Preview: CPU ${cluster === 0 ? "0–3" : "4–7"} max ${mhz} MHz`);
         return;
       }
       try {
         await execKsu(`sh ${APPLY} set_cluster_max ${cluster} ${khz} ${mode}`);
         if (cluster === 0) litMaxCur = khz; else bigMaxCur = khz;
+        syncHeroAndUvSummary();
         toast(`CPU ${cluster === 0 ? "0–3" : "4–7"} max set to ${mhz} MHz`);
       } catch (e) {
         toast("Failed: " + e.message);
@@ -2292,7 +3423,7 @@
       const zVal = document.getElementById("zram-slider-val");
       if (zVal) zVal.textContent = `${g} GB`;
       const zSub = document.getElementById("zram-slider-sub");
-      if (zSub) zSub.textContent = g === 6 ? "Recommended sweet spot for 8 GB RAM" : (g >= 7 ? "Higher CPU compression overhead under load" : (g === 4 ? "Stock default size" : "Release slider to apply"));
+      if (zSub) zSub.textContent = g === 6 ? "Recommended" : (g === 4 ? "Stock" : "lz4 + zstd");
     }
     async function applyZram(v) {
       const g = Math.max(2, Math.min(8, Math.round(Number(v) || 4)));
@@ -2312,7 +3443,7 @@
         const res = JSON.parse(String(out || "{}").trim());
         if (res.ok) {
           if (zTag) zTag.textContent = `${g} GB`;
-          if (zSub) zSub.textContent = g === 6 ? "Recommended sweet spot for 8 GB RAM" : "lz4 hot + zstd cold auto-recompress active";
+          if (zSub) zSub.textContent = g === 6 ? "Recommended" : "lz4 + zstd";
           toast(res.skipped ? `ZRAM already ${g} GB` : `ZRAM set to ${g} GB (lz4 + zstd)`);
         } else if (res.error === "low_ram") {
           toast(`Need ${res.need_mb} MB free RAM (have ${res.avail_mb} MB)`);
@@ -2340,40 +3471,44 @@
       const litEl = document.getElementById("cores-lit");
       const bigEl = document.getElementById("cores-big");
       if (!coresMounted && litEl && bigEl) {
-        const makeBox = (id) => {
+        const makeRow = (id) => {
           const isLit = id < 4;
           const locked = id === 0;
-          return `<button type="button" id="core-btn-${id}" class="core-box ${isLit ? "lit" : "big"} on ${locked ? "locked" : ""}" onpointerdown="coreDown(event, ${id})" onpointermove="coreMove(event)" onpointerup="coreUp()" onpointercancel="coreUp()" oncontextmenu="event.preventDefault()" onclick="coreClick(${id}, document.getElementById('core-btn-${id}')?.dataset.next === '1' ? 1 : 0)">
-            <div class="core-top">
-              <span class="core-id">CPU ${id}</span>
-              <span class="core-state"><i></i><span id="core-st-${id}">ON</span></span>
+          return `<div id="core-btn-${id}" class="core-row ${isLit ? "lit" : "big"} on ${locked ? "locked" : ""}">
+            <div class="core-row-main">
+              <div class="core-row-top">
+                <span class="core-row-name">CPU ${id}${locked ? ' <span class="tag" style="margin-left:6px;font-size:10px;padding:2px 6px;">LOCK</span>' : ''}</span>
+                <span class="core-row-freq" id="core-fr-${id}">--</span>
+              </div>
+              <div class="core-bar"><i id="core-br-${id}" style="width:0%"></i></div>
             </div>
-            <div class="core-freq" id="core-fr-${id}">--</div>
-            <div class="core-bar"><i id="core-br-${id}" style="width:0%"></i></div>
-          </button>`;
+            <label class="sw" aria-label="Toggle CPU ${id}">
+              <input type="checkbox" id="core-sw-${id}" ${locked ? "checked disabled" : `checked onchange="toggleCore(${id}, this.checked)"`} />
+              <span></span>
+            </label>
+          </div>`;
         };
-        litEl.innerHTML = [0, 1, 2, 3].map(makeBox).join("");
-        bigEl.innerHTML = [4, 5, 6, 7].map(makeBox).join("");
+        litEl.innerHTML = [0, 1, 2, 3].map(makeRow).join("");
+        bigEl.innerHTML = [4, 5, 6, 7].map(makeRow).join("");
         coresMounted = true;
       }
 
       for (let i = 0; i < 8; i++) {
         const c = cores[i];
-        const btn = document.getElementById(`core-btn-${i}`);
-        if (!btn) continue;
+        const row = document.getElementById(`core-btn-${i}`);
+        if (!row) continue;
         const isLit = i < 4;
         const on = i === 0 || Number(c.on) === 1;
         const locked = i === 0;
         const p = on ? pct(c.freq, c.max) : 0;
-        const stateLbl = locked ? "LOCK" : (on ? "ON" : "OFF");
-        const freqTxt = on ? (Number(c.freq) > 0 ? Math.round(Number(c.freq) / 1000) + " MHz" : "--") : "OFFLINE";
-        const cls = `core-box ${isLit ? "lit" : "big"} ${on ? "on" : "off"} ${locked ? "locked" : ""}`;
-        if (btn.className !== cls) btn.className = cls;
-        btn.dataset.next = on ? "0" : "1";
-        const st = document.getElementById(`core-st-${i}`);
+        const freqTxt = on ? (Number(c.freq) > 0 ? Math.round(Number(c.freq) / 1000) + " MHz" : "--") : "Offline";
+        const cls = `core-row ${isLit ? "lit" : "big"} ${on ? "on" : "off"} ${locked ? "locked" : ""}`;
+        if (row.className !== cls) row.className = cls;
+        row.dataset.next = on ? "0" : "1";
+        const sw = document.getElementById(`core-sw-${i}`);
+        if (sw && !locked && sw.checked !== on) sw.checked = on;
         const fr = document.getElementById(`core-fr-${i}`);
         const br = document.getElementById(`core-br-${i}`);
-        if (st && st.textContent !== stateLbl) st.textContent = stateLbl;
         if (fr && fr.textContent !== freqTxt) fr.textContent = freqTxt;
         if (br) {
           const w = `${p}%`;
@@ -2401,11 +3536,68 @@
       }
     }
 
+    function openUvSheet() {
+      document.getElementById("uv-backdrop")?.classList.add("open");
+      document.getElementById("uv-sheet")?.classList.add("open");
+    }
+    function closeUvSheet() {
+      document.getElementById("uv-backdrop")?.classList.remove("open");
+      document.getElementById("uv-sheet")?.classList.remove("open");
+    }
+    async function toggleUvMaster(on) {
+      if (!on) {
+        const cur = [uiState.uvLit, uiState.uvBig, uiState.uvDsu, uiState.uvGpu];
+        if (cur.some(v => v < 0)) {
+          try { localStorage.setItem("bizarre_last_uv", JSON.stringify(cur)); } catch (_) {}
+        }
+        await setUvAll(0);
+      } else {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem("bizarre_last_uv") || "null"); } catch (_) {}
+        if (Array.isArray(saved) && saved.length === 4 && saved.some(v => v < 0)) {
+          const keys = ["UV_LIT", "UV_BIG", "UV_DSU", "UV_GPU"];
+          for (let i = 0; i < 4; i++) {
+            const v = Math.max(-5, Math.min(0, Number(saved[i]) || 0));
+            applyLocalState(keys[i], v);
+            paintUvRail(keys[i], Math.abs(v));
+          }
+          if (HAS_KSU()) {
+            const mode = persistMode ? "persist" : "test";
+            for (let i = 0; i < 4; i++) {
+              const v = Math.max(-5, Math.min(0, Number(saved[i]) || 0));
+              await execKsu(`sh ${APPLY} set ${keys[i]} ${v} ${mode}`);
+            }
+            toast("Undervolt restored");
+            await refresh();
+          } else {
+            toast("Preview: Undervolt restored");
+          }
+        } else {
+          await setUvAll(-1);
+        }
+      }
+    }
     function toggleUvDropdown() {
-      document.getElementById("uv-card").classList.toggle("open");
+      openUvSheet();
+    }
+    function openZramSheet() {
+      document.getElementById("zram-backdrop")?.classList.add("open");
+      document.getElementById("zram-sheet")?.classList.add("open");
+    }
+    function closeZramSheet() {
+      document.getElementById("zram-backdrop")?.classList.remove("open");
+      document.getElementById("zram-sheet")?.classList.remove("open");
+    }
+    function openWlSheet() {
+      document.getElementById("wl-backdrop")?.classList.add("open");
+      document.getElementById("wl-sheet")?.classList.add("open");
+    }
+    function closeWlSheet() {
+      document.getElementById("wl-backdrop")?.classList.remove("open");
+      document.getElementById("wl-sheet")?.classList.remove("open");
     }
     function toggleWlDropdown() {
-      document.getElementById("wl-card").classList.toggle("open");
+      openWlSheet();
     }
     const HAS_KSU = () => typeof ksu !== "undefined" && typeof ksu.exec === "function";
     const uiState = {
@@ -2446,8 +3638,8 @@
       const desc = document.getElementById("wl-status-desc");
       if (desc) {
         desc.textContent = uiState.wl
-          ? `Blocking ${tokens.length} wakelock${tokens.length === 1 ? "" : "s"}`
-          : "Disabled • tap switch to enable";
+          ? `${tokens.length} active`
+          : "Off";
       }
     }
 
@@ -2491,15 +3683,24 @@
       document.getElementById("hr-gpu").textContent = gDisp + "M";
       document.getElementById("hr-dsu").textContent = dRaw + "M";
       document.getElementById("hr-th").textContent = uiState.th ? "+5°C" : "Stock";
+      const cSub = document.getElementById("cpu-oc-sub");
+      if (cSub) {
+        const lG = (litMaxCur > 0 ? litMaxCur / 1e6 : 2.00).toFixed(2);
+        const bG = (bigMaxCur > 0 ? bigMaxCur / 1e6 : 2.40).toFixed(2);
+        cSub.textContent = `${lG} / ${bG} GHz`;
+      }
       const gSub = document.getElementById("gpu-oc-sub");
-      if (gSub) gSub.textContent = `${gDisp} MHz${uiState.gpu ? (gDisp >= 1053 ? " OC" : " cap") : " stock"} (stock 949) • Tap to cap`;
+      if (gSub) gSub.textContent = `${gDisp} MHz${uiState.gpu ? (gDisp >= 1053 ? " • OC" : " • Cap") : ""}`;
       const dSub = document.getElementById("dsu-oc-sub");
       if (dSub) {
-        const tag = !uiState.dsu ? " stock" : (dRaw >= 1872 ? " Peak OC" : (dRaw === 1536 ? " Safe OC" : " cap"));
-        dSub.textContent = `${dRaw} MHz${tag} (stock 1196) • Tap to cap`;
+        const tag = !uiState.dsu ? "" : (dRaw >= 1872 ? " • Peak" : (dRaw === 1536 ? " • Safe" : " • Cap"));
+        dSub.textContent = `${dRaw} MHz${tag}`;
       }
 
       const uvSum = document.getElementById("uv-summary");
+      const uvAnyOn = uiState.uvLit < 0 || uiState.uvBig < 0 || uiState.uvDsu < 0 || uiState.uvGpu < 0;
+      const uvSw = document.getElementById("UV_MASTER_SW");
+      if (uvSw && uvSw.checked !== uvAnyOn) uvSw.checked = uvAnyOn;
       const sameUv = uiState.uvLit === uiState.uvBig && uiState.uvBig === uiState.uvDsu && uiState.uvDsu === uiState.uvGpu;
       if (sameUv) {
         uvSum.textContent = uiState.uvLit === 0 ? "Stock 0%" : `${uiState.uvLit}% All`;
@@ -2651,7 +3852,7 @@
         const name = "ksu_cb_" + (++cbId);
         window[name] = (errno, stdout, stderr) => {
           delete window[name];
-          if (errno !== 0) reject(new Error(stderr || "exec failed"));
+          if (Number(errno) !== 0) reject(new Error(stderr || "exec failed"));
           else resolve(stdout);
         };
         ksu.exec(cmd, "{}", name);
@@ -2773,10 +3974,10 @@
         document.getElementById("ota-details").style.display = "none";
         document.getElementById("ota-nav-dot")?.classList.remove("show");
         if (tag) tag.textContent = "Off";
-        if (desc) desc.textContent = "OTA update checks disabled";
+        if (desc) desc.textContent = "";
       } else if (!otaManifest) {
         if (tag) tag.textContent = "On";
-        if (desc) desc.textContent = "Auto-check for new kernel releases";
+        if (desc) desc.textContent = "";
       }
     }
 
@@ -2786,6 +3987,7 @@
       currentTab = tab;
       document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      positionNmNavPill(false);
       if (tab === "monitor") renderCores(coreState);
       if (window.scrollY > 0) window.scrollTo(0, 0);
       clearTimeout(tabRefreshTimer);
@@ -2799,6 +4001,7 @@
       const sw = document.getElementById("LIQUID_GLASS");
       if (sw) sw.checked = !!on;
       try { localStorage.setItem("bizarre_liquid_glass", on ? "1" : "0"); } catch (_) {}
+      requestAnimationFrame(() => positionNmNavPill(true));
     }
 
     function setPersist(on, skipSave) {
@@ -2954,16 +4157,7 @@
         if (dot) dot.classList.add("show");
         renderOtaDetails();
         if (HAS_KSU()) execKsu(`sh ${APPLY} ota_badge 1 '${remoteTag.replace(/[^A-Za-z0-9._+-]/g, "")}'`).catch(() => {});
-        if (silent) {
-          const modal = document.getElementById("ota-modal");
-          const mTag = document.getElementById("ota-modal-tag");
-          const mSub = document.getElementById("ota-modal-sub");
-          const mNotes = document.getElementById("ota-modal-notes");
-          if (mTag) mTag.textContent = remoteTag || "New";
-          if (mSub) mSub.textContent = `Bizarre Kernel ${data.kernel || ""} (${data.date || remoteTag}) is available for ${uiState.otaVariant}.`;
-          if (mNotes) mNotes.textContent = data.notes || `Release ${remoteTag}`;
-          if (modal) modal.classList.add("open");
-        } else {
+        if (!silent) {
           toast(`Update available: ${remoteTag}`);
         }
       } catch (e) {
@@ -3439,10 +4633,14 @@
           const df = String(d.dsu_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
           if (df.length) dsuFreqTable = df;
         }
+        if (Number(d.cpu_lit_max_cfg) > 0) litMaxCur = Number(d.cpu_lit_max_cfg);
+        else if (Number(d.cpu_lit_max) > 0) litMaxCur = Number(d.cpu_lit_max);
+        if (Number(d.cpu_big_max_cfg) > 0) bigMaxCur = Number(d.cpu_big_max_cfg);
+        else if (Number(d.cpu_big_max) > 0) bigMaxCur = Number(d.cpu_big_max);
         if (Number(d.gpu_max) > 0) gpuMaxCur = Number(d.gpu_max);
         if (Number(d.dsu_max) > 0) dsuMaxCur = Number(d.dsu_max);
         syncHeroAndUvSummary();
-        document.getElementById("hr-big").textContent = fmtGhz(d.cpu_big_max);
+        document.getElementById("hr-big").textContent = fmtGhz(bigMaxCur || d.cpu_big_max);
         document.getElementById("hr-gpu").textContent = d.gpu_max > 0 ? Math.round(d.gpu_max / 1000) + "M" : "--";
         document.getElementById("hr-dsu").textContent = d.dsu_max > 0 ? Math.round((Number(d.dsu_max) >= 1890000 ? 1872000 : Number(d.dsu_max)) / 1000) + "M" : "--";
         document.getElementById("hr-th").textContent = thOn ? "+5°C" : "Stock";
@@ -3476,11 +4674,9 @@
         setHeroTemp("ht-gpu", "GPU", d.t_g3d, false);
         setHeroTemp("ht-bat", "Bat", d.bat_temp, true);
 
-        // Cores tab (FKM-style 8-core hotplug grid)
+        // Cores tab (row-wise 8-core hotplug list)
         if (d.cpu_lit_freqs) litFreqTable = String(d.cpu_lit_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
         if (d.cpu_big_freqs) bigFreqTable = String(d.cpu_big_freqs).trim().split(/\s+/).map(Number).filter(n => n > 0);
-        if (Number(d.cpu_lit_max) > 0) litMaxCur = Number(d.cpu_lit_max);
-        if (Number(d.cpu_big_max) > 0) bigMaxCur = Number(d.cpu_big_max);
         if (Array.isArray(d.cores) && d.cores.length === 8) {
           d.cores.forEach((c, idx) => { coreState[idx] = c; });
           if (currentTab === "monitor") renderCores(d.cores);
@@ -3670,7 +4866,7 @@
         uiState.wlList = String(d.WL_LIST || "");
         if (!wlDirty) document.getElementById("WL_LIST").value = "";
         document.getElementById("wl-ver-tag").textContent = d.wl_ver ? `v${d.wl_ver}` : "Boeffla";
-        document.getElementById("wl-live").textContent = `Active in kernel: ${d.wl_live || "None"}`;
+        document.getElementById("wl-live").textContent = `Kernel: ${d.wl_live || "None"}`;
         renderWlChips();
       }
     }
@@ -3883,11 +5079,101 @@
 
     document.getElementById("WL_LIST").addEventListener("input", () => { wlDirty = true; });
     try {
-      if (localStorage.getItem("bizarre_liquid_glass") === "1") {
-        uiState.liquidGlass = 1;
-        applyGlassTheme(true);
+      const savedGlass = localStorage.getItem("bizarre_liquid_glass");
+      const glassOn = savedGlass === "1";
+      uiState.liquidGlass = glassOn ? 1 : 0;
+      const lgEl = document.getElementById("LIQUID_GLASS");
+      if (lgEl) lgEl.checked = glassOn;
+      applyGlassTheme(glassOn);
+    } catch (_) {}
+    (() => {
+      const bar = document.getElementById("accent-spectrum-bar");
+      const thumb = document.getElementById("accent-spectrum-thumb");
+      const lbl = document.getElementById("accent-hue-label");
+      if (!bar || !thumb) return;
+      const KEY = "bizarre_accent_hue";
+      const hslToRgb = (h, s, l) => {
+        s /= 100; l /= 100;
+        const k = (n) => (n + h / 30) % 12;
+        const a = s * Math.min(l, 1 - l);
+        const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+        return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+      };
+      const toHex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+      const applyHue = (hue, persist = true) => {
+        const h = Math.max(0, Math.min(360, Math.round(hue)));
+        const [r, g, b] = hslToRgb(h, 88, 66);
+        const [r2, g2, b2] = hslToRgb((h + 44) % 360, 78, 62);
+        const hex = toHex(r, g, b);
+        const hex2 = toHex(r2, g2, b2);
+        document.documentElement.style.setProperty("--accent", hex);
+        document.documentElement.style.setProperty("--accent-rgb", `${r}, ${g}, ${b}`);
+        if (persist) {
+          document.documentElement.style.setProperty("--pri", hex);
+          document.documentElement.style.setProperty("--sec", hex2);
+          document.documentElement.style.setProperty("--grad", `linear-gradient(135deg, ${hex}, ${hex2})`);
+        }
+        thumb.style.left = `${(h / 360) * 100}%`;
+        thumb.style.background = hex;
+        if (lbl) lbl.textContent = hex;
+        bar.setAttribute("aria-valuenow", String(h));
+        if (persist) try { localStorage.setItem(KEY, String(h)); } catch (_) {}
+      };
+      const fromEv = (e) => {
+        const rect = bar.getBoundingClientRect();
+        if (!rect.width) return 160;
+        return (Math.max(0, Math.min(rect.width, e.clientX - rect.left)) / rect.width) * 360;
+      };
+      let dragging = false;
+      bar.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+        applyHue(fromEv(e), true);
+      });
+      bar.addEventListener("pointermove", (e) => { if (dragging) applyHue(fromEv(e), true); });
+      const end = () => { dragging = false; };
+      bar.addEventListener("pointerup", end);
+      bar.addEventListener("pointercancel", end);
+      try {
+        const saved = localStorage.getItem(KEY);
+        const parsed = saved !== null ? parseInt(saved, 10) : NaN;
+        if (Number.isFinite(parsed)) {
+          applyHue(parsed, false);
+          const [r, g, b] = hslToRgb(parsed, 88, 66);
+          const [r2, g2, b2] = hslToRgb((parsed + 44) % 360, 78, 62);
+          document.documentElement.style.setProperty("--pri", toHex(r, g, b));
+          document.documentElement.style.setProperty("--sec", toHex(r2, g2, b2));
+          document.documentElement.style.setProperty("--grad", `linear-gradient(135deg, ${toHex(r, g, b)}, ${toHex(r2, g2, b2)})`);
+        } else {
+          applyHue(226, false);
+        }
+      } catch (_) { applyHue(226, false); }
+    })();
+    function toggleNmTheme() {
+      const cur = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+      const next = cur === "light" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("bizarre_theme", next); } catch (_) {}
+    }
+    function positionNmNavPill(instant) {
+      const pill = document.getElementById("nm-navpill");
+      if (!pill || !document.body.classList.contains("liquid-glass")) return;
+      const active = document.querySelector(".bottom-nav .nav-btn.active");
+      if (!active) return;
+      if (instant) pill.classList.add("noanim");
+      pill.style.width = active.offsetWidth + "px";
+      pill.style.transform = `translateX(${active.offsetLeft}px)`;
+      pill.style.opacity = "1";
+      if (instant) requestAnimationFrame(() => pill.classList.remove("noanim"));
+    }
+    try {
+      const savedTheme = localStorage.getItem("bizarre_theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.setAttribute("data-theme", savedTheme);
       }
     } catch (_) {}
+    window.addEventListener("resize", () => positionNmNavPill(true));
+    requestAnimationFrame(() => positionNmNavPill(true));
     buildUvGroups();
     renderCores(coreState);
     try {

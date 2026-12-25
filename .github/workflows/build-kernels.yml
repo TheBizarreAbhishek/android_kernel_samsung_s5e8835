@@ -221,10 +221,29 @@ jobs:
               out.write(f"ZIP_NAME={zip_name}\n")
           PY
 
+      - name: Build Companion Rust backend
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup target add aarch64-unknown-linux-musl
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc
+          cargo build --manifest-path companion/rust/Cargo.toml --release --target aarch64-unknown-linux-musl
+          mkdir -p companion/bin
+          cp companion/rust/target/aarch64-unknown-linux-musl/release/bizarre-companion companion/bin/bizarre-companion
+          chmod 0755 companion/bin/bizarre-companion
+          file companion/bin/bizarre-companion
+          ls -lh companion/bin/bizarre-companion
+
       - name: Package Companion zip
         run: |
           mkdir -p "$RUNNER_TEMP/release"
-          (cd companion && zip -r "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}" . -x "update.json" "CHANGELOG.md")
+          (cd companion && zip -r "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}" . -x "update.json" "CHANGELOG.md" "rust" "rust/*")
           ls -lh "$RUNNER_TEMP/release/${{ steps.meta.outputs.ZIP_NAME }}"
 
       - name: Upload Companion zip & sync ota.json on latest release
@@ -728,10 +747,29 @@ jobs:
           path: /home/runner/release
           merge-multiple: true
 
+      - name: Build Companion Rust backend
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup target add aarch64-unknown-linux-musl
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=aarch64-linux-gnu-gcc
+          cargo build --manifest-path companion/rust/Cargo.toml --release --target aarch64-unknown-linux-musl
+          mkdir -p companion/bin
+          cp companion/rust/target/aarch64-unknown-linux-musl/release/bizarre-companion companion/bin/bizarre-companion
+          chmod 0755 companion/bin/bizarre-companion
+          file companion/bin/bizarre-companion
+          ls -lh companion/bin/bizarre-companion
+
       - name: Package Bizarre Companion module
         run: |
           mkdir -p /home/runner/release
-          (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.comp_ver.outputs.VERSION }}.zip" . -x "update.json" "CHANGELOG.md")
+          (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.comp_ver.outputs.VERSION }}.zip" . -x "update.json" "CHANGELOG.md" "rust" "rust/*")
 
       - name: Generate OTA manifest
         if: github.event.inputs.publish_ota == 'true'

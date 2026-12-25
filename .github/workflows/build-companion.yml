@@ -1,0 +1,45 @@
+name: Build Companion Rust Backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [android13-5.15]
+    paths:
+      - 'companion/rust/**'
+      - '.github/workflows/build-companion.yml'
+
+jobs:
+  build:
+    name: Build bizarre-companion (aarch64-musl)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install cross-linker & Rust target
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-aarch64-linux-gnu
+          if ! command -v cargo >/dev/null 2>&1; then
+            curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+            echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+            export PATH="$HOME/.cargo/bin:$PATH"
+          fi
+          rustup target add aarch64-unknown-linux-musl
+
+      - name: Build static ARM64 binary
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: aarch64-linux-gnu-gcc
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path companion/rust/Cargo.toml --release --target aarch64-unknown-linux-musl
+          BIN=companion/rust/target/aarch64-unknown-linux-musl/release/bizarre-companion
+          chmod 0755 "$BIN"
+          file "$BIN"
+          ls -lh "$BIN"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bizarre-companion-aarch64
+          path: companion/rust/target/aarch64-unknown-linux-musl/release/bizarre-companion

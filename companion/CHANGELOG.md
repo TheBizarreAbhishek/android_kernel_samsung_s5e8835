@@ -1,5 +1,13 @@
 # Bizarre Kernel Companion
 
+## v2.1.4 (2026-12-25)
+- **Zero-Dependency Rust Backend (`bizarre-companion`):** Static ARM64 musl binary for fast direct sysfs/proc `status` polling, zero-fork background daemon (`net_sync` + thermal-guarded CPU max enforcement), and atomic `config.env` updates with graceful shell fallback.
+- **Material 3 + Light/Dark UI Redesign:** Clean borderless cards, crisp Matte Material 3 default, distinct frosted Liquid Glass mode, Light/Dark theme toggle, and exact NoMount Suite dock (matte) / floating capsule (glass) nav bar.
+- **Samsung One UI Split Rows:** Added vertical divider + tap-to-open bottom sheets for **CPU OC** (Big/Little tabs), **GPU OC**, **DSU OC**, **Undervolt** (with master toggle & restore), and **Wakelock Blocker**, plus compact **ZRAM** sheet row.
+- **Row-wise Cores & Telemetry:** Replaced chunky grid boxes with full-width toggle rows (`CPU 0–7`) and clean Telemetry list rows; removed hold-to-open gesture from core rows.
+- **CPU Big/Little Max Persistence Fix:** Preserves `CPU_LIT_MAX` / `CPU_BIG_MAX` across UI status refreshes and re-enforces caps every 15s when `BIG < 75°C`.
+- **Background Kernel OTA Badge Fix:** Retries after boot until network is ready, uses direct `releases/latest/download/ota.json` with API fallback + `User-Agent`, pure POSIX tag comparison, atomic `module.prop` update, and keeps the update badge until the kernel is updated. Removed auto-popup modal on app open.
+
 ## v2.1.3 (2026-12-24)
 - **GPU & DSU Max Cap Sheets:** Tap the **GPU Overclock** or **DSU Overclock** label to cap max frequency (`1536 MHz Safe OC` default for DSU, up to `1872/1898 MHz` peak; `221–1053 MHz` for GPU).
 - **ZRAM Size Slider (Tune Tab):** Resize ZRAM between `2–8 GB` live with a low-RAM safety guard and exact 64-bit byte sizing, preserving `lz4 → zstd` multi-compression.

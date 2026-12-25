@@ -49,6 +49,7 @@ fi
 set_perm_recursive "$MODPATH" 0 0 0755 0644
 set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/apply.sh" 0 0 0755
+[ -f "$MODPATH/bin/bizarre-companion" ] && set_perm "$MODPATH/bin/bizarre-companion" 0 0 0755
 
 ui_print "- Installed Bizarre Kernel Companion v2.0.0"
 ui_print "- Open WebUI in KernelSU / KSU-Next / MMRL to configure"

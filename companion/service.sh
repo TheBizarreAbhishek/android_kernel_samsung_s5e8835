@@ -51,54 +51,82 @@ else
     rm -f "$PENDING"
 fi
 
-# Lightweight watcher: auto-switch TCP CC & qdisc when Wi-Fi <-> Cellular changes (only when Boot Save is ON)
+# Lightweight watcher: auto-switch TCP CC & qdisc when Wi-Fi <-> Cellular changes
+# AND re-enforce user-configured CPU max freq when Samsung sdhms/powerhal silently
+# lowers scaling_max_freq (thermal-guarded: skipped if BIG temp >= 75 C).
 if [ "${BOOT_SAVE:-1}" != "0" ]; then
+    if [ -x "$MODDIR/bin/bizarre-companion" ]; then
+        "$MODDIR/bin/bizarre-companion" daemon "$MODDIR/apply.sh" >/dev/null 2>&1 &
+    else
 (
     LAST_NET=""
+    read_big_temp() {
+        for z in /sys/class/thermal/thermal_zone*; do
+            [ -r "$z/type" ] && [ -r "$z/temp" ] || continue
+            IFS= read -r _ty < "$z/type" 2>/dev/null || continue
+            if [ "$_ty" = "BIG" ]; then
+                IFS= read -r _tv < "$z/temp" 2>/dev/null || echo 0
+                printf '%s' "${_tv:-0}"
+                return
+            fi
+        done
+        echo 0
+    }
+    enforce_cpu_max() {
+        [ -f "$CONF" ] || return 0
+        _tb="$(read_big_temp)"
+        case "$_tb" in ''|*[!0-9]*) _tb=0 ;; esac
+        [ "$_tb" -ge 75000 ] && return 0
+        _c_lit="$(sed -n 's/^CPU_LIT_MAX=//p' "$CONF" | tail -n 1 | tr -cd '0-9')"
+        _c_big="$(sed -n 's/^CPU_BIG_MAX=//p' "$CONF" | tail -n 1 | tr -cd '0-9')"
+        if [ -n "$_c_lit" ] && [ -w /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq ]; then
+            IFS= read -r _cur0 < /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null || _cur0=0
+            [ "$_cur0" != "$_c_lit" ] && printf '%s\n' "$_c_lit" > /sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq 2>/dev/null || true
+        fi
+        if [ -n "$_c_big" ] && [ -w /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq ]; then
+            IFS= read -r _cur4 < /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 2>/dev/null || _cur4=0
+            [ "$_cur4" != "$_c_big" ] && printf '%s\n' "$_c_big" > /sys/devices/system/cpu/cpufreq/policy4/scaling_max_freq 2>/dev/null || true
+        fi
+    }
     while true; do
         CUR_NET="$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)"
         if [ -n "$CUR_NET" ] && [ "$CUR_NET" != "$LAST_NET" ]; then
             sh "$MODDIR/apply.sh" net_sync
             LAST_NET="$CUR_NET"
         fi
+        enforce_cpu_max
         sleep 15
     done
 ) >/dev/null 2>&1 &
+    fi
 fi
 
-# Background OTA check (25s after boot, then every 6h) — updates module.prop description without opening Companion
+# Background OTA check — waits for network, retries every 60s until success, then every 6h.
+# Updates module.prop description automatically so KSU shows kernel updates without opening Companion.
 (
-    sleep 25
+    sleep 15
     while true; do
         OTA_ON=1
         if [ -f "$CONF" ]; then
             _oe="$(sed -n 's/^OTA_ENABLED=//p' "$CONF" | tail -n 1 | tr -d '[:space:]')"
             [ "$_oe" = "0" ] && OTA_ON=0
         fi
-        if [ "$OTA_ON" = "1" ]; then
-            BODY="$(sh "$MODDIR/apply.sh" ota_check 2>/dev/null || true)"
-            TAG="$(printf '%s' "$BODY" | sed -n 's/.*"tag"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-            if [ -n "$TAG" ]; then
-                CUR_TAG="$(cat "$DATA_DIR/ota_tag" 2>/dev/null | tr -d '[:space:]')"
-                if [ -z "$CUR_TAG" ] && [ -r /proc/version ]; then
-                    CUR_TAG="$(awk '/bizarrekernel/{
-                        m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
-                        m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
-                        m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
-                        for (i=1; i<=NF; i++) {
-                            if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
-                                printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0; exit;
-                            }
-                        }
-                    }' /proc/version 2>/dev/null)"
-                fi
-                if [ -z "$CUR_TAG" ] || awk -v a="$TAG" -v b="$CUR_TAG" 'BEGIN{exit !(a > b)}'; then
-                    sh "$MODDIR/apply.sh" ota_badge 1 "$TAG" >/dev/null 2>&1 || true
-                else
-                    sh "$MODDIR/apply.sh" ota_badge 0 "" >/dev/null 2>&1 || true
-                fi
-            fi
+        if [ "$OTA_ON" = "0" ]; then
+            sleep 21600
+            continue
         fi
-        sleep 21600
+        # Wait briefly for an active route after boot before hitting GitHub
+        _tries=0
+        while [ "$_tries" -lt 12 ]; do
+            _dev="$(ip route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -n 1)"
+            [ -n "$_dev" ] && break
+            _tries=$((_tries + 1))
+            sleep 5
+        done
+        if sh "$MODDIR/apply.sh" ota_refresh_badge >/dev/null 2>&1; then
+            sleep 21600
+        else
+            sleep 60
+        fi
     done
 ) >/dev/null 2>&1 &

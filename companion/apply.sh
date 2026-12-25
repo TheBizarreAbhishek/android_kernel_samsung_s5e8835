@@ -2,6 +2,7 @@
 
 DATA_DIR="/data/adb/bizarre_companion"
 MODDIR="${0%/*}"
+RUST_BIN="$MODDIR/bin/bizarre-companion"
 PROF_DIR="$DATA_DIR/profiles"
 CONF="$DATA_DIR/config.env"
 ROLLED_BACK="$DATA_DIR/.rolled_back"
@@ -161,16 +162,16 @@ find_busybox() {
 http_get() {
     local url="$1" bb
     if command -v curl >/dev/null 2>&1; then
-        curl -fsSL --connect-timeout 5 --max-time 8 "$url" 2>/dev/null
+        curl -fsSL -A "BizarreCompanion/2.1" --connect-timeout 6 --max-time 12 "$url" 2>/dev/null
         return $?
     fi
     bb="$(find_busybox)" || bb=""
     if [ -n "$bb" ]; then
-        "$bb" wget -T 8 -qO- "$url" 2>/dev/null
+        "$bb" wget -U "BizarreCompanion/2.1" -T 12 -qO- "$url" 2>/dev/null
         return $?
     fi
     if command -v wget >/dev/null 2>&1; then
-        wget -T 8 -qO- "$url" 2>/dev/null
+        wget -U "BizarreCompanion/2.1" -T 12 -qO- "$url" 2>/dev/null
         return $?
     fi
     return 127
@@ -226,19 +227,105 @@ has_http_client() {
 }
 
 update_mod_desc() {
-    local has_upd="$1" tag="$2" prop="$MODDIR/module.prop" desc
-    [ -w "$prop" ] || return 0
+    local has_upd="$1" tag="$2" prop="$MODDIR/module.prop" tmp desc
+    [ -f "$prop" ] || return 0
+    [ -w "$prop" ] || [ -w "$MODDIR" ] || return 0
     if [ "$has_upd" = "1" ] && [ -n "$tag" ]; then
         tag="$(printf '%s' "$tag" | tr -cd 'A-Za-z0-9._+-')"
         desc="🟢 UPDATE AVAILABLE • Bizarre Kernel ${tag} — Open Companion to install"
     else
         desc="$DEFAULT_DESC"
     fi
-    if grep -q '^description=' "$prop"; then
-        sed -i "s|^description=.*|description=${desc}|" "$prop"
-    else
-        printf 'description=%s\n' "$desc" >> "$prop"
+    tmp="$prop.tmp"
+    {
+        grep -v '^description=' "$prop" 2>/dev/null || true
+        printf 'description=%s\n' "$desc"
+    } > "$tmp" && chmod 0644 "$tmp" && mv -f "$tmp" "$prop"
+}
+
+get_cur_ota_tag() {
+    local cur="" pv="" m d y mm bb
+    if [ -r "$OTA_TAG_FILE" ]; then
+        cur="$(tr -d '[:space:]' < "$OTA_TAG_FILE" 2>/dev/null || true)"
     fi
+    if [ -z "$cur" ] && [ -r /proc/version ]; then
+        pv="$(cat /proc/version 2>/dev/null || true)"
+        case "$pv" in
+            *bizarrekernel*)
+                bb="$(find_busybox)" || bb=""
+                if [ -n "$bb" ]; then
+                    cur="$(printf '%s\n' "$pv" | "$bb" awk '{
+                        m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
+                        m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
+                        m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
+                        for (i=1; i<=NF; i++) {
+                            if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
+                                printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0; exit;
+                            }
+                        }
+                    }' 2>/dev/null)"
+                fi
+                if [ -z "$cur" ]; then
+                    # Pure POSIX fallback if busybox awk is unavailable
+                    set -- $pv
+                    while [ "$#" -ge 5 ]; do
+                        case "$1" in
+                            Jan) mm="01" ;; Feb) mm="02" ;; Mar) mm="03" ;; Apr) mm="04" ;;
+                            May) mm="05" ;; Jun) mm="06" ;; Jul) mm="07" ;; Aug) mm="08" ;;
+                            Sep) mm="09" ;; Oct) mm="10" ;; Nov) mm="11" ;; Dec) mm="12" ;;
+                            *) shift; continue ;;
+                        esac
+                        d="$2"; y="$5"
+                        case "$y" in
+                            20[0-9][0-9])
+                                case "$d" in
+                                    [0-9]) cur="${y}-${mm}-0${d}"; break ;;
+                                    [0-9][0-9]) cur="${y}-${mm}-${d}"; break ;;
+                                esac
+                                ;;
+                        esac
+                        shift
+                    done
+                fi
+                ;;
+        esac
+    fi
+    printf '%s' "$cur"
+}
+
+is_remote_tag_newer() {
+    local r="$1" c="$2" rn cn
+    [ -n "$r" ] || return 1
+    [ -n "$c" ] || return 0
+    [ "$r" = "$c" ] && return 1
+    rn="$(printf '%s' "$r" | tr -cd '0-9' | cut -c1-8)"
+    cn="$(printf '%s' "$c" | tr -cd '0-9' | cut -c1-8)"
+    if [ "${#rn}" -eq 8 ] && [ "${#cn}" -eq 8 ]; then
+        [ "$rn" -gt "$cn" ] && return 0
+        [ "$rn" -lt "$cn" ] && return 1
+        # Same YYYY-MM-DD date: treat different suffix (e.g. rebuild tag) as newer only if remote != cur
+        return 1
+    fi
+    # Fallback string inequality when non-date tags differ
+    return 0
+}
+
+fetch_ota_manifest() {
+    local body="" url=""
+    # Fast path: direct latest release asset (avoids GitHub REST API rate limits)
+    body="$(http_get "https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/latest/download/ota.json" || true)"
+    case "$body" in
+        *'"tag"'*) printf '%s\n' "$body"; return 0 ;;
+    esac
+    # Fallback: scan recent releases via GitHub API for newest release containing ota.json
+    url="$(http_get "https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15" \
+        | grep -oE 'https://github\.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/[^"]+/ota\.json' \
+        | head -n 1)"
+    [ -n "$url" ] || return 2
+    body="$(http_get "$url" || true)"
+    [ -n "$body" ] || return 3
+    printf '%s\n' "$body"
+    return 0
 }
 
 write_val() {
@@ -1048,6 +1135,7 @@ case "$1" in
         write_val /proc/sys/vm/drop_caches 3 || true
         ;;
     core_set)
+        [ -x "$RUST_BIN" ] && exec "$RUST_BIN" "$@"
         CID="$2"
         VAL="$3"
         case "$CID" in
@@ -1058,6 +1146,7 @@ case "$1" in
         write_val "/sys/devices/system/cpu/cpu${CID}/online" "$VAL" || true
         ;;
     cores_preset)
+        [ -x "$RUST_BIN" ] && exec "$RUST_BIN" "$@"
         P="$2"
         case "$P" in
             all)
@@ -1076,6 +1165,7 @@ case "$1" in
         esac
         ;;
     set_cluster_max)
+        [ -x "$RUST_BIN" ] && exec "$RUST_BIN" "$@"
         POL="$2"
         FREQ="$(sanitize_num "$3")"
         MODE="${4:-persist}"
@@ -1114,6 +1204,7 @@ case "$1" in
         exit "$RC"
         ;;
     set_domain_max)
+        [ -x "$RUST_BIN" ] && exec "$RUST_BIN" "$@"
         DOM="$2"
         FREQ="$(sanitize_num "$3")"
         MODE="${4:-persist}"
@@ -1139,17 +1230,23 @@ case "$1" in
         update_mod_desc "$2" "$3"
         echo '{"ok":1}'
         ;;
+    ota_refresh_badge)
+        has_http_client || { echo '{"ok":0,"error":"no_http_client"}'; exit 1; }
+        BODY="$(fetch_ota_manifest)" || { echo '{"ok":0,"error":"fetch_failed"}'; exit 1; }
+        TAG="$(printf '%s' "$BODY" | sed -n 's/.*"tag"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+        [ -n "$TAG" ] || { echo '{"ok":0,"error":"no_tag"}'; exit 1; }
+        CUR_TAG="$(get_cur_ota_tag)"
+        if is_remote_tag_newer "$TAG" "$CUR_TAG"; then
+            update_mod_desc 1 "$TAG"
+            printf '{"ok":1,"update":1,"remote":"%s","current":"%s"}\n' "$TAG" "$CUR_TAG"
+        else
+            update_mod_desc 0 ""
+            printf '{"ok":1,"update":0,"remote":"%s","current":"%s"}\n' "$TAG" "$CUR_TAG"
+        fi
+        ;;
     ota_check)
         has_http_client || { echo '{"error":"no_http_client"}'; exit 0; }
-        OTA_URL="$(http_get "https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15" \
-            | grep -oE 'https://github\.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/[^"]+/ota\.json' \
-            | head -n 1)"
-        if [ -z "$OTA_URL" ]; then
-            echo '{"error":"no_ota"}'
-            exit 0
-        fi
-        BODY="$(http_get "$OTA_URL" || true)"
-        if [ -z "$BODY" ]; then
+        if ! BODY="$(fetch_ota_manifest)"; then
             echo '{"error":"fetch_failed"}'
             exit 0
         fi
@@ -1315,10 +1412,13 @@ case "$1" in
         rm -f "$ROLLED_BACK"
         ;;
     status|*)
+        [ -x "$RUST_BIN" ] && exec "$RUST_BIN" status
         IFS= read -r KVER < /proc/sys/kernel/osrelease 2>/dev/null || KVER=""
         KVER="${KVER%$'\r'}"
         [ -n "$KVER" ] || KVER="Bizarre Kernel"
 
+        CPU_LIT_MAX_CFG="${CPU_LIT_MAX:-}"
+        CPU_BIG_MAX_CFG="${CPU_BIG_MAX:-}"
         read_num_v CPU_LIT_MAX "$CPU0/scaling_max_freq" 0
         read_num_v CPU_LIT_MIN_CUR "$CPU0/scaling_min_freq" 0
         read_num_v CPU_LIT_CUR "$CPU0/scaling_cur_freq" 0
@@ -1566,8 +1666,8 @@ case "$1" in
 
         printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_compr_b":%s,"zram_mem_b":%s,"zram_same_p":%s,"zram_recomp_p":%s,"zram_algo":"%s","zram_recomp_algo":"%s","zram_auto_recomp":%s,"ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
             "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_COMPR" "$ZRAM_MEM_USED" "$ZRAM_SAME" "$ZRAM_RECOMP" "$ZRAM_ALGO" "$ZRAM_RECOMP_ALGO" "$ZRAM_AUTO_RECOMP" "$ZRAM_SIZE" \
-            "$CPU_LIT_MAX" "$CPU_LIT_MAX" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
-            "$CPU_BIG_MAX" "$CPU_BIG_MAX" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
+            "$CPU_LIT_MAX" "${CPU_LIT_MAX_CFG:-$CPU_LIT_MAX}" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
+            "$CPU_BIG_MAX" "${CPU_BIG_MAX_CFG:-$CPU_BIG_MAX}" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
             "$GPU_MAX" "$GPU_MIN_CUR" "$GPU_CUR" "$GPU_GOV_CUR" "$GPU_FREQS" "$DSU_MAX" "$DSU_CUR" "$DSU_FREQS" \
             "$T_BIG" "$T_LIT" "$T_G3D" \
             "$BAT_CAP" "$BAT_TEMP" "$BAT_CURR" "$BAT_STAT" \
