@@ -244,17 +244,17 @@ update_mod_desc() {
 }
 
 get_cur_ota_tag() {
-    local cur="" pv="" m d y mm bb
+    local file_tag="" pv_tag="" pv="" m d y mm bb fn pn
     if [ -r "$OTA_TAG_FILE" ]; then
-        cur="$(tr -d '[:space:]' < "$OTA_TAG_FILE" 2>/dev/null || true)"
+        file_tag="$(tr -d '[:space:]' < "$OTA_TAG_FILE" 2>/dev/null || true)"
     fi
-    if [ -z "$cur" ] && [ -r /proc/version ]; then
+    if [ -r /proc/version ]; then
         pv="$(cat /proc/version 2>/dev/null || true)"
         case "$pv" in
             *bizarrekernel*)
                 bb="$(find_busybox)" || bb=""
                 if [ -n "$bb" ]; then
-                    cur="$(printf '%s\n' "$pv" | "$bb" awk '{
+                    pv_tag="$(printf '%s\n' "$pv" | "$bb" awk '{
                         m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
                         m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
                         m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
@@ -265,7 +265,7 @@ get_cur_ota_tag() {
                         }
                     }' 2>/dev/null)"
                 fi
-                if [ -z "$cur" ]; then
+                if [ -z "$pv_tag" ]; then
                     # Pure POSIX fallback if busybox awk is unavailable
                     set -- $pv
                     while [ "$#" -ge 5 ]; do
@@ -279,8 +279,8 @@ get_cur_ota_tag() {
                         case "$y" in
                             20[0-9][0-9])
                                 case "$d" in
-                                    [0-9]) cur="${y}-${mm}-0${d}"; break ;;
-                                    [0-9][0-9]) cur="${y}-${mm}-${d}"; break ;;
+                                    [0-9]) pv_tag="${y}-${mm}-0${d}"; break ;;
+                                    [0-9][0-9]) pv_tag="${y}-${mm}-${d}"; break ;;
                                 esac
                                 ;;
                         esac
@@ -290,7 +290,21 @@ get_cur_ota_tag() {
                 ;;
         esac
     fi
-    printf '%s' "$cur"
+    # Always prefer the newer of saved ota_tag and live /proc/version build date
+    # (prevents false updates if a newer kernel was flashed manually via recovery).
+    if [ -n "$file_tag" ] && [ -n "$pv_tag" ]; then
+        fn="$(printf '%s' "$file_tag" | tr -cd '0-9' | cut -c1-8)"
+        pn="$(printf '%s' "$pv_tag" | tr -cd '0-9' | cut -c1-8)"
+        if [ "${#pn}" -eq 8 ] && [ "${#fn}" -eq 8 ] && [ "$pn" -gt "$fn" ]; then
+            printf '%s' "$pv_tag"
+        else
+            printf '%s' "$file_tag"
+        fi
+    elif [ -n "$file_tag" ]; then
+        printf '%s' "$file_tag"
+    else
+        printf '%s' "$pv_tag"
+    fi
 }
 
 is_remote_tag_newer() {
@@ -1591,29 +1605,8 @@ case "$1" in
         WL_LIVE_SAFE="$(sanitize_wl "$_WL_LIVE_RAW")"
         read_str_v WL_VER /sys/class/misc/boeffla_wakelock_blocker/version
 
-        # Installed kernel OTA tag (prefer explicit ota_tag, fallback to /proc/version build date for bizarrekernel)
-        OTA_TAG_CUR=""
-        if [ -r "$OTA_TAG_FILE" ]; then
-            read_str_v OTA_TAG_CUR "$OTA_TAG_FILE"
-        fi
-        if [ -z "$OTA_TAG_CUR" ] && [ -r /proc/version ]; then
-            read_str_v _PV /proc/version
-            case "$_PV" in
-                *bizarrekernel*)
-                    OTA_TAG_CUR="$(printf '%s' "$_PV" | awk '{
-                        m["Jan"]="01"; m["Feb"]="02"; m["Mar"]="03"; m["Apr"]="04";
-                        m["May"]="05"; m["Jun"]="06"; m["Jul"]="07"; m["Aug"]="08";
-                        m["Sep"]="09"; m["Oct"]="10"; m["Nov"]="11"; m["Dec"]="12";
-                        for (i=1; i<=NF; i++) {
-                            if ($i in m && (i+4)<=NF && $(i+4) ~ /^20[0-9][0-9]$/) {
-                                printf "%s-%s-%02d", $(i+4), m[$i], $(i+1)+0;
-                                exit;
-                            }
-                        }
-                    }')"
-                    ;;
-            esac
-        fi
+        # Installed kernel OTA tag (newer of saved ota_tag and live /proc/version build date)
+        OTA_TAG_CUR="$(get_cur_ota_tag)"
 
         # Unused in current UI; keep empty array for JSON schema compatibility (avoids scanning 2,300+ wakeup files)
         WL_TOP=""

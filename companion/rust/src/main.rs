@@ -535,10 +535,21 @@ fn cmd_status() -> ExitCode {
     let wl_live = sanitize_wl(&read_str(WL_BLOCK_NODE));
     let wl_ver = read_str(WL_VER_NODE);
 
-    let mut ota_tag = read_str(OTA_TAG_FILE);
-    if ota_tag.is_empty() {
-        ota_tag = parse_proc_version_date(&read_str("/proc/version"));
-    }
+    let file_tag = read_str(OTA_TAG_FILE);
+    let pv_tag = parse_proc_version_date(&read_str("/proc/version"));
+    let ota_tag = match (file_tag.is_empty(), pv_tag.is_empty()) {
+        (true, _) => pv_tag,
+        (_, true) => file_tag,
+        _ => {
+            let fn8: String = file_tag.chars().filter(|c| c.is_ascii_digit()).take(8).collect();
+            let pn8: String = pv_tag.chars().filter(|c| c.is_ascii_digit()).take(8).collect();
+            if pn8.len() == 8 && fn8.len() == 8 && pn8 > fn8 {
+                pv_tag
+            } else {
+                file_tag
+            }
+        }
+    };
 
     let mut cores = String::with_capacity(256);
     for i in 0..8 {
