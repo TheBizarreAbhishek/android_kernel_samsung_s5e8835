@@ -73,11 +73,6 @@ on:
         required: false
         default: false
         type: boolean
-      publish_ota:
-        description: "Publish OTA manifest (ota.json) for Companion app"
-        required: false
-        default: false
-        type: boolean
       build_companion:
         description: "Build: companion (Companion module zip)"
         required: false
@@ -85,6 +80,11 @@ on:
         type: boolean
       bump_companion:
         description: "Bump Companion version (triggers KSU module update)"
+        required: false
+        default: false
+        type: boolean
+      push_kernel_ota:
+        description: "Push kernel OTA (updates Companion OTA manifest)"
         required: false
         default: false
         type: boolean
@@ -790,7 +790,7 @@ jobs:
           (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.comp_ver.outputs.VERSION }}.zip" . -x "update.json" "CHANGELOG.md" "rust" "rust/*")
 
       - name: Generate OTA manifest
-        if: github.event.inputs.publish_ota == 'true'
+        if: github.event.inputs.push_kernel_ota == 'true'
         env:
           REPO: ${{ github.repository }}
           TAG: ${{ steps.meta.outputs.DATE }}

@@ -1,5 +1,8 @@
 # Bizarre Kernel Companion
 
+## v2.1.5 (2026-12-25)
+- **Kernel OTA Tag Detection Fix:** Prefers the newer of saved `ota_tag` and live `/proc/version` build date in both shell (`apply.sh`) and Rust (`bizarre-companion`) backends, preventing false update badges when a newer kernel is flashed manually.
+
 ## v2.1.4 (2026-12-25)
 - **Zero-Dependency Rust Backend (`bizarre-companion`):** Static ARM64 musl binary for fast direct sysfs/proc `status` polling, zero-fork background daemon (`net_sync` + thermal-guarded CPU max enforcement), and atomic `config.env` updates with graceful shell fallback.
 - **Material 3 + Light/Dark UI Redesign:** Clean borderless cards, crisp Matte Material 3 default, distinct frosted Liquid Glass mode, Light/Dark theme toggle, and exact NoMount Suite dock (matte) / floating capsule (glass) nav bar.
