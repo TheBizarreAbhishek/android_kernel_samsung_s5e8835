@@ -78,13 +78,13 @@ on:
         required: false
         default: false
         type: boolean
-      bump_companion:
-        description: "Bump Companion version (triggers KSU module update)"
+      build_companion:
+        description: "Build: companion (Companion module zip)"
         required: false
         default: false
         type: boolean
-      companion_only:
-        description: "Build Companion ONLY (skip all kernels, attach zip to latest release)"
+      bump_companion:
+        description: "Bump Companion version (triggers KSU module update)"
         required: false
         default: false
         type: boolean
@@ -107,17 +107,20 @@ defaults:
 jobs:
   setup-matrix:
     name: Setup Build Matrix
-    if: github.event.inputs.companion_only != 'true'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      has_kernels: ${{ steps.set-matrix.outputs.has_kernels }}
+      do_companion: ${{ steps.set-matrix.outputs.do_companion }}
     steps:
       - id: set-matrix
         run: |
           SELECTED=()
+          DO_COMP="${{ github.event.inputs.build_companion }}"
           if [[ "${{ github.event.inputs.build_all }}" == "true" || -z "${{ github.event.inputs.build_all }}" ]]; then
             SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
             [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
+            DO_COMP="true"
           else
             [[ "${{ github.event.inputs.build_clean }}" == "true" ]] && SELECTED+=("clean")
             [[ "${{ github.event.inputs.build_permissive }}" == "true" ]] && SELECTED+=("permissive")
@@ -131,9 +134,18 @@ jobs:
             [[ "${{ github.event.inputs.build_sukisu_susfs }}" == "true" ]] && SELECTED+=("sukisu-susfs")
             [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
           fi
-          [[ ${#SELECTED[@]} -eq 0 ]] && SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
-
-          SEL_JSON=$(printf '%s\n' "${SELECTED[@]}" | jq -R . | jq -s -c .)
+          if [[ ${#SELECTED[@]} -eq 0 && "$DO_COMP" != "true" ]]; then
+            SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
+            DO_COMP="true"
+          fi
+          if [[ ${#SELECTED[@]} -gt 0 ]]; then
+            HAS_KERNELS="true"
+            SEL_JSON=$(printf '%s\n' "${SELECTED[@]}" | jq -R . | jq -s -c .)
+          else
+            HAS_KERNELS="false"
+            SEL_JSON='[]'
+          fi
+          [[ "$DO_COMP" == "true" ]] || DO_COMP="false"
           VARIANTS_JSON='[
             {"variant": "clean",         "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-clean"},
             {"variant": "permissive",    "kernelsu": "none",    "susfs": "false", "permissive": "true",  "apatch": "false", "localversion": "-bizarrekernel-permissive"},
@@ -149,10 +161,13 @@ jobs:
           ]'
           MATRIX=$(echo "$VARIANTS_JSON" | jq --argjson sel "$SEL_JSON" -c '{include: map(select(.variant as $v | $sel | index($v)))}')
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "has_kernels=$HAS_KERNELS" >> "$GITHUB_OUTPUT"
+          echo "do_companion=$DO_COMP" >> "$GITHUB_OUTPUT"
 
   release-companion:
-    name: Package & Publish Companion Only
-    if: github.event.inputs.companion_only == 'true'
+    name: Build & Publish Companion
+    needs: setup-matrix
+    if: needs.setup-matrix.outputs.do_companion == 'true' && needs.setup-matrix.outputs.has_kernels != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -291,6 +306,7 @@ jobs:
   build:
     name: Build Bizarre Kernel (${{ matrix.variant }})
     needs: setup-matrix
+    if: needs.setup-matrix.outputs.has_kernels == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -655,12 +671,12 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: [build]
+    needs: [setup-matrix, build]
     runs-on: ubuntu-latest
     permissions:
       actions: write
       contents: write
-    if: github.event.inputs.companion_only != 'true' && always() && !cancelled() && (needs.build.result == 'success' || contains(needs.build.result, 'success'))
+    if: always() && !cancelled() && needs.setup-matrix.outputs.has_kernels == 'true' && (needs.build.result == 'success' || contains(needs.build.result, 'success'))
     steps:
       - uses: actions/checkout@v4
         with:
@@ -748,6 +764,7 @@ jobs:
           merge-multiple: true
 
       - name: Build Companion Rust backend
+        if: needs.setup-matrix.outputs.do_companion == 'true'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -767,6 +784,7 @@ jobs:
           ls -lh companion/bin/bizarre-companion
 
       - name: Package Bizarre Companion module
+        if: needs.setup-matrix.outputs.do_companion == 'true'
         run: |
           mkdir -p /home/runner/release
           (cd companion && zip -r "/home/runner/release/Bizarre-Companion-${{ steps.comp_ver.outputs.VERSION }}.zip" . -x "update.json" "CHANGELOG.md" "rust" "rust/*")
