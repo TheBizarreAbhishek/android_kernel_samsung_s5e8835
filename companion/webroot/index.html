@@ -113,28 +113,25 @@
       color: #e8b35e;
     }
 
-    /* Tabs — pre-mounted, instant hide + smooth GPU enter (zero layout teardown) */
+    /* Tabs — GPU-only directional slide animation (silky 120Hz, zero layout thrash) */
+    @keyframes paneInRight {
+      from { opacity: 0; transform: translate3d(20px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes paneInLeft {
+      from { opacity: 0; transform: translate3d(-20px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
     .pane {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 0;
-      overflow: hidden;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transform: translate3d(0, 6px, 0);
+      display: none;
     }
     .pane.active {
-      position: relative;
-      height: auto;
-      overflow: visible;
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-      transform: translate3d(0, 0, 0);
-      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      display: block;
+      animation: paneInRight 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+    .pane.active.from-left {
+      animation-name: paneInLeft;
     }
 
     /* Section Header */
@@ -1454,8 +1451,8 @@
     }
     body.liquid-glass .mode-pill {
       background: linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.045) 100%) !important;
-      backdrop-filter: blur(24px) saturate(190%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1px solid rgba(255, 255, 255, 0.22) !important;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px rgba(0, 0, 0, 0.26) !important;
     }
@@ -1487,32 +1484,23 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
     }
     body.liquid-glass .nav-btn.active { color: rgb(var(--accent-rgb)) !important; }
-    /* Blur app background whenever any sheet or modal opens */
-    body:has(.sheet.open) > .header,
-    body:has(.sheet.open) > .panes,
-    body:has(.sheet.open) > .bottom-nav,
-    body:has(.modal-backdrop.open) > .header,
-    body:has(.modal-backdrop.open) > .panes,
-    body:has(.modal-backdrop.open) > .bottom-nav {
-      filter: blur(10px) brightness(0.76);
-      transition: filter 0.18s ease;
-    }
+    /* Fast dim scrim when sheet/modal opens (zero full-page GPU blur lag) */
     .sheet-backdrop.open,
     .modal-backdrop.open {
-      background: rgba(6, 8, 14, 0.48) !important;
-      backdrop-filter: blur(14px) saturate(140%) !important;
-      -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+      background: rgba(6, 8, 14, 0.56) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
     /* Crisp bottom 14px rounded-square toast pill matching Tricky Addon Enhanced */
     .toast {
       bottom: calc(82px + env(safe-area-inset-bottom)) !important;
       padding: 12px 18px !important;
       border-radius: 14px !important;
-      background: rgba(20, 22, 32, 0.90) !important;
-      backdrop-filter: blur(22px) saturate(180%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      background: rgba(20, 22, 32, 0.94) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
       border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 10px 30px rgba(0, 0, 0, 0.42) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.40) !important;
       font-size: 13px !important;
       z-index: 9999 !important;
     }
@@ -1578,21 +1566,24 @@
       inset: 0;
       z-index: -1;
       pointer-events: none;
-      background-color: #0b0f18;
+      transform: translateZ(0);
+      will-change: transform;
+      background-color: #090d16;
       background-image:
-        radial-gradient(680px 440px at 8% -4%, rgba(124, 156, 255, 0.28), transparent 62%),
-        radial-gradient(600px 420px at 96% 18%, rgba(87, 230, 195, 0.16), transparent 58%),
-        radial-gradient(640px 460px at 42% 96%, rgba(124, 156, 255, 0.14), transparent 62%) !important;
+        radial-gradient(640px 420px at 12% 0%, rgba(124, 156, 255, 0.30), transparent 60%),
+        radial-gradient(560px 380px at 95% 22%, rgba(87, 230, 195, 0.18), transparent 58%),
+        radial-gradient(620px 420px at 38% 98%, rgba(124, 156, 255, 0.16), transparent 62%) !important;
     }
     html[data-theme="light"] body {
       background: var(--surf) !important;
     }
     html[data-theme="light"] body.liquid-glass::before {
-      background-color: #eef2fa;
+      background-color: #dde7f7;
       background-image:
-        radial-gradient(680px 440px at 8% -4%, rgba(63, 99, 224, 0.18), transparent 62%),
-        radial-gradient(600px 420px at 96% 18%, rgba(15, 158, 132, 0.14), transparent 58%),
-        radial-gradient(640px 460px at 42% 96%, rgba(63, 99, 224, 0.10), transparent 62%) !important;
+        radial-gradient(640px 440px at 6% 4%, rgba(92, 134, 255, 0.38), transparent 58%),
+        radial-gradient(560px 420px at 96% 18%, rgba(56, 206, 178, 0.30), transparent 56%),
+        radial-gradient(620px 440px at 28% 96%, rgba(164, 132, 255, 0.28), transparent 60%),
+        radial-gradient(520px 380px at 88% 82%, rgba(92, 152, 255, 0.24), transparent 58%) !important;
     }
 
     /* Clean Material 3 top app bar (no left icon box) */
@@ -1608,14 +1599,14 @@
       background: var(--surf);
     }
     body.liquid-glass .header {
-      background: rgba(11, 15, 24, 0.62);
-      backdrop-filter: blur(18px) saturate(165%);
-      -webkit-backdrop-filter: blur(18px) saturate(165%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(9, 13, 22, 0.72);
+      backdrop-filter: blur(14px) saturate(140%);
+      -webkit-backdrop-filter: blur(14px) saturate(140%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     }
     html[data-theme="light"] body.liquid-glass .header {
-      background: rgba(238, 242, 250, 0.68);
-      border-bottom: 1px solid rgba(20, 32, 64, 0.08);
+      background: rgba(255, 255, 255, 0.42);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.72);
     }
     .header-title { min-width: 0; flex: 1 1 auto; }
     .header-title h1 {
@@ -1679,17 +1670,17 @@
     }
     body.liquid-glass .mode-pill,
     body.liquid-glass .nm-iconbtn {
-      background: rgba(255, 255, 255, 0.10) !important;
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      backdrop-filter: blur(16px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
     }
     html[data-theme="light"] body.liquid-glass .mode-pill,
     html[data-theme="light"] body.liquid-glass .nm-iconbtn {
-      background: rgba(255, 255, 255, 0.62) !important;
-      border-color: rgba(20, 32, 64, 0.12) !important;
-      box-shadow: inset 0 1px 0 #fff !important;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.28)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.80) !important;
+      box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(24, 44, 96, 0.09) !important;
     }
     .mode-pill.test,
     body.liquid-glass .mode-pill.test {
@@ -1735,20 +1726,21 @@
       margin-bottom: 12px !important;
       overflow: hidden;
     }
+    /* Crisp 120Hz Apple Glass cards — zero per-card backdrop-filter! */
     body.liquid-glass .card {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(0, 0, 0, 0.34) !important;
-      backdrop-filter: blur(22px) saturate(165%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.035) 52%, rgba(255, 255, 255, 0.065) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 6px 18px rgba(0, 0, 0, 0.26) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
     html[data-theme="light"] .card {
       box-shadow: 0 2px 10px rgba(20, 32, 64, 0.06) !important;
     }
     html[data-theme="light"] body.liquid-glass .card {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.44)) !important;
-      border: 1px solid rgba(20, 32, 64, 0.10) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 22px rgba(20, 32, 64, 0.10) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.24) 55%, rgba(255, 255, 255, 0.36) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(63, 99, 224, 0.08), 0 8px 24px rgba(24, 44, 96, 0.11) !important;
     }
     .row {
       padding: 13px 16px !important;
@@ -1929,11 +1921,11 @@
       content: none !important;
     }
     body.liquid-glass .hero {
-      border: 1px solid rgba(255, 255, 255, 0.18) !important;
-      background: linear-gradient(145deg, rgba(124, 156, 255, 0.18), rgba(255, 255, 255, 0.04) 72%) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 24px rgba(0, 0, 0, 0.34) !important;
-      backdrop-filter: blur(22px) saturate(165%) !important;
-      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.20) !important;
+      background: linear-gradient(150deg, rgba(124, 156, 255, 0.18) 0%, rgba(255, 255, 255, 0.045) 58%, rgba(87, 230, 195, 0.07) 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 20px rgba(0, 0, 0, 0.26) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
     html[data-theme="light"] .hero {
       background: var(--sc) !important;
@@ -1941,9 +1933,9 @@
       box-shadow: 0 2px 10px rgba(20, 32, 64, 0.06) !important;
     }
     html[data-theme="light"] body.liquid-glass .hero {
-      background: linear-gradient(145deg, rgba(63, 99, 224, 0.14), rgba(255, 255, 255, 0.62) 72%) !important;
-      border-color: rgba(20, 32, 64, 0.12) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 8px 22px rgba(20, 32, 64, 0.10) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.60) 0%, rgba(212, 228, 255, 0.30) 56%, rgba(206, 245, 236, 0.34) 100%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.82) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.98), inset 0 -1px 0 rgba(63, 99, 224, 0.10), 0 10px 26px rgba(24, 44, 96, 0.12) !important;
     }
     .hero-k {
       font-size: 11px !important;
@@ -1994,7 +1986,10 @@
     }
     body.liquid-glass .hero-row > div { background: rgba(255, 255, 255, 0.08); }
     html[data-theme="light"] .hero-row > div { background: var(--sc-hi); }
-    html[data-theme="light"] body.liquid-glass .hero-row > div { background: rgba(255, 255, 255, 0.62); }
+    html[data-theme="light"] body.liquid-glass .hero-row > div {
+      background: rgba(255, 255, 255, 0.44);
+      border: 1px solid rgba(255, 255, 255, 0.70);
+    }
     .hero-row .hr-k { font-size: 10.5px; color: var(--onv); }
     .hero-row .hr-v { font-family: var(--mono); font-size: 13.5px; font-weight: 650; margin-top: 3px; color: var(--on); }
     .hero-row > div:first-child .hr-v { color: #a9c0ff; }
@@ -2009,7 +2004,10 @@
     }
     body.liquid-glass .hero-temps { background: rgba(255, 255, 255, 0.07) !important; }
     html[data-theme="light"] .hero-temps { background: var(--sc-hi) !important; }
-    html[data-theme="light"] body.liquid-glass .hero-temps { background: rgba(255, 255, 255, 0.56) !important; }
+    html[data-theme="light"] body.liquid-glass .hero-temps {
+      background: rgba(255, 255, 255, 0.34) !important;
+      border: 1px solid rgba(255, 255, 255, 0.62) !important;
+    }
     .ht {
       background: var(--sc-max) !important;
       border: 0 !important;
@@ -2027,8 +2025,8 @@
       border: 1px solid var(--outlv) !important;
     }
     html[data-theme="light"] body.liquid-glass .ht {
-      background: rgba(255, 255, 255, 0.78) !important;
-      border: 1px solid rgba(20, 32, 64, 0.10) !important;
+      background: rgba(255, 255, 255, 0.56) !important;
+      border: 1px solid rgba(255, 255, 255, 0.80) !important;
     }
     html[data-theme="light"] .ht.cool span { color: #0a5f4f !important; }
     html[data-theme="light"] .ht.warm span { color: #8a5308 !important; }
@@ -2047,11 +2045,11 @@
     }
     body.liquid-glass .mcard,
     body.liquid-glass .core-box {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035)) !important;
-      border: 1px solid rgba(255, 255, 255, 0.16) !important;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 6px 18px rgba(0, 0, 0, 0.30) !important;
-      backdrop-filter: blur(20px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 6px 18px rgba(0, 0, 0, 0.24) !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
     }
     html[data-theme="light"] .mcard,
     html[data-theme="light"] .core-box {
@@ -2059,9 +2057,9 @@
     }
     html[data-theme="light"] body.liquid-glass .mcard,
     html[data-theme="light"] body.liquid-glass .core-box {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.44)) !important;
-      border: 1px solid rgba(20, 32, 64, 0.10) !important;
-      box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(20, 32, 64, 0.08) !important;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.24)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.78) !important;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.95), 0 8px 20px rgba(24, 44, 96, 0.10) !important;
     }
     .mcard .msub:empty { display: none !important; }
     .mchip, .tag {
@@ -2295,17 +2293,17 @@
       right: auto !important;
       bottom: calc(14px + env(safe-area-inset-bottom)) !important;
       transform: translateX(-50%) !important;
-      width: auto !important;
-      max-width: calc(100% - 32px) !important;
+      width: calc(100% - 28px) !important;
+      max-width: 440px !important;
       gap: 4px !important;
-      padding: 7px !important;
-      border-radius: 26px !important;
+      padding: 6px !important;
+      border-radius: 999px !important;
       border: 1px solid rgba(255, 255, 255, 0.085) !important;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
         linear-gradient(180deg, rgba(21, 25, 34, 0.62), rgba(15, 18, 23, 0.72)) !important;
-      backdrop-filter: blur(24px) saturate(160%) !important;
-      -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+      backdrop-filter: blur(14px) saturate(145%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
       box-shadow:
         0 14px 38px rgba(0, 0, 0, 0.55),
         0 2px 10px rgba(0, 0, 0, 0.35),
@@ -2324,15 +2322,13 @@
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
     }
     html[data-theme="light"] body.liquid-glass .bottom-nav {
-      border-color: rgba(16, 26, 48, 0.105) !important;
+      border-color: rgba(255, 255, 255, 0.84) !important;
       background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.52)),
-        linear-gradient(180deg, rgba(236, 240, 250, 0.60), rgba(226, 232, 245, 0.70)) !important;
+        linear-gradient(180deg, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0.30)) !important;
       box-shadow:
-        0 14px 34px rgba(20, 32, 64, 0.18),
-        0 2px 8px rgba(20, 32, 64, 0.10),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85),
-        inset 0 -1px 0 rgba(16, 26, 48, 0.10) !important;
+        0 12px 30px rgba(24, 44, 96, 0.15),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -1px 0 rgba(63, 99, 224, 0.10) !important;
     }
     html[data-theme="light"] body.liquid-glass .bottom-nav::before {
       background: linear-gradient(90deg, transparent, rgba(16, 26, 48, 0.14), transparent);
@@ -2341,11 +2337,11 @@
       display: block;
       position: absolute;
       left: 0;
-      top: 7px;
+      top: 6px;
       z-index: 0;
       width: 0;
-      height: 58px;
-      border-radius: 19px;
+      height: 54px;
+      border-radius: 999px;
       opacity: 0;
       pointer-events: none;
       border: 1px solid rgba(124, 156, 255, 0.55);
@@ -2373,12 +2369,12 @@
       flex-direction: column !important;
       align-items: center !important;
       justify-content: center !important;
-      flex: 0 0 auto !important;
-      min-width: 64px !important;
-      height: 58px !important;
-      padding: 0 10px !important;
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      height: 54px !important;
+      padding: 0 8px !important;
       gap: 4px !important;
-      border-radius: 19px !important;
+      border-radius: 999px !important;
       font-size: 11px !important;
     }
     body.liquid-glass .nav-btn::before { display: none !important; }
@@ -2775,24 +2771,29 @@
         </div>
         <button class="btn primary" id="ota-check-btn" onclick="checkOta()">Check</button>
       </div>
-      <div class="row plain">
+      <button type="button" class="row" id="ota-var-row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openVariantSheet()">
         <div class="txt">
           <div class="t">Variant</div>
+          <div class="d" id="ota-var-sub">Auto-detected</div>
         </div>
-        <select id="sel-ota-var" onchange="setOpt('OTA_VARIANT', this.value)">
-          <option value="ksu-susfs">ksu-susfs</option>
-          <option value="ksunext-susfs">ksunext-susfs</option>
-          <option value="bakasu-susfs">bakasu-susfs</option>
-          <option value="sukisu-susfs">sukisu-susfs</option>
-          <option value="ksu">ksu</option>
-          <option value="ksunext">ksunext</option>
-          <option value="bakasu">bakasu</option>
-          <option value="sukisu">sukisu</option>
-          <option value="clean">clean</option>
-          <option value="permissive">permissive</option>
-          <option value="apatch">apatch (Experimental)</option>
-        </select>
-      </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="ota-var-tag" style="font-family:var(--mono);">ksu-susfs</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
+      <select id="sel-ota-var" style="display:none;" onchange="setOpt('OTA_VARIANT', this.value)">
+        <option value="ksu-susfs">ksu-susfs</option>
+        <option value="ksunext-susfs">ksunext-susfs</option>
+        <option value="bakasu-susfs">bakasu-susfs</option>
+        <option value="sukisu-susfs">sukisu-susfs</option>
+        <option value="ksu">ksu</option>
+        <option value="ksunext">ksunext</option>
+        <option value="bakasu">bakasu</option>
+        <option value="sukisu">sukisu</option>
+        <option value="clean">clean</option>
+        <option value="permissive">permissive</option>
+        <option value="apatch">apatch</option>
+      </select>
       <div class="row col" id="ota-details" style="display:none;gap:9px;">
         <div class="d" id="ota-notes" style="color:var(--text);"></div>
         <div class="d" id="ota-meta" style="font-family:var(--mono);"></div>
@@ -3042,6 +3043,18 @@
     </div>
   </aside>
 
+  <!-- Kernel Variant Bottom Sheet -->
+  <div class="sheet-backdrop" id="variant-backdrop" onclick="closeVariantSheet()"></div>
+  <aside class="sheet" id="variant-sheet" aria-label="Kernel Variant">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Kernel Variant</div>
+      <button class="sheet-close" type="button" onclick="closeVariantSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="d" id="variant-sheet-sub" style="margin:-4px 2px 10px;">Auto-detected from running kernel.</div>
+    <div class="card" id="variant-sheet-list" style="max-height:56vh;overflow-y:auto;"></div>
+  </aside>
+
   <!-- User Manual Bottom Sheet -->
   <div class="sheet-backdrop" id="manual-backdrop" onclick="closeManualSheet()"></div>
   <aside class="sheet" id="manual-sheet" role="dialog" aria-label="User Manual" style="max-height:86vh;">
@@ -3060,32 +3073,31 @@
 
     <div class="sec"><span>Tune Tab</span></div>
     <div class="card">
-      <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC). You can also save custom snapshots.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">CPU Overclock (Safe OC Default)</div><div class="d">Turning CPU OC <b>ON</b> starts at <b>Safe OC</b> (2112 MHz Little / 2592 MHz Big) to avoid random soft reboots. To go higher (2210 / 2704 MHz Peak OC), go to the <b>Cores</b> tab and press &amp; hold any core box.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">GPU, DSU &amp; Thermal +5°C</div><div class="d">Tap the <b>GPU Overclock</b> or <b>DSU Overclock</b> label to pick a custom max cap. DSU OC starts at <b>1536 MHz (Safe OC)</b> and can go up to 1872/1898 MHz. GPU OC unlocks 1053 MHz (stock 949 MHz). Avoid Thermal +5°C if your phone runs hot.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Undervolting (UV)</div><div class="d">Lowers voltage for cooler temps and better battery. Start at <b>-1%</b> (Safest). Enabling CPU or DSU OC automatically resets that domain's UV to <b>0%</b> to prevent soft reboots.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Governors</div><div class="d">Choose CPU scaling governors (Little/Big) and GPU governor directly from dropdowns. <b>schedutil</b> / <b>Interactive</b> are balanced; <b>Booster</b> / <b>performance</b> favor max responsiveness.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Profiles</div><div class="d">Tap the top summary card to switch between <b>Stock</b>, <b>Balanced UV</b>, <b>Gaming</b> (Safe OC), <b>Battery Saver</b>, and <b>Benchmark MAX</b> (Peak OC), or save custom snapshots.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">CPU, GPU &amp; DSU Overclock</div><div class="d">Each row has a vertical divider left of its toggle: <b>tap the left side</b> to pick max frequencies (<b>Big/Little</b> tabs for CPU, <b>221–1053 MHz</b> for GPU, <b>1196–1872 MHz</b> for DSU); <b>flip the toggle</b> to enable/disable. CPU OC defaults to <b>Safe OC</b> (2112 / 2592 MHz) and DSU OC to <b>1536 MHz</b>.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Thermal +5°C &amp; Governors</div><div class="d">Avoid Thermal +5°C if your phone runs hot. Set <b>Little</b>, <b>Big</b>, and <b>GPU</b> governors directly from dropdowns (<b>schedutil</b> / <b>Interactive</b> for balanced use).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Undervolt &amp; Wakelock Blocker</div><div class="d">Tap the left side of <b>Undervolt</b> for presets (<b>0% to -3%</b>) and per-domain rails; its toggle saves and restores your last setup. Tap <b>Wakelock Blocker</b> to manage blocked wake locks. Enabling CPU or DSU OC auto-resets that domain's UV to <b>0%</b>.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">ZRAM</div><div class="d">Tap the <b>ZRAM</b> row to resize swap between <b>2–8 GB</b> live with a low-RAM safety guard and inspect multi-compression stats (<b>lz4 → zstd</b>).</div></div></div>
     </div>
 
     <div class="sec"><span>Cores Tab</span></div>
     <div class="card">
-      <div class="row plain"><div class="txt"><div class="t">Core On / Off</div><div class="d">Tap any box (CPU 1–7) to turn that core online or offline. <b>CPU 0</b> is locked ON by the system.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Per-Cluster Max Frequency</div><div class="d"><b>Press &amp; hold</b> any Little (CPU 0–3) or Big (CPU 4–7) box to pick its max frequency — <b>Stock</b>, <b>Safe OC</b>, or <b>Peak OC</b>. Enable CPU OC first to unlock clocks above stock.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Live Telemetry</div><div class="d">Shows live CPU clocks, cluster temps, CPU load %, deep sleep vs awake time, battery temp/current, RAM, and ZRAM usage.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Core On / Off</div><div class="d">Each core (<b>CPU 0–7</b>) is shown as a full-width row with live frequency and load bar. Use the toggle on <b>CPU 1–7</b> to enable or offline cores (<b>CPU 0</b> stays locked ON).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Live Telemetry</div><div class="d">Row-wise live stats for CPU load, deep sleep, battery temp/current, RAM, ZRAM, and uptime.</div></div></div>
     </div>
 
     <div class="sec"><span>Network Tab</span></div>
     <div class="card">
-      <div class="row plain"><div class="txt"><div class="t">Wi-Fi &amp; Cellular Profiles</div><div class="d">Set TCP congestion control (e.g. <b>bbr3</b>, cubic) and packet scheduler (e.g. <b>fq</b>, <b>cake</b>) separately for Wi-Fi and Cellular. Companion automatically switches when your network changes.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Wi-Fi &amp; Cellular Profiles</div><div class="d">Set TCP congestion control (e.g. <b>bbr3</b>, cubic) and packet scheduler (e.g. <b>fq</b>, <b>cake</b>) separately for Wi-Fi and Cellular. Switched automatically by the background daemon when your active network changes.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">TCP Fast Open &amp; ECN</div><div class="d"><b>Both</b> is recommended for Fast Open and <b>Auto</b> for ECN for smoother browsing and lower latency.</div></div></div>
     </div>
 
     <div class="sec"><span>Settings &amp; OTA</span></div>
     <div class="card">
-      <div class="row plain"><div class="txt"><div class="t">OTA Kernel Updates</div><div class="d">Enable <b>OTA Updates</b> to auto-check on launch. Pick the exact <b>Kernel Variant</b> matching your root setup (e.g. <b>ksu-susfs</b>), tap <b>Flash Kernel OTA</b> twice to start download &amp; flash with live progress, then tap <b>Reboot Now</b>. Companion updates come directly through KernelSU.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Liquid Glass UI</div><div class="d">Switches between Matte Dark (ultra-lightweight) and Apple-style translucent glass UI with a floating pill dock.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Kernel Updates &amp; Local Flash</div><div class="d">Updates are checked silently in the background and shown as a dot on the <b>Settings</b> tab (and in the KSU module description until updated) — no auto-popup. Pick your exact <b>Kernel Variant</b> (e.g. <b>ksu-susfs</b>) to flash OTA with SHA-256 verification, or flash a downloaded <b>.zip</b> locally. Companion module updates arrive directly through KernelSU.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Appearance (Material 3 / Liquid Glass)</div><div class="d">Use the header sun/moon button for <b>Light / Dark</b> mode. <b>Liquid Glass</b> switches from flat Matte Material 3 (dock bar) to translucent glass surfaces with a floating capsule nav bar.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">USB Fast Charge (900 mA)</div><div class="d">Boosts slow PC/USB port charging from 500 mA to 900 mA (wall chargers already fast-charge normally).</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Reset to Stock</div><div class="d">Tap twice to reset all OC, UV, governor, and tweak settings back to safe factory defaults.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Rust Backend &amp; Reset</div><div class="d">Powered by a lightweight static ARM64 Rust backend (<code>bizarre-companion</code>) with shell fallback for fast polling and thermal-guarded (<b>&lt;75°C</b>) CPU max cap enforcement. Use <b>Reset to Stock</b> (tap twice) to restore factory defaults.</div></div></div>
     </div>
 
     <div class="sec"><span>Troubleshooting</span></div>
@@ -3960,12 +3972,111 @@
       if (want && el.value !== want) el.value = want;
     }
 
+    const OTA_VARIANTS = [
+      { id: "ksu-susfs",     name: "ksu-susfs",     desc: "KernelSU + SUSFS" },
+      { id: "ksunext-susfs", name: "ksunext-susfs", desc: "KernelSU-Next + SUSFS" },
+      { id: "bakasu-susfs",  name: "bakasu-susfs",  desc: "BakaSU + SUSFS" },
+      { id: "sukisu-susfs",  name: "sukisu-susfs",  desc: "SukiSU-Ultra + SUSFS" },
+      { id: "ksu",           name: "ksu",           desc: "KernelSU" },
+      { id: "ksunext",       name: "ksunext",       desc: "KernelSU-Next" },
+      { id: "bakasu",        name: "bakasu",        desc: "BakaSU" },
+      { id: "sukisu",        name: "sukisu",        desc: "SukiSU-Ultra" },
+      { id: "clean",         name: "clean",         desc: "No Root" },
+      { id: "permissive",    name: "permissive",    desc: "SELinux Permissive" },
+      { id: "apatch",        name: "apatch",        desc: "APatch (Experimental)" },
+    ];
+    let detectedVariant = "";
+    let variantManualPick = false;
+
+    function detectKernelVariant(kver) {
+      const k = String(kver || "").toLowerCase();
+      if (!k) return "";
+      const map = [
+        ["ksunext+susfs", "ksunext-susfs"],
+        ["ksunext-susfs", "ksunext-susfs"],
+        ["bakasu+susfs",  "bakasu-susfs"],
+        ["bakasu-susfs",  "bakasu-susfs"],
+        ["sukisu+susfs",  "sukisu-susfs"],
+        ["sukisu-susfs",  "sukisu-susfs"],
+        ["ksu+susfs",     "ksu-susfs"],
+        ["ksu-susfs",     "ksu-susfs"],
+        ["ksunext",       "ksunext"],
+        ["bakasu",        "bakasu"],
+        ["sukisu",        "sukisu"],
+        ["permissive",    "permissive"],
+        ["apatch",        "apatch"],
+        ["clean",         "clean"],
+        ["-ksu",          "ksu"],
+      ];
+      for (const [pat, id] of map) {
+        if (k.includes(pat)) return id;
+      }
+      return "";
+    }
+
+    function syncVariantUi() {
+      const cur = uiState.otaVariant || detectedVariant || "ksu-susfs";
+      const sel = document.getElementById("sel-ota-var");
+      if (sel && sel.value !== cur) sel.value = cur;
+      const tag = document.getElementById("ota-var-tag");
+      if (tag) tag.textContent = cur;
+      const sub = document.getElementById("ota-var-sub");
+      if (sub) {
+        if (detectedVariant && cur === detectedVariant) sub.textContent = "Auto-detected";
+        else if (detectedVariant) sub.textContent = `Running: ${detectedVariant}`;
+        else sub.textContent = "Default";
+      }
+    }
+
+    function openVariantSheet() {
+      const cur = uiState.otaVariant || detectedVariant || "ksu-susfs";
+      const sub = document.getElementById("variant-sheet-sub");
+      if (sub) {
+        sub.textContent = detectedVariant
+          ? `Running kernel detected: ${detectedVariant}`
+          : "Pick the variant matching your root setup (default: ksu-susfs).";
+      }
+      const list = document.getElementById("variant-sheet-list");
+      if (list) {
+        list.innerHTML = OTA_VARIANTS.map(v => {
+          const active = v.id === cur;
+          const isDet = v.id === detectedVariant;
+          const badge = active ? "Active" : (isDet ? "Detected" : "Select");
+          const bStyle = active
+            ? "background:var(--pri-c);color:var(--on-pri-c);"
+            : (isDet ? "background:var(--sec-c);color:var(--on-sec-c);" : "");
+          return `<button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="pickVariant('${v.id}')">
+            <div class="txt">
+              <div class="t" style="font-family:var(--mono);font-size:13.5px;">${v.name}</div>
+              <div class="d">${v.desc}</div>
+            </div>
+            <span class="tag" style="${bStyle}">${badge}</span>
+          </button>`;
+        }).join("");
+      }
+      document.getElementById("variant-backdrop")?.classList.add("open");
+      document.getElementById("variant-sheet")?.classList.add("open");
+    }
+
+    function closeVariantSheet() {
+      document.getElementById("variant-backdrop")?.classList.remove("open");
+      document.getElementById("variant-sheet")?.classList.remove("open");
+    }
+
+    async function pickVariant(id) {
+      variantManualPick = true;
+      uiState.otaVariant = id;
+      syncVariantUi();
+      closeVariantSheet();
+      await setOpt("OTA_VARIANT", id);
+    }
+
     function syncOtaToggleUi() {
       const on = uiState.otaEnabled !== 0;
       const sw = document.getElementById("OTA_ENABLED");
       if (sw) sw.checked = on;
       const row = document.getElementById("ota-check-row");
-      const varRow = document.getElementById("sel-ota-var")?.closest(".row");
+      const varRow = document.getElementById("ota-var-row");
       const tag = document.getElementById("ota-tag");
       const desc = document.getElementById("ota-desc");
       if (row) row.style.display = on ? "flex" : "none";
@@ -3983,11 +4094,23 @@
 
     let tabRefreshTimer = null;
     function switchTab(tab) {
-      if (currentTab === tab) return;
+      if (tab === currentTab) return;
+      const order = ["tune", "monitor", "network", "manager"];
+      const prevIdx = order.indexOf(currentTab);
+      const nextIdx = order.indexOf(tab);
+      const fromLeft = prevIdx >= 0 && nextIdx >= 0 && nextIdx < prevIdx;
       currentTab = tab;
-      document.querySelectorAll(".pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
+      document.querySelectorAll(".pane").forEach(p => {
+        const isOn = p.id === "tab-" + tab;
+        p.classList.remove("active", "from-left");
+        if (isOn) {
+          void p.offsetWidth;
+          if (fromLeft) p.classList.add("from-left");
+          p.classList.add("active");
+        }
+      });
       document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-      positionNmNavPill(false);
+      requestAnimationFrame(() => positionNmNavPill(false));
       if (tab === "monitor") renderCores(coreState);
       if (window.scrollY > 0) window.scrollTo(0, 0);
       clearTimeout(tabRefreshTimer);
@@ -3995,6 +4118,34 @@
         tabRefreshTimer = setTimeout(() => { refresh(); }, 260);
       }
     }
+
+    // Native-feeling horizontal swipe to switch tabs (ignores sliders, inputs & open sheets)
+    (() => {
+      const host = document.querySelector(".panes");
+      if (!host) return;
+      const order = ["tune", "monitor", "network", "manager"];
+      let sx = 0, sy = 0, active = false;
+      host.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) { active = false; return; }
+        if (document.querySelector(".sheet.open, .modal-backdrop.open, .ota-console.open")) { active = false; return; }
+        const t = e.target;
+        if (t && t.closest && t.closest('input, select, textarea, .accent-spectrum-bar')) { active = false; return; }
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        active = true;
+      }, { passive: true });
+      host.addEventListener("touchend", (e) => {
+        if (!active || !e.changedTouches.length) return;
+        active = false;
+        const dx = e.changedTouches[0].clientX - sx;
+        const dy = e.changedTouches[0].clientY - sy;
+        if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        const idx = order.indexOf(currentTab);
+        if (idx < 0) return;
+        const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+        if (nextIdx >= 0 && nextIdx < order.length) switchTab(order[nextIdx]);
+      }, { passive: true });
+    })();
 
     function applyGlassTheme(on) {
       document.body.classList.toggle("liquid-glass", !!on);
@@ -4857,11 +5008,16 @@
         }
         const fcEl = document.getElementById("FAST_CHARGE");
         if (fcEl) fcEl.checked = Number(d.FAST_CHARGE) === 1;
-        const ovEl = document.getElementById("sel-ota-var");
-        if (ovEl && document.activeElement !== ovEl && d.OTA_VARIANT) {
-          ovEl.value = d.OTA_VARIANT;
+        const detVar = detectKernelVariant(d.kernel);
+        if (detVar) detectedVariant = detVar;
+        if (!variantManualPick && detectedVariant) {
+          uiState.otaVariant = detectedVariant;
+        } else if (d.OTA_VARIANT) {
           uiState.otaVariant = d.OTA_VARIANT;
+        } else if (!uiState.otaVariant) {
+          uiState.otaVariant = "ksu-susfs";
         }
+        syncVariantUi();
         document.getElementById("WL_BLOCK").checked = Number(d.WL_BLOCK) === 1;
         uiState.wlList = String(d.WL_LIST || "");
         if (!wlDirty) document.getElementById("WL_LIST").value = "";

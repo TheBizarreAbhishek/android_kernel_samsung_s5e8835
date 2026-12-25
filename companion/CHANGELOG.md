@@ -1,5 +1,12 @@
 # Bizarre Kernel Companion
 
+## v2.1.6 (2026-12-25)
+- **120Hz Liquid Glass Redesign (Light & Dark):** Removed per-card/full-page `backdrop-filter` blur thrashing for silky 120 FPS; added crystalline translucent glass surfaces with specular top rims and airy pastel mesh in Light mode.
+- **Directional Tab Slide + Swipe Navigation:** Added GPU-only `paneInRight` / `paneInLeft` tab animations and passive horizontal swipe gestures (`Tune ↔ Cores ↔ Network ↔ Settings`).
+- **Wider Rounded Glass Nav Bar:** Full pill (`border-radius: 999px`) floating capsule spanning evenly across all 4 tabs.
+- **Kernel Variant Auto-Detect + Bottom Sheet:** Automatically detects the running kernel variant from `uname -r` (default `ksu-susfs`) and replaces the native dropdown with a Material 3 bottom sheet picker.
+- **Updated User Manual:** Refreshed in-app guide to match One UI split rows, ZRAM sheet, row-wise Cores, Rust backend, and silent background OTA updates.
+
 ## v2.1.5 (2026-12-25)
 - **Kernel OTA Tag Detection Fix:** Prefers the newer of saved `ota_tag` and live `/proc/version` build date in both shell (`apply.sh`) and Rust (`bizarre-companion`) backends, preventing false update badges when a newer kernel is flashed manually.
 
