@@ -6563,6 +6563,48 @@ bad:
 	return error;
 }
 
+static bool selinux_is_hidden_ctx_probe(const char *ctx, size_t len)
+{
+	static const char *const hidden_types[] = {
+		"ksu",
+		"ksu_file",
+		"magisk",
+		"magisk_file",
+		"lsposed_file",
+		"xposed_data",
+		"xposed_file",
+		"apatch",
+		"droidspacesd",
+	};
+	const char *p = ctx;
+	const char *end = ctx + len;
+	const char *type_start;
+	size_t type_len;
+	int colons = 0;
+	size_t i;
+
+	while (p < end) {
+		if (*p == ':') {
+			colons++;
+			if (colons == 2) {
+				type_start = p + 1;
+				p = type_start;
+				while (p < end && *p != ':' && *p != '\0' && *p != '\n')
+					p++;
+				type_len = p - type_start;
+				for (i = 0; i < ARRAY_SIZE(hidden_types); i++) {
+					if (type_len == strlen(hidden_types[i]) &&
+					    !memcmp(type_start, hidden_types[i], type_len))
+						return true;
+				}
+				return false;
+			}
+		}
+		p++;
+	}
+	return false;
+}
+
 static int selinux_setprocattr(const char *name, void *value, size_t size)
 {
 	struct task_security_struct *tsec;
@@ -6605,6 +6647,10 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 			str[size-1] = 0;
 			size--;
 		}
+		if (!strcmp(name, "current") &&
+		    (current_uid().val % 100000) >= 10000 &&
+		    selinux_is_hidden_ctx_probe(str, size))
+			return -EINVAL;
 		error = security_context_to_sid(&selinux_state, value, size,
 						&sid, GFP_KERNEL);
 		if (error == -EINVAL && !strcmp(name, "fscreate")) {
