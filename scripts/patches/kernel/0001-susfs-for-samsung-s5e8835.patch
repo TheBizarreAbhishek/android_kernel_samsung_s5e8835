@@ -5502,14 +5502,15 @@ index 8b535de32d04..5dd9f9e8d6cf 100644
  
  /* SECMARK reference count */
  static atomic_t selinux_secmark_refcount = ATOMIC_INIT(0);
-@@ -6563,6 +6567,11 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+@@ -6563,6 +6567,12 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
  	u32 mysid = current_sid(), sid = 0, ptsid;
  	int error;
  	char *str = value;
 +#ifdef CONFIG_KSU_SUSFS
 +	bool should_check_current = (likely(!strcmp(name, "current") &&
 +								 current_uid().val >= 10000 &&
-+								 ksu_selinux_hide_running));
++								 ksu_selinux_hide_running &&
++								 selinux_initialized(&fake_state)));
 +#endif // #ifdef CONFIG_KSU_SUSFS
  
  	/*
@@ -5586,7 +5587,7 @@ index 13be7826ae80..2d16335f2a3f 100644
  	u32 sid, len;
  	ssize_t length;
 +#ifdef CONFIG_KSU_SUSFS
-+	bool should_check_current = (likely(current_uid().val >= 10000 && ksu_selinux_hide_running));
++	bool should_check_current = (likely(current_uid().val >= 10000 && ksu_selinux_hide_running && selinux_initialized(&fake_state)));
 +#endif // #ifdef CONFIG_KSU_SUSFS
  
  	length = avc_has_perm(&selinux_state,
@@ -5633,7 +5634,7 @@ index 13be7826ae80..2d16335f2a3f 100644
  	struct av_decision avd;
  	ssize_t length;
 +#ifdef CONFIG_KSU_SUSFS
-+	bool should_check_current = (likely(current_uid().val >= 10000 && ksu_selinux_hide_running));
++	bool should_check_current = (likely(current_uid().val >= 10000 && ksu_selinux_hide_running && selinux_initialized(&fake_state)));
 +#endif // #ifdef CONFIG_KSU_SUSFS
  
  	length = avc_has_perm(&selinux_state,
