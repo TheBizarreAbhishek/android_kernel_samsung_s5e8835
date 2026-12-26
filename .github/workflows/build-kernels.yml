@@ -588,11 +588,13 @@ jobs:
               --enable CONFIG_KSU_SUSFS_SUS_PATH \
               --enable CONFIG_KSU_SUSFS_SUS_MOUNT \
               --enable CONFIG_KSU_SUSFS_SUS_KSTAT \
-              --disable CONFIG_KSU_SUSFS_SUS_OVERLAYFS \
-              --enable CONFIG_KSU_SUSFS_TRY_UMOUNT \
-              --enable CONFIG_KSU_SUSFS_SPOOFER \
+              --enable CONFIG_KSU_SUSFS_SPOOF_UNAME \
+              --enable CONFIG_KSU_SUSFS_ENABLE_LOG \
+              --enable CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS \
+              --enable CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG \
               --enable CONFIG_KSU_SUSFS_OPEN_REDIRECT \
-              --disable CONFIG_KSU_SUSFS_SUS_SU
+              --enable CONFIG_KSU_SUSFS_SUS_MAP \
+              --enable CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER
           fi
 
           cat "$CFG"
