@@ -3279,6 +3279,21 @@
       toggleCore(id, nextOn);
     }
 
+    function pickActiveFreq(freqs, curMax) {
+      if (!freqs.length || !(curMax > 0)) return -1;
+      if (freqs.includes(curMax)) return curMax;
+      let best = freqs[0];
+      let bestDiff = Math.abs(freqs[0] - curMax);
+      for (let i = 1; i < freqs.length; i++) {
+        const diff = Math.abs(freqs[i] - curMax);
+        if (diff < bestDiff) {
+          best = freqs[i];
+          bestDiff = diff;
+        }
+      }
+      return best;
+    }
+
     function openFreqSheet(cluster) {
       const isLit = cluster === 0;
       const tabs = document.getElementById("freq-cluster-tabs");
@@ -3292,6 +3307,7 @@
       const list = document.getElementById("freq-sheet-list");
       const freqs = (isLit ? litFreqTable : bigFreqTable).filter(f => f > 0).sort((a, b) => b - a);
       const curMax = isLit ? litMaxCur : bigMaxCur;
+      const activeFreq = pickActiveFreq(freqs, curMax);
       const stockKhz = isLit ? 2016000 : 2400000;
       const safeOcKhz = isLit ? 2112000 : 2592000;
       const peakOcKhz = isLit ? 2210000 : 2704000;
@@ -3307,7 +3323,7 @@
         } else {
           list.innerHTML = freqs.map(khz => {
             const mhz = Math.round(khz / 1000);
-            const active = Math.abs(khz - curMax) < 20000;
+            const active = khz === activeFreq;
             const locked = !uiState.oc && khz > stockKhz + 10000;
             let badge = "";
             if (khz >= peakOcKhz - 5000) badge = `<span class="tag" style="color:var(--rose);border-color:rgba(217,74,86,.35);">Peak OC</span>`;
@@ -3340,6 +3356,7 @@
       const peakKhz = isGpu ? 1053000 : 1872000;
       const curMax = isGpu ? gpuMaxCur : dsuMaxCur;
       const freqs = (isGpu ? gpuFreqTable : dsuFreqTable).filter(f => f > 0).sort((a, b) => b - a);
+      const activeFreq = pickActiveFreq(freqs, curMax);
       if (title) title.textContent = isGpu ? "GPU Max Frequency (Mali-G68)" : "DSU Max Frequency (Interconnect)";
       if (sub) {
         sub.textContent = ocOn
@@ -3349,7 +3366,7 @@
       if (list) {
         list.innerHTML = freqs.map(khz => {
           const mhz = Math.round(khz / 1000);
-          const active = Math.abs(khz - curMax) < 28000 || (isGpu && khz === 1053000 && curMax >= 1053000) || (!isGpu && khz === 1872000 && curMax >= 1872000);
+          const active = khz === activeFreq;
           const locked = !ocOn && khz > stockKhz + 5000;
           let badge = "";
           if (khz >= peakKhz - 5000 && !isGpu) badge = `<span class="tag" style="color:var(--rose);border-color:rgba(217,74,86,.35);">Peak OC</span>`;
