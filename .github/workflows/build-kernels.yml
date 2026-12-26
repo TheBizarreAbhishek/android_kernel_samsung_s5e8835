@@ -1,4 +1,4 @@
-name: Build Kernels
+sname: Build Kernels
 
 on:
   workflow_dispatch:
@@ -385,51 +385,9 @@ jobs:
             for f in KernelSU/kernel/supercall/dispatch.c; do
               [[ -f "$f" ]] && sed -i -e 's/\.flags = 0/\.flags = KSU_GET_INFO_FLAG_LKM/g' -e 's/if (ksu_bundled)/if (0)/g' "$f" || true
             done
-            # Fix empty fake_state in selinux_hide_susfs.c: BakaSU leaves ksu_selinux_hide_prepare()
-            # empty, causing uninitialized fake_state to ACCEPT all contexts and ALLOW all access
-            # edges for app UIDs >= 10000 (breaks Duck Detector SELinux + DirtySepolicy oracles).
-            if [[ -f KernelSU/kernel/feature/selinux_hide/selinux_hide_susfs.c ]]; then
-              python3 - <<'PY'
-          import pathlib
-          p = pathlib.Path("KernelSU/kernel/feature/selinux_hide/selinux_hide_susfs.c")
-          txt = p.read_text()
-          old_prep = "static void ksu_selinux_hide_prepare(void)\n{\n}"
-          new_prep = (
-              "#include <linux/rcupdate.h>\n"
-              "extern struct selinux_state fake_state;\n\n"
-              "static void ksu_selinux_hide_prepare(void)\n{\n"
-              "#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 10, 0) || defined(KSU_COMPAT_HAS_SELINUX_POLICY_STRUCT)\n"
-              "    if (!backup_sepolicy)\n"
-              "        return;\n"
-              "    memcpy(fake_state.policycap, selinux_state.policycap, sizeof(fake_state.policycap));\n"
-              "#ifdef CONFIG_SECURITY_SELINUX_DEVELOP\n"
-              "    fake_state.enforcing = true;\n"
-              "#endif\n"
-              "    fake_state.checkreqprot = selinux_state.checkreqprot;\n"
-              "    fake_state.android_netlink_route = selinux_state.android_netlink_route;\n"
-              "    fake_state.android_netlink_getneigh = selinux_state.android_netlink_getneigh;\n"
-              "    rcu_assign_pointer(fake_state.policy, backup_sepolicy);\n"
-              "    selinux_mark_initialized(&fake_state);\n"
-              "    pr_info(\"selinux_hide: fake_state bound to backup_sepolicy\\n\");\n"
-              "#endif\n"
-              "}"
-          )
-          if old_prep not in txt:
-              raise SystemExit("ksu_selinux_hide_prepare() pattern not found in selinux_hide_susfs.c")
-          txt = txt.replace(old_prep, new_prep, 1)
-          old_unhook = "    access_write = NULL;\n}"
-          new_unhook = (
-              "    smp_store_release(&fake_state.initialized, false);\n"
-              "    rcu_assign_pointer(fake_state.policy, NULL);\n"
-              "    synchronize_rcu();\n"
-              "    access_write = NULL;\n}"
-          )
-          if old_unhook not in txt:
-              raise SystemExit("access_write unhook pattern not found in selinux_hide_susfs.c")
-          txt = txt.replace(old_unhook, new_unhook, 1)
-          p.write_text(txt)
-          print("Patched selinux_hide_susfs.c to initialize fake_state from backup_sepolicy")
-          PY
+            # Fix empty fake_state in selinux_hide_susfs.c for all KSU+SUSFS variants
+            if [[ "${{ matrix.susfs }}" == "true" ]]; then
+              python3 scripts/patch_selinux_hide.py KernelSU
             fi
             echo "BakaSU setup complete: $(git -C KernelSU rev-parse --short=8 HEAD)"
             exit 0
@@ -444,6 +402,9 @@ jobs:
             for f in KernelSU/kernel/supercall/dispatch.c; do
               [[ -f "$f" ]] && sed -i -e 's/\.flags = 0/\.flags = KSU_GET_INFO_FLAG_LKM/g' -e 's/if (ksu_bundled)/if (0)/g' "$f" || true
             done
+            if [[ "${{ matrix.susfs }}" == "true" ]]; then
+              python3 scripts/patch_selinux_hide.py KernelSU
+            fi
             echo "SukiSU ($SUKISU_BRANCH) setup complete: $(git -C KernelSU rev-parse --short=8 HEAD)"
             exit 0
           elif [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
@@ -458,6 +419,7 @@ jobs:
 
           if [[ "${{ matrix.kernelsu }}" == "ksu" && "${{ matrix.susfs }}" == "true" ]]; then
             patch -p1 -d KernelSU < scripts/patches/ksu/tiann/0001-susfs-hook-tiann.patch
+            python3 scripts/patch_selinux_hide.py KernelSU
           fi
 
           KSU_DIR=$([[ -d "KernelSU-Next" ]] && echo "KernelSU-Next" || echo "KernelSU")
