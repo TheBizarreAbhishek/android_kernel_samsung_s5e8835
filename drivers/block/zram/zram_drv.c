@@ -1726,8 +1726,59 @@ static void zram_comp_writeback(struct zram *zram, bool check_screen)
 	unsigned long nr_pages = zram->disksize >> PAGE_SHIFT;
 	unsigned long index;
 	unsigned int processed = 0;
+	bool stop = false;
+	u32 *lru_buf = NULL;
+	unsigned int lru_cap, lru_cnt = 0, i;
 
-	for (index = 0; index < nr_pages; index++) {
+	/*
+	 * Pass 1: snapshot oldest entries from zram->list (LRU head first) so
+	 * early stops (screen-on, balance_ratio, or bd_wb_limit) always evict
+	 * the coldest pages first without holding list_lock across I/O.
+	 */
+	lru_cap = min_t(unsigned long,
+			max_t(s64, atomic64_read(&zram->stats.lru_pages), 0),
+			32768UL);
+	if (lru_cap > 0)
+		lru_buf = kvmalloc_array(lru_cap, sizeof(u32), GFP_KERNEL);
+	if (lru_buf) {
+		struct zram_table_entry *entry;
+		unsigned long flags;
+
+		spin_lock_irqsave(&zram->list_lock, flags);
+		list_for_each_entry(entry, &zram->list, lru_list) {
+			u32 idx = entry_to_index(zram, entry);
+
+			if (idx >= nr_pages)
+				continue;
+			lru_buf[lru_cnt++] = idx;
+			if (lru_cnt >= lru_cap)
+				break;
+		}
+		spin_unlock_irqrestore(&zram->list_lock, flags);
+
+		for (i = 0; i < lru_cnt; i++) {
+			if (!zram_wb_available(zram)) {
+				stop = true;
+				break;
+			}
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			if (check_screen && zram_auto_recomp_should_stop()) {
+				stop = true;
+				break;
+			}
+#endif
+			if (zram_writeback_index(zram, lru_buf[i], &buf, false)) {
+				stop = true;
+				break;
+			}
+			if (++processed % 16 == 0)
+				cond_resched();
+		}
+		kvfree(lru_buf);
+	}
+
+	/* Pass 2: linear fallback for any remaining eligible idle/cold slots */
+	for (index = 0; !stop && index < nr_pages; index++) {
 		if ((index & 255) == 0) {
 #ifdef CONFIG_ZRAM_MULTI_COMP
 			if (check_screen && zram_auto_recomp_should_stop())
@@ -1741,8 +1792,10 @@ static void zram_comp_writeback(struct zram *zram, bool check_screen)
 		if (zram_writeback_index(zram, index, &buf, false))
 			break;
 
+#ifdef CONFIG_ZRAM_MULTI_COMP
 		if (check_screen && zram_auto_recomp_should_stop())
 			break;
+#endif
 
 		if (++processed % 16 == 0)
 			cond_resched();
