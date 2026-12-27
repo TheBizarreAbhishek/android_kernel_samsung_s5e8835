@@ -12,14 +12,14 @@
 
 ---
 
-## Bizarre Kernel Companion (`v2.1.0`)
+## Bizarre Kernel Companion (`v2.1.7`)
 
 Flash the **`Bizarre-Companion-<DATE>.zip`** module from [Releases](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases) in **KernelSU / KernelSU-Next / Magisk** and open its WebUI (also supported in MMRL):
 
-* **`Tune`:** Tappable Profile Picker (`Stock Balanced`, `Balanced UV`, `Gaming`, `Battery Saver`, `Benchmark MAX`, `Custom` + custom saved snapshots), live temp strip (`A55` / `A78` / `GPU` / `Bat`), `CPU` / `GPU` / `DSU` OC & `+5°C` thermal toggles, all **7 CPU** & **6 GPU** governor dropdowns, collapsible **Undervolt** sliders (`0%` to `-5%` per rail), and collapsible **Wakelock Blocker** dropdown.
-* **`Cores`:** FKM-style **8-core live hotplug box grid** (`CPU 0..7` live frequency & online/offline toggle), live `CPU Load %`, `Deep Sleep %`, `Battery`, `RAM`, `ZRAM`, and `Uptime & Load`.
+* **`Tune`:** Tappable Profile Picker (`Stock`, `Balanced UV`, `Gaming`, `Battery Saver`, `Benchmark MAX`, `Custom` + saved snapshots), live temp strip (`A55` / `A78` / `GPU` / `Bat`), `CPU` / `GPU` / `DSU` OC & `+5°C` thermal toggles, all **7 CPU** & **6 GPU** governor dropdowns, collapsible **Undervolt** sliders (`0%` to `-5%` per rail), collapsible **Wakelock Blocker**, **ZRAM** (`2–8 GB` live resize + `lz4kd → zstd` stats), **`Exynos 1380 Smooth`** (`10%` `sched_uclamp_floor`, `PELT 16ms`, GPU DVFS `50ms / 75%`, background clamps), **`BORE Scheduler`** live toggle, and **`MGLRU Keep-Alive`** (`min_ttl_ms`: `0 / 500 / 1000 / 2000 ms`).
+* **`Cores`:** Row-wise **8-core live hotplug list** (`CPU 0..7` live frequency & online/offline toggle), live `CPU Load %`, `Deep Sleep %`, `Battery`, `RAM`, `ZRAM`, and `Uptime & Load`.
 * **`Network`:** Separate **Wi-Fi (`wlan0`)** and **Cellular (`rmnet`)** profiles for `TCP Congestion Control` (`bbr3`, `cubic`, `reno`) and all compiled packet schedulers (`fq`, `cake`, `fq_codel`, `codel`, `sfq`, `prio`, `pfifo_fast`), plus `TCP Fast Open` and `TCP ECN`.
-* **`Settings`:** Auto-checked opt-in **Kernel & Companion OTA Updater** (with popup & SHA-256 verification), `Save on Boot` / `Test Mode`, **`Bootloop Protection (45s)`** toggle, optional **`Liquid Glass UI`** theme, `USB Fast Charge (900 mA)`, and 2-tap `Reset to Stock`.
+* **`Settings`:** Silent background **Kernel OTA Checker** (with SHA-256 verification & local `.zip` flashing), `Boot Save` / `Test Mode`, **`Bootloop Protection (45s)`**, optional **`Liquid Glass UI`** theme, **User Manual**, `USB Fast Charge (900 mA)`, and 2-tap `Reset to Stock`.
 
 ---
 
@@ -42,16 +42,20 @@ Bizarre Kernel boots at **100% stock clocks, stock GPU DVFS, stock thermals, and
 ### <ins>Performance, Tuning & Gaming</ins>
 * **Stock Defaults for Universal Stability:** Boots at stock CPU/GPU/DSU frequencies, stock GPU DVFS governor/thresholds (for stutter-free 120Hz app animations), and `0%` voltage margin so every Exynos 1380 unit boots reliably without silicon-lottery crashes.
 * **Opt-In Overclocking & `+5°C` Thermal Headroom:** Power users can opt into **Big `2.70 GHz`**, **Little `2.21 GHz`**, **DSU `1898 MHz`**, **GPU `1053 MHz`**, and `+5°C` thermal limits via `exynos_oc_tune.enable_oc=1` in kernel cmdline.
-* **EEVDF CPU Scheduler (Linux 6.6 Backport, KABI-Safe):** Replaces legacy CFS heuristics with Earliest Eligible Virtual Deadline First scheduling (`avg_vruntime`, `vlag`, and augmented RB-tree deadline picking) while preserving full `vendor_dlkm` / `ems.ko` KABI compatibility for lower wakeup latency and steadier frame pacing under load.
+* **EEVDF CPU Scheduler (Linux 6.6 Backport + 6.8 Fixes, KABI-Safe):** Replaces legacy CFS heuristics with Earliest Eligible Virtual Deadline First scheduling (`avg_vruntime`, `vlag`, and augmented RB-tree deadline picking), including Linux 6.8 `place_entity()` lag overflow fixes and earlier-deadline preemption while preserving full `vendor_dlkm` / `ems.ko` KABI compatibility.
+* **BORE 5.1.0 Scheduler (KABI-Safe):** Burst-Oriented Response Enhancer layered on EEVDF using reserved `task_struct` space for snappy foreground/UI burst responsiveness, with live runtime sysctl controls under `/proc/sys/kernel/sched_bore*`.
+* **PELT 16ms & Toggleable `sched_uclamp_floor`:** Defaults to a `16ms` PELT half-life (`sched_pelt_multiplier=2`) for faster frequency ramp-up, paired with a toggleable `sched_uclamp_floor` sysctl (default `1`) that enforces a `10%` `top-app` `uclamp.min` floor even after PowerHAL resets it.
 * **Sultan's CASS + Schedutil Runnable Boost:** Capacity Aware Superset Scheduler (`CONFIG_SCHED_CASS`) optimizes task placement across Little (`A55`) and Big (`A78`) clusters, paired with Linux 6.5 `cpu_util_cfs_boost()` for instant frequency ramp under multi-task contention.
 * **Sultan's SBalance IRQ Balancer (KABI-Safe):** Automatically balances hardware interrupts across Little cores (`0–3`) using an external `last_cpu` table (preserving full stock vendor DLKM KABI compatibility), preventing `CPU0` bottlenecks and reducing gaming/UI micro-stutters.
-* **Faster App Loading & Storage I/O:** `512 KB` storage read-ahead, tuned `F2FS` latency, `NTFS3` + `exFAT` + `SMB` support, and optimized ARM64 routines (`clear_page`, `memcmp`, and Linux 6.12 4-way PMULL-interleaved `CRC32`/`CRC32C` + `crc32_be`).
-* **PC Emulation Ready (`NTSYNC`):** Native `NTSYNC` driver support for higher FPS and smoother performance in Windows emulators like Winlator, Mobox, and Wine.
+* **ADIOS 3.3.0 I/O Scheduler & Faster Storage I/O:** Backported **ADIOS 3.3.0** block I/O scheduler (5.15 API with NULL `rq->elv.priv[0]` guard) alongside `ssg`, `mq-deadline`, `kyber`, and `bfq`, paired with `512 KB` read-ahead, tuned `F2FS` latency, `NTFS3` + `exFAT` + `SMB`/`CIFS`, and optimized ARM64 routines (`clear_page`, `memcmp`, `AES CE CCM`/`NEON`, and Linux 6.12 4-way PMULL-interleaved `CRC32`/`CRC32C` + `crc32_be`).
+* **PC Emulation Ready (`NTSYNC` + `futex_waitv`):** Native `NTSYNC` driver plus backported **`futex_waitv` (`futex2`)** syscall from Linux 5.16 for smoother Windows/Wine/Winlator emulation.
+* **Low-Overhead Kernel Defaults:** `HZ_300` timer tick, `SLAB_MERGE_DEFAULT`, and `UBSAN` disabled (KABI-safe; CFI abort handler remains in `kernel/cfi.c`).
+* **Optional Extra `.ko` Modules:** `BTRFS`, `SQUASHFS` (`xattr`, `zlib`, `lz4`, `zstd`), `CIFS`, `macvlan`, `USB_SERIAL` (`CH341`, `CP210X`, `FTDI`, `PL2303`), `joydev`, and `usbtv` packaged automatically in AnyKernel3.
 * **Low-Latency Networking (`BBRv3` + `FQ` / `CAKE`):** Google BBRv3 congestion control with Fair Queuing and `SCH_CAKE` qdisc support reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
 
 ### <ins>Memory & Multitasking</ins>
-* **Dual-Stage ZRAM (`LZ4` + `ZSTD`):** Uses fast `LZ4` while the screen is on for zero-lag responsiveness, and compresses idle memory deeper with `ZSTD` when the screen turns off to free extra RAM.
-* **Fewer App Reloads (`MGLRU` + `KSM`):** Multi-Gen LRU memory management (with Linux 6.8 `VM_SPECIAL` VMA skip) and duplicate page merging keep more apps alive in the background during heavy multitasking.
+* **Dual-Stage ZRAM (`LZ4KD` + `Zstd 1.5.2`):** Defaults to **`lz4kd`** as the hot primary compressor for fast page faults and upgrades Zstd to **1.5.2 (Linux 6.12)** for cold background recompression (`4.11×–4.46×` compression ratio measured live on `SM-M356B`), plus `ZRAM_MEMORY_TRACKING` enabled.
+* **Fewer App Reloads (`MGLRU` 6.6 + `min_ttl_ms=1000` + `KSM`):** Multi-Gen LRU memory management with Linux 6.6 cold-page fast path, Linux 6.8 `VM_SPECIAL` VMA skip, `LRU_GEN_STATS`, and a `1000 ms` default `min_ttl_ms` working-set protection keeps more apps alive with less scroll jank.
 * **ZRAM & Memory Compaction Backports (Linux 6.4/6.6):** `zsmalloc` `copy_page()` migration, early empty-zspage exit, and minimum-waste chain sizing paired with `mm/compaction` `fast_isolate_freepages()` target filtering and `cc->order` cap to reduce allocation stalls.
 * **Automatic Memory Defragmentation:** Compacts fragmented memory blocks during idle screen-off states to maintain long-term smoothness across multi-day uptime.
 
@@ -159,6 +163,26 @@ Boost PC/SDP USB charging from stock `500 mA` to `900 mA`:
 
 ```sh
 echo 1 > /sys/class/power_supply/battery/usb_fast_charge
+```
+
+### 4. Scheduler, MGLRU & I/O Sysctls
+Most responsiveness tunings are enabled by default and toggleable live (or via **Bizarre Kernel Companion → Tune**):
+
+```sh
+# BORE burst-oriented scheduler (1=ON default, 0=stock EEVDF)
+echo 1 > /proc/sys/kernel/sched_bore
+
+# 10% top-app uclamp.min floor enforced against PowerHAL resets (1=ON default, 0=OFF)
+echo 1 > /proc/sys/kernel/sched_uclamp_floor
+
+# PELT half-life multiplier (2=16ms default, 1=32ms stock)
+echo 2 > /proc/sys/kernel/sched_pelt_multiplier
+
+# MGLRU working-set protection in ms (1000 default, 0=aggressive reclaim)
+echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms
+
+# Switch block I/O scheduler (e.g. adios, ssg, mq-deadline, kyber, bfq)
+echo adios > /sys/block/sda/queue/scheduler
 ```
 
 ---

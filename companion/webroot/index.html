@@ -2585,7 +2585,7 @@
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
           <div class="txt">
             <div class="t">ZRAM</div>
-            <div class="d" id="zram-slider-sub">lz4 + zstd</div>
+            <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex:none;">
@@ -2593,6 +2593,41 @@
           <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </button>
+      <div class="row" id="smooth-tune-row">
+        <div class="lead">
+          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
+          <div class="txt">
+            <div class="t">Exynos 1380 Smooth</div>
+            <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle Exynos 1380 Smooth"><input type="checkbox" id="SMOOTH_TUNE" checked onchange="setOpt('SMOOTH_TUNE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row" id="bore-row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
+          <div class="txt">
+            <div class="t">BORE Scheduler</div>
+            <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row" id="mglru-ttl-row">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+          <div class="txt">
+            <div class="t">MGLRU Keep-Alive</div>
+            <div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div>
+          </div>
+        </div>
+        <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
+          <option value="0">0 ms</option>
+          <option value="500">500 ms</option>
+          <option value="1000" selected>1000 ms</option>
+          <option value="2000">2000 ms</option>
+        </select>
+      </div>
     </div>
   </main>
 
@@ -3077,7 +3112,11 @@
       <div class="row plain"><div class="txt"><div class="t">CPU, GPU &amp; DSU Overclock</div><div class="d">Each row has a vertical divider left of its toggle: <b>tap the left side</b> to pick max frequencies (<b>Big/Little</b> tabs for CPU, <b>221–1053 MHz</b> for GPU, <b>1196–1872 MHz</b> for DSU); <b>flip the toggle</b> to enable/disable. CPU OC defaults to <b>Safe OC</b> (2112 / 2592 MHz) and DSU OC to <b>1536 MHz</b>.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Thermal +5°C &amp; Governors</div><div class="d">Avoid Thermal +5°C if your phone runs hot. Set <b>Little</b>, <b>Big</b>, and <b>GPU</b> governors directly from dropdowns (<b>schedutil</b> / <b>Interactive</b> for balanced use).</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Undervolt &amp; Wakelock Blocker</div><div class="d">Tap the left side of <b>Undervolt</b> for presets (<b>0% to -3%</b>) and per-domain rails; its toggle saves and restores your last setup. Tap <b>Wakelock Blocker</b> to manage blocked wake locks. Enabling CPU or DSU OC auto-resets that domain's UV to <b>0%</b>.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">ZRAM</div><div class="d">Tap the <b>ZRAM</b> row to resize swap between <b>2–8 GB</b> live with a low-RAM safety guard and inspect multi-compression stats (<b>lz4 → zstd</b>).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">ZRAM (LZ4KD + Zstd 1.5.2)</div><div class="d">Tap the <b>ZRAM</b> row to resize swap between <b>2–8 GB</b> live with a low-RAM safety guard and inspect multi-compression stats (default <b>lz4kd</b> hot → <b>zstd 1.5.2</b> cold recompression, ~4.1–4.5× ratio measured on Galaxy M35 5G).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Exynos 1380 Smooth</div><div class="d">Toggleable smoothness profile: enforces a <b>10% top-app uclamp floor</b> via kernel sysctl (<code>sched_uclamp_floor</code>, survives PowerHAL resets), sets <b>PELT 16ms</b> half-life, tunes Mali-G68 DVFS (<b>50ms / 75%</b>), marks <b>top-app/foreground</b> latency-sensitive, and clamps background <code>uclamp.max</code>.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">BORE Scheduler (5.1.0)</div><div class="d">Burst-Oriented Response Enhancer layered on top of <b>EEVDF</b> (with Linux 6.8 lag/preemption fixes). Toggle live via <code>/proc/sys/kernel/sched_bore</code> to prioritize short interactive UI bursts over heavy background threads.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">MGLRU Keep-Alive (min_ttl_ms)</div><div class="d">Controls how long recently used app pages are protected from eviction (Linux 6.6 cold-page fast path + <code>LRU_GEN_STATS</code>). Default <b>1000 ms</b> reduces app reloads and scroll jank; set <b>0 ms</b> for aggressive reclaim or <b>2000 ms</b> for heavier multitasking.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Storage, Emulation &amp; Kernel Defaults</div><div class="d">Includes <b>ADIOS 3.3.0</b> I/O scheduler (selectable via sysfs alongside <code>ssg</code>, <code>mq-deadline</code>, <code>kyber</code>, <code>bfq</code>), <b>futex_waitv</b> (<code>futex2</code>) for Wine/Winlator, <b>HZ_300</b>, <b>SLAB_MERGE_DEFAULT</b>, ARM64 <b>AES CE CCM/NEON</b>, and optional <code>.ko</code> modules (<code>BTRFS</code>, <code>SQUASHFS</code>, <code>CIFS</code>, <code>macvlan</code>, USB serial, <code>joydev</code>, <code>usbtv</code>).</div></div></div>
     </div>
 
     <div class="sec"><span>Cores Tab</span></div>
@@ -3452,7 +3491,7 @@
       const zVal = document.getElementById("zram-slider-val");
       if (zVal) zVal.textContent = `${g} GB`;
       const zSub = document.getElementById("zram-slider-sub");
-      if (zSub) zSub.textContent = g === 6 ? "Recommended" : (g === 4 ? "Stock" : "lz4 + zstd");
+      if (zSub) zSub.textContent = g === 6 ? "Recommended" : (g === 4 ? "Stock" : "lz4kd + zstd");
     }
     async function applyZram(v) {
       const g = Math.max(2, Math.min(8, Math.round(Number(v) || 4)));
@@ -3472,8 +3511,8 @@
         const res = JSON.parse(String(out || "{}").trim());
         if (res.ok) {
           if (zTag) zTag.textContent = `${g} GB`;
-          if (zSub) zSub.textContent = g === 6 ? "Recommended" : "lz4 + zstd";
-          toast(res.skipped ? `ZRAM already ${g} GB` : `ZRAM set to ${g} GB (lz4 + zstd)`);
+          if (zSub) zSub.textContent = g === 6 ? "Recommended" : "lz4kd + zstd";
+          toast(res.skipped ? `ZRAM already ${g} GB` : `ZRAM set to ${g} GB (lz4kd + zstd)`);
         } else if (res.error === "low_ram") {
           toast(`Need ${res.need_mb} MB free RAM (have ${res.avail_mb} MB)`);
         } else {
@@ -3633,7 +3672,7 @@
       oc: false, gpu: false, dsu: false, th: false,
       uvLit: 0, uvBig: 0, uvDsu: 0, uvGpu: 0,
       gov: "Interactive", wl: false, wlList: "wlan_rx_wake;NETLINK",
-      ksm: 0, mglru: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
+      ksm: 0, mglru: 1, mglruMinTtl: 1000, boreEnabled: 1, smoothTune: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
       io: "mq-deadline", tcp: "bbr3", qdisc: "fq",
       wifiTcp: "bbr3", wifiQdisc: "fq", cellTcp: "bbr3", cellQdisc: "cake",
       tfo: 3, ecn: 2, fastCharge: 0, otaVariant: "ksu-susfs", otaEnabled: 1, otaTag: "", bootloopGuard: 1, liquidGlass: 0,
@@ -3780,6 +3819,25 @@
       else if (key === "DIRTY_RATIO") uiState.dirty = Number(val);
       else if (key === "VFS_PRESSURE") uiState.vfs = Number(val);
       else if (key === "MGLRU") uiState.mglru = Number(val);
+      else if (key === "MGLRU_MIN_TTL") {
+        uiState.mglruMinTtl = Number(val);
+        const el = document.getElementById("sel-mglru-ttl");
+        if (el) el.value = String(val);
+      }
+      else if (key === "BORE_ENABLED") {
+        uiState.boreEnabled = Number(val) === 1 ? 1 : 0;
+        const el = document.getElementById("BORE_ENABLED");
+        if (el) el.checked = uiState.boreEnabled === 1;
+        const sub = document.getElementById("bore-sub");
+        if (sub) sub.textContent = uiState.boreEnabled === 1 ? "Active • Burst-oriented EEVDF" : "Disabled • Stock EEVDF";
+      }
+      else if (key === "SMOOTH_TUNE") {
+        uiState.smoothTune = Number(val) === 1 ? 1 : 0;
+        const el = document.getElementById("SMOOTH_TUNE");
+        if (el) el.checked = uiState.smoothTune === 1;
+        const sub = document.getElementById("smooth-tune-sub");
+        if (sub) sub.textContent = uiState.smoothTune === 1 ? "Active • 10% floor • PELT 16ms • GPU DVFS" : "Off • Stock sched/GPU defaults";
+      }
       else if (key === "IO_SCHED") uiState.io = String(val);
       else if (key === "TCP_CC") uiState.tcp = String(val);
       else if (key === "QDISC") uiState.qdisc = String(val);
@@ -4642,7 +4700,7 @@
         ram_avail_kb: 3280000,
         zram_total_b: 4294967296,
         zram_used_b: 1417339207,
-        zram_algo: "lz4",
+        zram_algo: "lz4kd",
         cpu_lit_max: uiState.oc ? 2210000 : 2002000,
         cpu_lit_min: 533000,
         cpu_lit_cur: 1056000,
@@ -4697,6 +4755,9 @@
         tcp_fo_cur: uiState.tfo,
         tcp_ecn_cur: uiState.ecn,
         mglru_cur: uiState.mglru,
+        mglru_min_ttl_cur: uiState.mglruMinTtl,
+        bore_cur: uiState.boreEnabled,
+        uclamp_floor_cur: uiState.smoothTune,
         ksm_cur: uiState.ksm,
         swappiness: uiState.swap,
         dirty_ratio: uiState.dirty,
@@ -4728,6 +4789,9 @@
         OTA_ENABLED: uiState.otaEnabled,
         BOOTLOOP_GUARD: uiState.bootloopGuard,
         LIQUID_GLASS: uiState.liquidGlass,
+        MGLRU_MIN_TTL: uiState.mglruMinTtl,
+        BORE_ENABLED: uiState.boreEnabled,
+        SMOOTH_TUNE: uiState.smoothTune,
         WL_BLOCK: uiState.wl ? 1 : 0,
         WL_LIST: uiState.wlList,
       };
@@ -5018,6 +5082,59 @@
         }
         const bgEl = document.getElementById("BOOTLOOP_GUARD");
         if (bgEl) bgEl.checked = Number(d.BOOTLOOP_GUARD) !== 0;
+
+        // Smoothness, BORE & MGLRU Keep-Alive
+        const smOn = d.SMOOTH_TUNE !== undefined ? Number(d.SMOOTH_TUNE) === 1 : (Number(d.uclamp_floor_cur) === 1);
+        uiState.smoothTune = smOn ? 1 : 0;
+        const smEl = document.getElementById("SMOOTH_TUNE");
+        if (smEl && smEl.checked !== smOn) smEl.checked = smOn;
+        const smSub = document.getElementById("smooth-tune-sub");
+        if (smSub) {
+          const uf = Number(d.uclamp_floor_cur);
+          if (smOn) smSub.textContent = uf >= 0 ? `Active • floor ${uf ? "10%" : "off"} • PELT 16ms • GPU DVFS` : "Active • PELT 16ms • GPU DVFS";
+          else smSub.textContent = "Off • Stock sched/GPU defaults";
+        }
+
+        const boreLive = Number(d.bore_cur);
+        const boreEl = document.getElementById("BORE_ENABLED");
+        const boreSub = document.getElementById("bore-sub");
+        if (Number.isFinite(boreLive) && boreLive >= 0) {
+          uiState.boreEnabled = boreLive === 1 ? 1 : 0;
+          if (boreEl) { boreEl.disabled = false; boreEl.checked = uiState.boreEnabled === 1; }
+          if (boreSub) boreSub.textContent = uiState.boreEnabled === 1 ? "Active • Burst-oriented EEVDF" : "Disabled • Stock EEVDF";
+        } else if (d.bore_cur !== undefined) {
+          if (boreEl) { boreEl.disabled = true; boreEl.checked = false; }
+          if (boreSub) boreSub.textContent = "Not exposed by running kernel";
+        } else {
+          uiState.boreEnabled = Number(d.BORE_ENABLED) !== 0 ? 1 : 0;
+          if (boreEl) { boreEl.disabled = false; boreEl.checked = uiState.boreEnabled === 1; }
+        }
+
+        const ttlLive = Number(d.mglru_min_ttl_cur);
+        const ttlCfg = d.MGLRU_MIN_TTL !== undefined ? Number(d.MGLRU_MIN_TTL) : (Number.isFinite(ttlLive) && ttlLive >= 0 ? ttlLive : 1000);
+        uiState.mglruMinTtl = ttlCfg;
+        const ttlSel = document.getElementById("sel-mglru-ttl");
+        const ttlSub = document.getElementById("mglru-ttl-sub");
+        if (Number.isFinite(ttlLive) && ttlLive >= 0) {
+          if (ttlSel) {
+            ttlSel.disabled = false;
+            if (document.activeElement !== ttlSel) {
+              if (![...ttlSel.options].some(o => Number(o.value) === ttlLive)) {
+                const opt = document.createElement("option");
+                opt.value = String(ttlLive);
+                opt.textContent = `${ttlLive} ms`;
+                ttlSel.appendChild(opt);
+              }
+              ttlSel.value = String(ttlLive);
+            }
+          }
+          if (ttlSub) ttlSub.textContent = ttlLive > 0 ? `Live: ${ttlLive} ms working-set TTL` : "Live: Off (0 ms)";
+        } else if (d.mglru_min_ttl_cur !== undefined) {
+          if (ttlSel) ttlSel.disabled = true;
+          if (ttlSub) ttlSub.textContent = "Not exposed by running kernel";
+        } else if (ttlSel && document.activeElement !== ttlSel) {
+          ttlSel.value = String(ttlCfg);
+        }
         const lgEl = document.getElementById("LIQUID_GLASS");
         if (lgEl) {
           uiState.liquidGlass = Number(d.LIQUID_GLASS) === 1 ? 1 : 0;

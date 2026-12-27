@@ -1645,6 +1645,9 @@ case "$1" in
                 *) MGLRU_CUR=1 ;;
             esac
         fi
+        read_num_v MGLRU_MIN_TTL_CUR "/sys/kernel/mm/lru_gen/min_ttl_ms" -1
+        read_num_v BORE_CUR "/proc/sys/kernel/sched_bore" -1
+        read_num_v UCLAMP_FLOOR_CUR "/proc/sys/kernel/sched_uclamp_floor" -1
         read_num_v KSM_CUR "$KSM_NODE" -1
         read_num_v SWAP_CUR "$SWAP_NODE" -1
         read_num_v DIRTY_CUR "$DIRTY_NODE" -1
@@ -1724,7 +1727,7 @@ case "$1" in
             fi
         done
 
-        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_compr_b":%s,"zram_mem_b":%s,"zram_same_p":%s,"zram_recomp_p":%s,"zram_algo":"%s","zram_recomp_algo":"%s","zram_auto_recomp":%s,"ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s}\n' \
+        printf '{"kernel":"%s","rolled_back":%s,"uptime_sec":%s,"deep_sleep_sec":%s,"cpu_stat_total":%s,"cpu_stat_idle":%s,"loadavg":"%s","ram_total_kb":%s,"ram_avail_kb":%s,"zram_total_b":%s,"zram_used_b":%s,"zram_compr_b":%s,"zram_mem_b":%s,"zram_same_p":%s,"zram_recomp_p":%s,"zram_algo":"%s","zram_recomp_algo":"%s","zram_auto_recomp":%s,"ZRAM_SIZE":"%s","cpu_lit_max":%s,"cpu_lit_max_cfg":"%s","cpu_lit_min":%s,"cpu_lit_cur":%s,"cpu_lit_gov":"%s","cpu_lit_govs":"%s","cpu_lit_freqs":"%s","cpu_big_max":%s,"cpu_big_max_cfg":"%s","cpu_big_min":%s,"cpu_big_cur":%s,"cpu_big_gov":"%s","cpu_big_govs":"%s","cpu_big_freqs":"%s","cores":[%s],"gpu_max":%s,"gpu_min":%s,"gpu_cur":%s,"gpu_gov_cur":"%s","gpu_freqs":"%s","dsu_max":%s,"dsu_cur":%s,"dsu_freqs":"%s","t_big":%s,"t_lit":%s,"t_g3d":%s,"bat_cap":%s,"bat_temp":%s,"bat_curr":%s,"bat_stat":"%s","oc_live":%s,"gpu_live":%s,"dsu_live":%s,"thermal_live":%s,"sup_oc":%s,"sup_gpu":%s,"sup_dsu":%s,"sup_thermal":%s,"uv_lit_cur":%s,"uv_big_cur":%s,"uv_dsu_cur":%s,"uv_gpu_cur":%s,"net_type":"%s","tcp_cur":"%s","tcp_avail":"%s","qdisc_cur":"%s","qdisc_avail":"%s","wifi_tcp":"%s","wifi_qdisc":"%s","cell_tcp":"%s","cell_qdisc":"%s","tcp_fo_cur":%s,"tcp_ecn_cur":%s,"mglru_cur":%s,"mglru_min_ttl_cur":%s,"bore_cur":%s,"uclamp_floor_cur":%s,"ksm_cur":%s,"swappiness":%s,"dirty_ratio":%s,"vfs_pressure":%s,"io_cur":"%s","io_avail":"%s","ra_cur":%s,"wl_live":"%s","wl_ver":"%s","wl_top":[%s],"custom_profiles":[%s],"OC":%s,"GPU_OC":%s,"DSU_OC":%s,"THERMAL_OC":%s,"GPU_GOV":"%s","UV_LIT":%s,"UV_BIG":%s,"UV_DSU":%s,"UV_GPU":%s,"FAST_CHARGE":%s,"WL_BLOCK":%s,"WL_LIST":"%s","OTA_VARIANT":"%s","OTA_ENABLED":%s,"OTA_TAG":"%s","BOOT_SAVE":%s,"BOOTLOOP_GUARD":%s,"LIQUID_GLASS":%s,"MGLRU_MIN_TTL":%s,"BORE_ENABLED":%s,"SMOOTH_TUNE":%s}\n' \
             "$KVER" "$RB" "$UPTIME_SEC" "$DEEP_SLEEP_SEC" "$CPU_STAT_TOTAL" "$CPU_STAT_IDLE" "$LOADAVG" "$RAM_TOTAL" "$RAM_AVAIL" "$ZRAM_TOTAL" "$ZRAM_USED" "$ZRAM_COMPR" "$ZRAM_MEM_USED" "$ZRAM_SAME" "$ZRAM_RECOMP" "$ZRAM_ALGO" "$ZRAM_RECOMP_ALGO" "$ZRAM_AUTO_RECOMP" "$ZRAM_SIZE" \
             "$CPU_LIT_MAX" "${CPU_LIT_MAX_CFG:-$CPU_LIT_MAX}" "$CPU_LIT_MIN_CUR" "$CPU_LIT_CUR" "$CPU_LIT_GOV_CUR" "$CPU_LIT_GOVS" "$CPU_LIT_FREQS" \
             "$CPU_BIG_MAX" "${CPU_BIG_MAX_CFG:-$CPU_BIG_MAX}" "$CPU_BIG_MIN_CUR" "$CPU_BIG_CUR" "$CPU_BIG_GOV_CUR" "$CPU_BIG_GOVS" "$CPU_BIG_FREQS" "$CORES" \
@@ -1735,10 +1738,11 @@ case "$1" in
             "$SUP_OC" "$SUP_GPU" "$SUP_DSU" "$SUP_THERMAL" \
             "$UV_LIT_CUR" "$UV_BIG_CUR" "$UV_DSU_CUR" "$UV_GPU_CUR" \
             "$NET_TYPE" "$TCP_CUR" "$TCP_AVAIL" "$QDISC_CUR" "$QDISC_AVAIL" "$WIFI_TCP" "$WIFI_QDISC" "$CELL_TCP" "$CELL_QDISC" "$TCP_FO_CUR" "$TCP_ECN_CUR" \
-            "$MGLRU_CUR" "$KSM_CUR" "$SWAP_CUR" "$DIRTY_CUR" "$VFS_CUR" \
+            "$MGLRU_CUR" "$MGLRU_MIN_TTL_CUR" "$BORE_CUR" "$UCLAMP_FLOOR_CUR" "$KSM_CUR" "$SWAP_CUR" "$DIRTY_CUR" "$VFS_CUR" \
             "$IO_CUR" "$IO_AVAIL" "$RA_CUR" "$WL_LIVE_SAFE" "$WL_VER" "$WL_TOP" "$CPROFS" \
             "$OC" "$GPU_OC" "$DSU_OC" "$THERMAL_OC" "$GPU_GOV" \
             "$UV_LIT" "$UV_BIG" "$UV_DSU" "$UV_GPU" \
-            "$FAST_CHARGE" "$WL_BLOCK" "$WL_LIST_SAFE" "$OTA_VARIANT" "$OTA_ENABLED" "$OTA_TAG_CUR" "$BOOT_SAVE" "$BOOTLOOP_GUARD" "$LIQUID_GLASS"
+            "$FAST_CHARGE" "$WL_BLOCK" "$WL_LIST_SAFE" "$OTA_VARIANT" "$OTA_ENABLED" "$OTA_TAG_CUR" "$BOOT_SAVE" "$BOOTLOOP_GUARD" "$LIQUID_GLASS" \
+            "${MGLRU_MIN_TTL:-1000}" "${BORE_ENABLED:-1}" "${SMOOTH_TUNE:-1}"
         ;;
 esac
