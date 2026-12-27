@@ -759,7 +759,13 @@ apply_zram_size() {
     fi
     swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
     echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
-    [ -w /sys/block/zram0/comp_algorithm ] && { echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true; }
+    if [ -w /sys/block/zram0/comp_algorithm ]; then
+        if grep -qw lz4kd /sys/block/zram0/comp_algorithm 2>/dev/null; then
+            echo lz4kd > /sys/block/zram0/comp_algorithm 2>/dev/null || echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
+        else
+            echo lz4 > /sys/block/zram0/comp_algorithm 2>/dev/null || true
+        fi
+    fi
     [ -w /sys/block/zram0/recomp_algorithm ] && { echo zstd > /sys/block/zram0/recomp_algorithm 2>/dev/null || true; }
     [ -w /sys/block/zram0/auto_recomp ] && { echo 1 > /sys/block/zram0/auto_recomp 2>/dev/null || true; }
     echo "$target" > /sys/block/zram0/disksize 2>/dev/null || { echo '{"ok":0,"error":"disksize_failed"}'; return 1; }
