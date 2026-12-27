@@ -63,6 +63,7 @@ enum zram_pageflags {
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	ZRAM_RECOMP,
 	ZRAM_RECOMP_SKIP,
+	ZRAM_WB_RECOMP,	/* backing_dev entry compressed with recomp algo */
 #endif
 
 	__NR_ZRAM_PAGEFLAGS,

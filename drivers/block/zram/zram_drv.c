@@ -65,6 +65,16 @@ static unsigned int auto_recomp_delay_ms = 15000;
 module_param(auto_recomp_delay_ms, uint, 0644);
 MODULE_PARM_DESC(auto_recomp_delay_ms, "Delay in ms before starting screen-off recompression (default: 15000)");
 
+#if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
+static bool wb_recomp_enabled = true;
+module_param(wb_recomp_enabled, bool, 0644);
+MODULE_PARM_DESC(wb_recomp_enabled, "Allow Stage-3 compressed writeback of cold ZRAM_RECOMP pages (default: Y)");
+
+static unsigned int wb_recomp_min_age_s = 1800;
+module_param(wb_recomp_min_age_s, uint, 0644);
+MODULE_PARM_DESC(wb_recomp_min_age_s, "Minimum idle age in seconds before writing back ZRAM_RECOMP pages (default: 1800)");
+#endif
+
 static inline bool zram_auto_recomp_should_stop(void)
 {
 	return !atomic_read(&zram_screen_blanked) ||
@@ -1299,6 +1309,26 @@ static void handle_decomp_fail(char *comp, int err, u32 index, void *src,
 		pr_err("%s: decompression failed, skipping panic to prevent reboot\n", __func__);
 }
 
+#if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
+static bool zram_can_wb_recomp(struct zram *zram, u32 index)
+{
+#ifdef CONFIG_ZRAM_MEMORY_TRACKING
+	ktime_t ac;
+	s64 age_ms;
+
+	if (!wb_recomp_enabled)
+		return false;
+	ac = zram->table[index].ac_time;
+	if (!ac)
+		return false;
+	age_ms = ktime_to_ms(ktime_sub(ktime_get_boottime(), ac));
+	return age_ms >= (s64)wb_recomp_min_age_s * 1000LL;
+#else
+	return false;
+#endif
+}
+#endif
+
 static int zram_writeback_fill_page(struct zram *zram, u32 index,
 				struct zwbs **zwbs, int idx, bool ppr)
 {
@@ -1309,16 +1339,28 @@ static int zram_writeback_fill_page(struct zram *zram, u32 index,
 	void *src, *dst;
 	int size, sizes[2];
 	int header_sz = 0;
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	bool is_recomp = false;
+#endif
 
 	zram_slot_lock(zram, index);
 	if (!zram_allocated(zram, index) ||
-			!zram_test_flag(zram, index, ZRAM_IDLE) ||
 			zram_test_flag(zram, index, ZRAM_WB) ||
 			zram_test_flag(zram, index, ZRAM_SAME) ||
-#ifdef CONFIG_ZRAM_MULTI_COMP
-			zram_test_flag(zram, index, ZRAM_RECOMP) ||
-#endif
 			zram_test_flag(zram, index, ZRAM_UNDER_WB)) {
+		zram_slot_unlock(zram, index);
+		return 0;
+	}
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	is_recomp = zram_test_flag(zram, index, ZRAM_RECOMP);
+	if (is_recomp) {
+		if (!zram_can_wb_recomp(zram, index)) {
+			zram_slot_unlock(zram, index);
+			return 0;
+		}
+	} else
+#endif
+	if (!zram_test_flag(zram, index, ZRAM_IDLE)) {
 		zram_slot_unlock(zram, index);
 		return 0;
 	}
@@ -1339,11 +1381,18 @@ static int zram_writeback_fill_page(struct zram *zram, u32 index,
 	zram_set_flag(zram, index, ZRAM_UNDER_WB);
 	/* Need for hugepage writeback racing */
 	zram_set_flag(zram, index, ZRAM_IDLE);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	if (is_recomp)
+		zram_set_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
 
 	handle = zram_get_element(zram, index);
 	if (!handle) {
 		zram_clear_flag(zram, index, ZRAM_UNDER_WB);
 		zram_clear_flag(zram, index, ZRAM_IDLE);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+		zram_clear_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
 		zram_slot_unlock(zram, index);
 		return -ENOENT;
 	}
@@ -1383,6 +1432,9 @@ static void zram_writeback_clear_flag(struct zram *zram, u32 index)
 		zram_clear_flag(zram, index, ZRAM_UNDER_WB);
 		zram_clear_flag(zram, index, ZRAM_IDLE);
 		zram_clear_flag(zram, index, ZRAM_UNDER_PPR);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+		zram_clear_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
 
 		/* putback halted entry to zram lru list */
 		spin_lock_irqsave(&zram->list_lock, flags);
@@ -1477,14 +1529,26 @@ static void zram_writeback_done(struct zram *zram,
 			zram_clear_flag(zram, index, ZRAM_UNDER_WB);
 			zram_clear_flag(zram, index, ZRAM_IDLE);
 			zram_clear_flag(zram, index, ZRAM_UNDER_PPR);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			zram_clear_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
 			free_block_bdev(zram, blk_idx, ppr);
 			zram_slot_unlock(zram, index);
 			continue;
 		}
 
-		zram_free_page(zram, index);
-		zram_clear_flag(zram, index, ZRAM_UNDER_WB);
-		zram_set_flag(zram, index, ZRAM_WB);
+		{
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			bool wb_recomp = zram_test_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
+			zram_free_page(zram, index);
+			zram_clear_flag(zram, index, ZRAM_UNDER_WB);
+			zram_set_flag(zram, index, ZRAM_WB);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			if (wb_recomp)
+				zram_set_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
+		}
 		atomic64_add(size, &zram->stats.bd_size);
 		if (ppr) {
 			zram_set_flag(zram, index, ZRAM_PPR);
@@ -2293,9 +2357,23 @@ static void zram_handle_remain(struct zram *zram, struct page **pages,
 		zs_unmap_object(zram->mem_pool, handle);
 
 		atomic64_add(size, &zram->stats.compr_data_size);
-		zram_free_page(zram, index);
-		zram_set_element(zram, index, handle);
-		zram_set_obj_size(zram, index, size);
+		{
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			bool wb_recomp = zram_test_flag(zram, index, ZRAM_WB_RECOMP);
+#endif
+			zram_free_page(zram, index);
+			zram_set_element(zram, index, handle);
+			zram_set_obj_size(zram, index, size);
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			if (wb_recomp) {
+				zram_set_flag(zram, index, ZRAM_RECOMP);
+				atomic64_inc(&zram->stats.recomp_pages);
+			}
+#endif
+#ifdef CONFIG_ZRAM_MEMORY_TRACKING
+			zram->table[index].ac_time = ktime_get_boottime();
+#endif
+		}
 		spin_lock_irqsave(&zram->list_lock, flags);
 		list_add_tail(&zram->table[index].lru_list, &zram->list);
 		spin_unlock_irqrestore(&zram->list_lock, flags);
@@ -2339,6 +2417,9 @@ static void zram_handle_comp_page(struct work_struct *work)
 	u32 index;
 	u8 *src, *dst, *src_decomp;
 	bool spanned;
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	bool is_recomp = false;
+#endif
 
 	if (zw->ppr) {
 		page_idx = blk_idx & ~ZWBS_ALIGN_MASK;
@@ -2367,7 +2448,10 @@ static void zram_handle_comp_page(struct work_struct *work)
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	{
 		struct zcomp *comp = zram->comp;
-		if (zram_test_flag(zram, index, ZRAM_RECOMP) && zram->recomp)
+
+		is_recomp = zram_test_flag(zram, index, ZRAM_WB_RECOMP) ||
+			    zram_test_flag(zram, index, ZRAM_RECOMP);
+		if (is_recomp && zram->recomp)
 			comp = zram->recomp;
 		zstrm = zcomp_stream_get(comp);
 #else
@@ -2402,7 +2486,7 @@ out_huge:
 		hdp.idx = page_idx;
 		handle_decomp_fail(
 #ifdef CONFIG_ZRAM_MULTI_COMP
-				   (zram_test_flag(zram, index, ZRAM_RECOMP) && zram->recomp) ?
+				   (is_recomp && zram->recomp) ?
 				   zram->recomp_compressor : zram->compressor,
 #else
 				   zram->compressor,
@@ -2936,7 +3020,7 @@ static void zram_auto_recomp_work_fn(struct work_struct *work)
 		}
 
 		/* Stage 2: Writeback of cold idle pages to backing storage */
-#if defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
+#if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
 		if (zram->backing_dev && !zram_auto_recomp_should_stop()) {
 			if (zram_wb_available(zram)) {
 				pr_info("Bizarre ZRAM: Starting idle screen-off writeback to backing storage\n");
@@ -3406,6 +3490,8 @@ static void zram_free_page(struct zram *zram, size_t index)
 	}
 	if (zram_test_flag(zram, index, ZRAM_RECOMP_SKIP))
 		zram_clear_flag(zram, index, ZRAM_RECOMP_SKIP);
+	if (zram_test_flag(zram, index, ZRAM_WB_RECOMP))
+		zram_clear_flag(zram, index, ZRAM_WB_RECOMP);
 #endif
 
 	if (zram_test_flag(zram, index, ZRAM_WB)) {
