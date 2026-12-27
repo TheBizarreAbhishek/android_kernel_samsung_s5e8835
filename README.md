@@ -54,7 +54,7 @@ Bizarre Kernel boots at **100% stock clocks, stock GPU DVFS, stock thermals, and
 * **Low-Latency Networking (`BBRv3` + `FQ` / `CAKE`):** Google BBRv3 congestion control with Fair Queuing and `SCH_CAKE` qdisc support reduces ping spikes in online games and stabilizes Wi-Fi/5G speeds.
 
 ### <ins>Memory & Multitasking</ins>
-* **Dual-Stage ZRAM (`LZ4KD` + `Zstd 1.5.2`):** Defaults to **`lz4kd`** as the hot primary compressor for fast page faults and upgrades Zstd to **1.5.2 (Linux 6.12)** for cold background recompression (`4.11×–4.46×` compression ratio measured live on `SM-M356B`), plus `ZRAM_MEMORY_TRACKING` enabled.
+* **3-Stage ZRAM (`LZ4KD` → `Zstd 1.5.2` → Compressed Writeback):** Defaults to **`lz4kd`** as the hot primary compressor for fast page faults, upgrades Zstd to **1.5.2 (Linux 6.12)** for cold background recompression (`4.11×–4.46×` compression ratio measured live on `SM-M356B`), and supports **Stage-3 compressed writeback** of cold `ZRAM_RECOMP` pages (`ac_time >= 30 min`, Samsung PPR-safe, zero LRU leaks) directly into `RAM Plus` / `backing_dev` via `ZRAM_WB_RECOMP` tracking — with `ZRAM_MEMORY_TRACKING` enabled and **zero overhead when `RAM Plus` is off**.
 * **Fewer App Reloads (`MGLRU` 6.6 + `min_ttl_ms=1000` + `KSM`):** Multi-Gen LRU memory management with Linux 6.6 cold-page fast path, Linux 6.8 `VM_SPECIAL` VMA skip, `LRU_GEN_STATS`, and a `1000 ms` default `min_ttl_ms` working-set protection keeps more apps alive with less scroll jank.
 * **ZRAM & Memory Compaction Backports (Linux 6.4/6.6):** `zsmalloc` `copy_page()` migration, early empty-zspage exit, and minimum-waste chain sizing paired with `mm/compaction` `fast_isolate_freepages()` target filtering and `cc->order` cap to reduce allocation stalls.
 * **Automatic Memory Defragmentation:** Compacts fragmented memory blocks during idle screen-off states to maintain long-term smoothness across multi-day uptime.
@@ -183,6 +183,10 @@ echo 1000 > /sys/kernel/mm/lru_gen/min_ttl_ms
 
 # Switch block I/O scheduler (e.g. adios, ssg, mq-deadline, kyber, bfq)
 echo adios > /sys/block/sda/queue/scheduler
+
+# Stage-3 ZRAM compressed writeback (only active when RAM Plus / backing_dev is ON)
+echo 1 > /sys/module/zram/parameters/wb_recomp_enabled
+echo 1800 > /sys/module/zram/parameters/wb_recomp_min_age_s  # min idle age in seconds (e.g. 900=15m, 3600=1h)
 ```
 
 ---
