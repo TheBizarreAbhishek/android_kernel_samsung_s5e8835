@@ -1073,6 +1073,27 @@ static u32 entry_to_index(struct zram *zram, struct zram_table_entry *entry)
 
 #define SKIP 1
 #define ABORT 2
+
+#if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
+static bool zram_can_wb_recomp(struct zram *zram, u32 index)
+{
+#ifdef CONFIG_ZRAM_MEMORY_TRACKING
+	ktime_t ac;
+	s64 age_ms;
+
+	if (!wb_recomp_enabled)
+		return false;
+	ac = zram->table[index].ac_time;
+	if (!ac)
+		return false;
+	age_ms = ktime_to_ms(ktime_sub(ktime_get_boottime(), ac));
+	return age_ms >= (s64)wb_recomp_min_age_s * 1000LL;
+#else
+	return false;
+#endif
+}
+#endif
+
 static int zram_try_mark_page(struct zram *zram, u32 index)
 {
 	/* invalid index */
@@ -1090,6 +1111,13 @@ static int zram_try_mark_page(struct zram *zram, u32 index)
 		zram_slot_unlock(zram, index);
 		return SKIP;
 	}
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	if (zram_test_flag(zram, index, ZRAM_RECOMP) &&
+	    !zram_can_wb_recomp(zram, index)) {
+		zram_slot_unlock(zram, index);
+		return SKIP;
+	}
+#endif
 	zram_set_flag(zram, index, ZRAM_IDLE);
 	zram_slot_unlock(zram, index);
 	return 0;
@@ -1309,26 +1337,6 @@ static void handle_decomp_fail(char *comp, int err, u32 index, void *src,
 		pr_err("%s: decompression failed, skipping panic to prevent reboot\n", __func__);
 }
 
-#if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
-static bool zram_can_wb_recomp(struct zram *zram, u32 index)
-{
-#ifdef CONFIG_ZRAM_MEMORY_TRACKING
-	ktime_t ac;
-	s64 age_ms;
-
-	if (!wb_recomp_enabled)
-		return false;
-	ac = zram->table[index].ac_time;
-	if (!ac)
-		return false;
-	age_ms = ktime_to_ms(ktime_sub(ktime_get_boottime(), ac));
-	return age_ms >= (s64)wb_recomp_min_age_s * 1000LL;
-#else
-	return false;
-#endif
-}
-#endif
-
 static int zram_writeback_fill_page(struct zram *zram, u32 index,
 				struct zwbs **zwbs, int idx, bool ppr)
 {
@@ -1354,7 +1362,14 @@ static int zram_writeback_fill_page(struct zram *zram, u32 index,
 #ifdef CONFIG_ZRAM_MULTI_COMP
 	is_recomp = zram_test_flag(zram, index, ZRAM_RECOMP);
 	if (is_recomp) {
-		if (!zram_can_wb_recomp(zram, index)) {
+		/*
+		 * For Samsung PPR (ppr=true), the caller already pulled this
+		 * frozen app's page off zram->list and set ZRAM_IDLE|ZRAM_UNDER_PPR;
+		 * allow compressed writeback whenever wb_recomp_enabled is true
+		 * so we never leak the slot off the LRU.
+		 * For background writeback (ppr=false), enforce ac_time cold gate.
+		 */
+		if (ppr ? !wb_recomp_enabled : !zram_can_wb_recomp(zram, index)) {
 			zram_slot_unlock(zram, index);
 			return 0;
 		}
@@ -1801,6 +1816,9 @@ static void zram_add_to_writeback_list(void *priv, unsigned long index)
 			!zram_test_flag(zram, index, ZRAM_WB) &&
 			!zram_test_flag(zram, index, ZRAM_SAME) &&
 			!zram_test_flag(zram, index, ZRAM_UNDER_WB) &&
+#ifdef CONFIG_ZRAM_MULTI_COMP
+			(!zram_test_flag(zram, index, ZRAM_RECOMP) || wb_recomp_enabled) &&
+#endif
 			!zram_test_flag(zram, index, ZRAM_UNDER_PPR)) {
 		zram_set_flag(zram, index, ZRAM_IDLE);
 		zram_set_flag(zram, index, ZRAM_UNDER_PPR);
