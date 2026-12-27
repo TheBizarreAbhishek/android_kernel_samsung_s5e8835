@@ -9,6 +9,7 @@
 #include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
+#include <linux/kallsyms.h>
 #include <linux/math.h>
 #include <linux/module.h>
 #include <linux/rbtree.h>
@@ -848,6 +849,7 @@ static void adios_limit_depth(unsigned int opf, struct blk_mq_alloc_data *data) 
 
 struct adios_wb_data {
 	struct request_queue *queue;
+	struct module *wb_mod;
 	int (*ctrl_fn)(bool enable, int req_type);
 	bool (*supported_fn)(struct gendisk *gd);
 
@@ -1029,6 +1031,8 @@ static void adios_wb_depth_updated(struct adios_data *ad,
 static void adios_wb_init(struct adios_data *ad)
 {
 	struct request_queue *q = ad->queue;
+	struct module *mod;
+	unsigned long ctrl_addr, sup_addr;
 	int (*ctrl_fn)(bool enable, int req_type);
 	bool (*supported_fn)(struct gendisk *gd);
 	struct adios_wb_data *wb;
@@ -1036,30 +1040,42 @@ static void adios_wb_init(struct adios_data *ad)
 	if (!q || !q->disk)
 		return;
 
-	ctrl_fn = __symbol_get("blk_sec_wb_ctrl");
-	supported_fn = __symbol_get("blk_sec_wb_is_supported");
-	if (!ctrl_fn || !supported_fn) {
-		if (ctrl_fn)
-			symbol_put(blk_sec_wb_ctrl);
-		if (supported_fn)
-			symbol_put(blk_sec_wb_is_supported);
+	rcu_read_lock_sched();
+	mod = find_module("blk_sec_wb");
+	if (!mod || !try_module_get(mod))
+		mod = NULL;
+	rcu_read_unlock_sched();
+	if (!mod)
+		return;
+
+	/*
+	 * blk_sec_wb_ctrl and blk_sec_wb_is_supported use EXPORT_SYMBOL
+	 * (non-GPL), which __symbol_get() rejects on 5.15. Resolve them via
+	 * kallsyms while holding a module refcount on blk_sec_wb.
+	 */
+	ctrl_addr = kallsyms_lookup_name("blk_sec_wb_ctrl");
+	sup_addr = kallsyms_lookup_name("blk_sec_wb_is_supported");
+	if (!ctrl_addr || !sup_addr) {
+		module_put(mod);
 		return;
 	}
 
+	ctrl_fn = (int (*)(bool, int))ctrl_addr;
+	supported_fn = (bool (*)(struct gendisk *))sup_addr;
+
 	if (!adios_call_wb_supported(supported_fn, q->disk)) {
-		symbol_put(blk_sec_wb_ctrl);
-		symbol_put(blk_sec_wb_is_supported);
+		module_put(mod);
 		return;
 	}
 
 	wb = kzalloc(sizeof(*wb), GFP_KERNEL);
 	if (!wb) {
-		symbol_put(blk_sec_wb_ctrl);
-		symbol_put(blk_sec_wb_is_supported);
+		module_put(mod);
 		return;
 	}
 
 	wb->queue = q;
+	wb->wb_mod = mod;
 	wb->ctrl_fn = ctrl_fn;
 	wb->supported_fn = supported_fn;
 	wb->on_rqs = q->nr_requests * ADIOS_WB_ON_RQS_RATIO / 100U;
@@ -1089,8 +1105,7 @@ static void adios_wb_exit(struct adios_data *ad)
 	if (atomic_read(&wb->wb_triggered))
 		adios_call_wb_ctrl(wb->ctrl_fn, false);
 
-	symbol_put(blk_sec_wb_ctrl);
-	symbol_put(blk_sec_wb_is_supported);
+	module_put(wb->wb_mod);
 	kfree(wb);
 }
 
