@@ -1310,6 +1310,15 @@ config CHECKPOINT_RESTORE
 
 	  If unsure, say N here.
 
+config SCHED_BORE
+	bool "Burst-Oriented Response Enhancer"
+	default y
+	help
+	  In desktop and mobile computing, interactive tasks should stay
+	  responsive regardless of background load. BORE scores tasks by
+	  their burst runtime and dynamically adjusts priority weights
+	  on top of EEVDF so short interactive bursts get prioritized.
+
 config SCHED_AUTOGROUP
 	bool "Automatic process group scheduling"
 	select CGROUPS

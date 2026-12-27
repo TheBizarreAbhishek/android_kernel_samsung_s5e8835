@@ -730,6 +730,19 @@ struct kmap_ctrl {
 #endif
 };
 
+#ifdef CONFIG_SCHED_BORE
+struct bore_ctx {
+	u64				burst_time;
+	u64				child_burst_last_cached;
+	u32				child_burst_cnt;
+	u8				prev_burst_penalty;
+	u8				curr_burst_penalty;
+	u8				burst_penalty;
+	u8				burst_score;
+	u8				child_burst;
+};
+#endif /* CONFIG_SCHED_BORE */
+
 struct task_struct {
 #ifdef CONFIG_THREAD_INFO_IN_TASK
 	/*
@@ -1526,10 +1539,16 @@ struct task_struct {
 		unsigned	user_dumpable:1;
 		});
 
+#ifdef CONFIG_SCHED_BORE
+	_ANDROID_KABI_REPLACE(ANDROID_KABI_RESERVE(2); ANDROID_KABI_RESERVE(3);
+			      ANDROID_KABI_RESERVE(4); ANDROID_KABI_RESERVE(5),
+			      struct bore_ctx bore);
+#else
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
 	ANDROID_KABI_RESERVE(5);
+#endif
 
 #ifdef CONFIG_SYSVIPC
 	ANDROID_KABI_USE(6, struct sysv_sem sysvsem);
