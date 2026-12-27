@@ -111,6 +111,10 @@
 /* External variables not in a header file. */
 extern int extra_free_kbytes;
 
+#ifdef CONFIG_UCLAMP_TASK_GROUP
+extern unsigned int sysctl_sched_uclamp_floor;
+#endif
+
 #ifdef CONFIG_SCHED_BORE
 extern u8   sched_bore;
 extern u8   sched_burst_smoothness_long;
@@ -1899,6 +1903,17 @@ static struct ctl_table kern_table[] = {
 		.maxlen		= sizeof(unsigned int),
 		.mode		= 0644,
 		.proc_handler	= proc_dointvec_minmax,
+		.extra1		= SYSCTL_ZERO,
+		.extra2		= SYSCTL_ONE,
+	},
+#endif
+#ifdef CONFIG_UCLAMP_TASK_GROUP
+	{
+		.procname	= "sched_uclamp_floor",
+		.data		= &sysctl_sched_uclamp_floor,
+		.maxlen		= sizeof(unsigned int),
+		.mode		= 0644,
+		.proc_handler	= proc_douintvec_minmax,
 		.extra1		= SYSCTL_ZERO,
 		.extra2		= SYSCTL_ONE,
 	},

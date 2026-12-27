@@ -10603,6 +10603,10 @@ capacity_from_percent(char *buf)
 	return req;
 }
 
+#ifdef CONFIG_UCLAMP_TASK_GROUP
+unsigned int sysctl_sched_uclamp_floor = 1;
+#endif
+
 static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 				size_t nbytes, loff_t off,
 				enum uclamp_id clamp_id)
@@ -10618,6 +10622,19 @@ static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 
 	mutex_lock(&uclamp_mutex);
 	rcu_read_lock();
+
+#ifdef CONFIG_UCLAMP_TASK_GROUP
+	if (READ_ONCE(sysctl_sched_uclamp_floor) && clamp_id == UCLAMP_MIN) {
+		char cname[16];
+		struct cgroup *cgrp = of_css(of)->cgroup;
+
+		if (cgrp && cgroup_name(cgrp, cname, sizeof(cname)) > 0 &&
+		    !strcmp(cname, "top-app") && req.util < 102) {
+			req.util = 102;
+			req.percent = UCLAMP_PERCENT_SCALE / 10;
+		}
+	}
+#endif
 
 	tg = css_tg(of_css(of));
 	if (tg->uclamp_req[clamp_id].value != req.util)
