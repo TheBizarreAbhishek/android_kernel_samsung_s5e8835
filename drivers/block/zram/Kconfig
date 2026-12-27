@@ -40,6 +40,10 @@ config ZRAM_DEF_COMP_LZ4HC
 	bool "lz4hc"
 	depends on CRYPTO_LZ4HC
 
+config ZRAM_DEF_COMP_LZ4KD
+	bool "lz4kd"
+	depends on CRYPTO_LZ4KD
+
 config ZRAM_DEF_COMP_842
 	bool "842"
 	depends on CRYPTO_842
@@ -53,6 +57,7 @@ config ZRAM_DEF_COMP
 	default "lz4" if ZRAM_DEF_COMP_LZ4
 	default "lzo" if ZRAM_DEF_COMP_LZO
 	default "lz4hc" if ZRAM_DEF_COMP_LZ4HC
+	default "lz4kd" if ZRAM_DEF_COMP_LZ4KD
 	default "842" if ZRAM_DEF_COMP_842
 
 config ZRAM_MULTI_COMP
