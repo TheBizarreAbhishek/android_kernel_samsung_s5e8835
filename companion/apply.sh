@@ -796,7 +796,11 @@ apply_zram_size() {
     esac
     [ -e /dev/block/zram0 ] && [ -w /sys/block/zram0/disksize ] || { echo '{"ok":0,"error":"no_zram"}'; return 1; }
     read_num_v cur /sys/block/zram0/disksize 0
-    if [ "$cur" = "$target" ]; then
+    _cur_algo=""
+    [ -r /sys/block/zram0/comp_algorithm ] && _cur_algo="$(parse_bracket_active < /sys/block/zram0/comp_algorithm)"
+    _want_lz4kd=0
+    grep -qw lz4kd /sys/block/zram0/comp_algorithm 2>/dev/null && _want_lz4kd=1
+    if [ "$cur" = "$target" ] && { [ "$_want_lz4kd" = "0" ] || [ "$_cur_algo" = "lz4kd" ]; }; then
         echo "{\"ok\":1,\"skipped\":1,\"size_gb\":$gb}"
         return 0
     fi
