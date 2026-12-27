@@ -76,6 +76,9 @@ CELL_QDISC=
 TCP_FO=
 TCP_ECN=
 MGLRU=
+MGLRU_MIN_TTL=1000
+BORE_ENABLED=1
+SMOOTH_TUNE=1
 KSM=
 SWAPPINESS=
 ZRAM_SIZE=
@@ -134,6 +137,9 @@ CELL_QDISC="${CELL_QDISC:-$QDISC}"
 TCP_FO="${TCP_FO:-}"
 TCP_ECN="${TCP_ECN:-}"
 MGLRU="${MGLRU:-}"
+MGLRU_MIN_TTL="${MGLRU_MIN_TTL:-1000}"
+BORE_ENABLED="${BORE_ENABLED:-1}"
+SMOOTH_TUNE="${SMOOTH_TUNE:-1}"
 KSM="${KSM:-}"
 SWAPPINESS="${SWAPPINESS:-}"
 DIRTY_RATIO="${DIRTY_RATIO:-}"
@@ -534,7 +540,7 @@ validate_range() {
 validate_kv() {
     local k="$1" v="$2"
     case "$k" in
-        OC|GPU_OC|DSU_OC|THERMAL_OC|FAST_CHARGE|WL_BLOCK|KSM|MGLRU|BOOT_SAVE|BOOTLOOP_GUARD|OTA_ENABLED|LIQUID_GLASS)
+        OC|GPU_OC|DSU_OC|THERMAL_OC|FAST_CHARGE|WL_BLOCK|KSM|MGLRU|BORE_ENABLED|SMOOTH_TUNE|BOOT_SAVE|BOOTLOOP_GUARD|OTA_ENABLED|LIQUID_GLASS)
             [ "$v" = "1" ] && echo "1" || echo "0"
             ;;
         UV_LIT|UV_BIG|UV_DSU|UV_GPU)
@@ -572,6 +578,9 @@ validate_kv() {
             ;;
         SWAPPINESS)
             validate_range "$v" 0 200
+            ;;
+        MGLRU_MIN_TTL)
+            validate_range "$v" 0 10000
             ;;
         DIRTY_RATIO)
             validate_range "$v" 1 80
@@ -675,6 +684,15 @@ apply_one() {
                 write_val "$MGLRU_NODE" "0" || write_val "$MGLRU_NODE" "n" || true
             fi
             ;;
+        MGLRU_MIN_TTL)
+            [ -n "$v" ] && write_val "/sys/kernel/mm/lru_gen/min_ttl_ms" "$v" || true
+            ;;
+        BORE_ENABLED)
+            [ -n "$v" ] && write_val "/proc/sys/kernel/sched_bore" "$v" || true
+            ;;
+        SMOOTH_TUNE)
+            apply_smooth_tune "$v"
+            ;;
         KSM) [ -n "$v" ] && write_val "$KSM_NODE" "$v" || true ;;
         SWAPPINESS) [ -n "$v" ] && write_val "$SWAP_NODE" "$v" || true ;;
         DIRTY_RATIO) [ -n "$v" ] && write_val "$DIRTY_NODE" "$v" || true ;;
@@ -702,6 +720,46 @@ apply_one() {
             true
             ;;
     esac
+}
+
+apply_smooth_tune() {
+    local on="$1" mali
+    mali="$(ls -d /sys/devices/platform/*.mali 2>/dev/null | head -n 1)"
+    if [ "$on" = "1" ]; then
+        write_val "/proc/sys/kernel/sched_uclamp_floor" "1" || true
+        write_val "/proc/sys/kernel/sched_pelt_multiplier" "2" || true
+        if [ -n "$mali" ]; then
+            write_val "$mali/dvfs_period" "50" || true
+            write_val "$mali/highspeed_load" "75" || true
+        fi
+        write_val "/dev/cpuctl/top-app/cpu.uclamp.latency_sensitive" "1" || true
+        write_val "/dev/cpuctl/top-app/cpu.uclamp.min" "10" || true
+        write_val "/dev/cpuctl/top-app/cpu.shares" "2048" || true
+        write_val "/dev/cpuctl/foreground/cpu.uclamp.latency_sensitive" "1" || true
+        write_val "/dev/cpuctl/foreground/cpu.uclamp.min" "5" || true
+        write_val "/dev/cpuctl/background/cpu.uclamp.max" "50" || true
+        write_val "/dev/cpuctl/background/cpu.shares" "512" || true
+        write_val "/dev/cpuctl/system-background/cpu.uclamp.max" "60" || true
+        write_val "/dev/cpuctl/system-background/cpu.shares" "512" || true
+        write_val "/dev/cpuctl/dex2oat/cpu.uclamp.max" "60" || true
+    else
+        write_val "/proc/sys/kernel/sched_uclamp_floor" "0" || true
+        write_val "/proc/sys/kernel/sched_pelt_multiplier" "1" || true
+        if [ -n "$mali" ]; then
+            write_val "$mali/dvfs_period" "100" || true
+            write_val "$mali/highspeed_load" "94" || true
+        fi
+        write_val "/dev/cpuctl/top-app/cpu.uclamp.latency_sensitive" "0" || true
+        write_val "/dev/cpuctl/top-app/cpu.uclamp.min" "1" || true
+        write_val "/dev/cpuctl/top-app/cpu.shares" "1024" || true
+        write_val "/dev/cpuctl/foreground/cpu.uclamp.latency_sensitive" "0" || true
+        write_val "/dev/cpuctl/foreground/cpu.uclamp.min" "0" || true
+        write_val "/dev/cpuctl/background/cpu.uclamp.max" "max" || true
+        write_val "/dev/cpuctl/background/cpu.shares" "1024" || true
+        write_val "/dev/cpuctl/system-background/cpu.uclamp.max" "max" || true
+        write_val "/dev/cpuctl/system-background/cpu.shares" "1024" || true
+        write_val "/dev/cpuctl/dex2oat/cpu.uclamp.max" "max" || true
+    fi
 }
 
 apply_oc_cap() {
@@ -816,6 +874,9 @@ apply_all() {
     [ -n "$TCP_FO" ] && apply_one TCP_FO "$TCP_FO"
     [ -n "$TCP_ECN" ] && apply_one TCP_ECN "$TCP_ECN"
     [ -n "$MGLRU" ] && apply_one MGLRU "$MGLRU"
+    [ -n "$MGLRU_MIN_TTL" ] && apply_one MGLRU_MIN_TTL "$MGLRU_MIN_TTL"
+    apply_one BORE_ENABLED "$BORE_ENABLED"
+    apply_one SMOOTH_TUNE "$SMOOTH_TUNE"
     [ -n "$KSM" ] && apply_one KSM "$KSM"
     [ -n "$SWAPPINESS" ] && apply_one SWAPPINESS "$SWAPPINESS"
     [ -n "$ZRAM_SIZE" ] && apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
