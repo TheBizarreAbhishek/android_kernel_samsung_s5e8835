@@ -5124,6 +5124,15 @@ static unsigned long get_nr_to_scan(struct lruvec *lruvec, struct scan_control *
 	    (mem_cgroup_below_low(memcg) && !sc->memcg_low_reclaim))
 		return 0;
 
+	/* Fast path (Linux 6.6): out of cold pages, skip full gen/zone scan. */
+	if (min_seq[!can_swap] + MIN_NR_GENS > max_seq) {
+		*need_aging = true;
+		if (sc->priority == DEF_PRIORITY || current_is_kswapd())
+			return 0;
+		try_to_inc_max_seq(lruvec, max_seq, sc, can_swap, false);
+		return 0;
+	}
+
 	*need_aging = should_run_aging(lruvec, max_seq, min_seq, sc, can_swap, &nr_to_scan);
 	if (!*need_aging)
 		return nr_to_scan;
