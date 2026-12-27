@@ -1369,6 +1369,9 @@ static void adios_completed_request(struct request *rq, u64 now) {
 	u64 lct, latency;
 	u32 weight = 1;
 
+	if (unlikely(!ad || !(rq->rq_flags & RQF_ELVPRIV) || !rd))
+		return;
+
 	if (rd->managed) {
 		union adios_in_flight_rqs ifr_to_sub = {
 			.count          = 1,
