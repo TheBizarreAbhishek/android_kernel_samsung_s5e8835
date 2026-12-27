@@ -4714,10 +4714,16 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int initial)
 		if (curr && curr->on_rq)
 			load += scale_load_down(curr->load.weight);
 
-		lag *= load + scale_load_down(se->load.weight);
 		if (WARN_ON_ONCE(!load))
 			load = 1;
-		lag = div_s64(lag, load);
+		if (lag) {
+			u64 abs_lag = lag < 0 ? (u64)(-lag) : (u64)lag;
+			u64 se_w = scale_load_down(se->load.weight);
+
+			/* Overflow-safe lag preservation: lag * (load + se_w) / load */
+			abs_lag += mul_u64_u64_div_u64(abs_lag, se_w, load);
+			lag = lag < 0 ? -(s64)abs_lag : (s64)abs_lag;
+		}
 	}
 
 	se->vruntime = vruntime - lag;
@@ -5029,10 +5035,12 @@ static struct sched_entity *pick_eevdf(struct cfs_rq *cfs_rq)
 		curr = NULL;
 
 	/*
-	 * Once selected, run a task until it either becomes ineligible or
-	 * until it gets preempted by an eligible task with an earlier deadline.
+	 * Once selected, run a task until it becomes ineligible or an
+	 * eligible task with a strictly earlier deadline arrives (prevents
+	 * idle-to-touch UI jitter while keeping ties ping-pong free).
 	 */
-	if (eevdf_run_to_parity && curr && entity_eligible(cfs_rq, curr))
+	if (eevdf_run_to_parity && curr && entity_eligible(cfs_rq, curr) &&
+	    !(se && entity_before(se, curr) && entity_eligible(cfs_rq, se)))
 		return curr;
 
 	/*
