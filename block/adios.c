@@ -25,6 +25,8 @@
 #include "blk.h"
 #include "blk-mq.h"
 #include "blk-mq-sched.h"
+#include "blk-mq-tag.h"
+#include "blk-sec.h"
 
 #define ADIOS_VERSION "3.3.0"
 
@@ -281,6 +283,7 @@ struct adios_data {
 	struct kmem_cache *dl_group_pool;
 
 	struct request_queue *queue;
+	void *wb_data;
 };
 
 // List of requests with the same deadline in the deadline-sorted tree
@@ -832,6 +835,287 @@ static void adios_limit_depth(unsigned int opf, struct blk_mq_alloc_data *data) 
 	data->shallow_depth = ad->async_depth;
 }
 
+#if IS_ENABLED(CONFIG_BLK_SEC_WB) && defined(CONFIG_MODULES)
+#define ADIOS_WB_ON_RQS_RATIO		90
+#define ADIOS_WB_OFF_RQS_RATIO		40
+#define ADIOS_WB_ON_DIRTY_BYTES		(50 * 1024 * 1024)
+#define ADIOS_WB_OFF_DIRTY_BYTES	(25 * 1024 * 1024)
+#define ADIOS_WB_ON_SYNC_WRITE_BYTES	(2 * 1024 * 1024)
+#define ADIOS_WB_OFF_SYNC_WRITE_BYTES	(1 * 1024 * 1024)
+#define ADIOS_WB_ON_DIRTY_BUSY_BYTES	(100 * 1024 * 1024)
+#define ADIOS_WB_ON_DIRTY_BUSY_MSECS	1000
+#define ADIOS_WB_OFF_DELAY_MSECS	5000
+
+struct adios_wb_data {
+	struct request_queue *queue;
+	int (*ctrl_fn)(bool enable, int req_type);
+	bool (*supported_fn)(struct gendisk *gd);
+
+	int on_rqs;
+	int off_rqs;
+	int on_dirty_busy_written_pages;
+	int on_dirty_busy_jiffies;
+	int off_delay_jiffies;
+	unsigned long dirty_busy_start_jiffies;
+	unsigned long dirty_busy_start_written_pages;
+
+	atomic_t wb_triggered;
+	struct delayed_work wb_ctrl_work;
+	struct delayed_work wb_deferred_off_work;
+};
+
+struct adios_wb_io_amount {
+	unsigned int allocated_rqs;
+	unsigned int sync_write_bytes;
+	unsigned long dirty_bytes;
+};
+
+struct adios_wb_iter_data {
+	struct blk_mq_tags *tags;
+	struct adios_wb_io_amount *io_amount;
+	bool reserved;
+};
+
+static int __nocfi adios_call_wb_ctrl(int (*fn)(bool, int), bool enable)
+{
+	return fn(enable, WB_REQ_IOSCHED);
+}
+
+static bool __nocfi adios_call_wb_supported(bool (*fn)(struct gendisk *),
+					    struct gendisk *gd)
+{
+	return fn(gd);
+}
+
+static bool adios_wb_count_io(struct sbitmap *bitmap, unsigned int bitnr,
+			      void *data)
+{
+	struct adios_wb_iter_data *iter_data = data;
+	struct blk_mq_tags *tags = iter_data->tags;
+	struct adios_wb_io_amount *io = iter_data->io_amount;
+	struct request *rq;
+
+	if (!iter_data->reserved)
+		bitnr += tags->nr_reserved_tags;
+
+	rq = tags->static_rqs[bitnr];
+	if (!rq)
+		return true;
+
+	io->allocated_rqs++;
+	if (req_op(rq) == REQ_OP_WRITE && (rq->cmd_flags & REQ_SYNC))
+		io->sync_write_bytes += blk_rq_bytes(rq);
+
+	return true;
+}
+
+static void adios_wb_get_io_amount(struct request_queue *q,
+				   struct adios_wb_io_amount *io)
+{
+	struct blk_mq_hw_ctx *hctx;
+	struct blk_mq_tags *tags;
+	struct adios_wb_iter_data iter_data;
+
+	if (!q || !q->queue_hw_ctx || !*q->queue_hw_ctx)
+		return;
+	hctx = *q->queue_hw_ctx;
+	tags = hctx->sched_tags;
+	if (!tags || !tags->bitmap_tags)
+		return;
+
+	iter_data.tags = tags;
+	iter_data.io_amount = io;
+
+	if (tags->nr_reserved_tags && tags->breserved_tags) {
+		iter_data.reserved = true;
+		sbitmap_for_each_set(&tags->breserved_tags->sb,
+				     adios_wb_count_io, &iter_data);
+	}
+
+	iter_data.reserved = false;
+	sbitmap_for_each_set(&tags->bitmap_tags->sb,
+			     adios_wb_count_io, &iter_data);
+}
+
+static void adios_wb_off_work(struct work_struct *work)
+{
+	struct adios_wb_data *wb = container_of(to_delayed_work(work),
+						struct adios_wb_data,
+						wb_deferred_off_work);
+
+	if (wb->ctrl_fn)
+		adios_call_wb_ctrl(wb->ctrl_fn, false);
+}
+
+static void adios_wb_ctrl_work(struct work_struct *work)
+{
+	struct adios_wb_data *wb = container_of(to_delayed_work(work),
+						struct adios_wb_data,
+						wb_ctrl_work);
+	struct adios_wb_io_amount io = { 0 };
+	bool may_on, may_off;
+
+	adios_wb_get_io_amount(wb->queue, &io);
+	io.dirty_bytes = (global_node_page_state(NR_FILE_DIRTY) +
+			  global_node_page_state(NR_WRITEBACK)) * PAGE_SIZE;
+
+	if (time_after(jiffies, wb->dirty_busy_start_jiffies +
+				wb->on_dirty_busy_jiffies)) {
+		wb->dirty_busy_start_jiffies = 0;
+		wb->dirty_busy_start_written_pages = 0;
+	}
+
+	if (!wb->dirty_busy_start_jiffies &&
+	    io.dirty_bytes >= ADIOS_WB_OFF_DIRTY_BYTES) {
+		wb->dirty_busy_start_jiffies = jiffies;
+		wb->dirty_busy_start_written_pages =
+			global_node_page_state(NR_WRITTEN);
+	}
+
+	if (atomic_read(&wb->wb_triggered)) {
+		may_off = io.allocated_rqs < wb->off_rqs &&
+			  io.dirty_bytes < ADIOS_WB_OFF_DIRTY_BYTES &&
+			  io.sync_write_bytes < ADIOS_WB_OFF_SYNC_WRITE_BYTES;
+		if (may_off) {
+			queue_delayed_work(system_wq, &wb->wb_deferred_off_work,
+					   wb->off_delay_jiffies);
+			atomic_set(&wb->wb_triggered, 0);
+		}
+	} else {
+		may_on = io.allocated_rqs >= wb->on_rqs ||
+			 io.dirty_bytes >= ADIOS_WB_ON_DIRTY_BYTES ||
+			 io.sync_write_bytes >= ADIOS_WB_ON_SYNC_WRITE_BYTES ||
+			 (wb->dirty_busy_start_written_pages &&
+			  (global_node_page_state(NR_WRITTEN) -
+			   wb->dirty_busy_start_written_pages) >
+			   wb->on_dirty_busy_written_pages);
+		if (may_on) {
+			cancel_delayed_work_sync(&wb->wb_deferred_off_work);
+			adios_call_wb_ctrl(wb->ctrl_fn, true);
+			atomic_set(&wb->wb_triggered, 1);
+		}
+	}
+
+	if (atomic_read(&wb->wb_triggered))
+		queue_delayed_work(system_wq, &wb->wb_ctrl_work,
+				   wb->off_delay_jiffies);
+}
+
+static void adios_wb_ctrl(struct adios_data *ad)
+{
+	struct adios_wb_data *wb = ad->wb_data;
+
+	if (!wb || atomic_read(&wb->wb_triggered))
+		return;
+
+	if (!work_busy(&wb->wb_ctrl_work.work))
+		queue_delayed_work(system_wq, &wb->wb_ctrl_work, 0);
+}
+
+static void adios_wb_depth_updated(struct adios_data *ad,
+				   struct blk_mq_hw_ctx *hctx)
+{
+	struct adios_wb_data *wb = ad->wb_data;
+	int nr_rqs;
+
+	if (!wb || !hctx->sched_tags || !hctx->sched_tags->bitmap_tags)
+		return;
+
+	nr_rqs = hctx->sched_tags->bitmap_tags->sb.depth;
+	wb->on_rqs = nr_rqs * ADIOS_WB_ON_RQS_RATIO / 100U;
+	wb->off_rqs = nr_rqs * ADIOS_WB_OFF_RQS_RATIO / 100U;
+}
+
+static void adios_wb_init(struct adios_data *ad)
+{
+	struct request_queue *q = ad->queue;
+	int (*ctrl_fn)(bool enable, int req_type);
+	bool (*supported_fn)(struct gendisk *gd);
+	struct adios_wb_data *wb;
+
+	if (!q || !q->disk)
+		return;
+
+	ctrl_fn = __symbol_get("blk_sec_wb_ctrl");
+	supported_fn = __symbol_get("blk_sec_wb_is_supported");
+	if (!ctrl_fn || !supported_fn) {
+		if (ctrl_fn)
+			symbol_put(blk_sec_wb_ctrl);
+		if (supported_fn)
+			symbol_put(blk_sec_wb_is_supported);
+		return;
+	}
+
+	if (!adios_call_wb_supported(supported_fn, q->disk)) {
+		symbol_put(blk_sec_wb_ctrl);
+		symbol_put(blk_sec_wb_is_supported);
+		return;
+	}
+
+	wb = kzalloc(sizeof(*wb), GFP_KERNEL);
+	if (!wb) {
+		symbol_put(blk_sec_wb_ctrl);
+		symbol_put(blk_sec_wb_is_supported);
+		return;
+	}
+
+	wb->queue = q;
+	wb->ctrl_fn = ctrl_fn;
+	wb->supported_fn = supported_fn;
+	wb->on_rqs = q->nr_requests * ADIOS_WB_ON_RQS_RATIO / 100U;
+	wb->off_rqs = q->nr_requests * ADIOS_WB_OFF_RQS_RATIO / 100U;
+	wb->on_dirty_busy_written_pages = ADIOS_WB_ON_DIRTY_BUSY_BYTES / PAGE_SIZE;
+	wb->on_dirty_busy_jiffies = msecs_to_jiffies(ADIOS_WB_ON_DIRTY_BUSY_MSECS);
+	wb->off_delay_jiffies = msecs_to_jiffies(ADIOS_WB_OFF_DELAY_MSECS);
+	atomic_set(&wb->wb_triggered, 0);
+
+	INIT_DELAYED_WORK(&wb->wb_ctrl_work, adios_wb_ctrl_work);
+	INIT_DELAYED_WORK(&wb->wb_deferred_off_work, adios_wb_off_work);
+
+	ad->wb_data = wb;
+}
+
+static void adios_wb_exit(struct adios_data *ad)
+{
+	struct adios_wb_data *wb = ad->wb_data;
+
+	if (!wb)
+		return;
+
+	ad->wb_data = NULL;
+	cancel_delayed_work_sync(&wb->wb_ctrl_work);
+	cancel_delayed_work_sync(&wb->wb_deferred_off_work);
+
+	if (atomic_read(&wb->wb_triggered))
+		adios_call_wb_ctrl(wb->ctrl_fn, false);
+
+	symbol_put(blk_sec_wb_ctrl);
+	symbol_put(blk_sec_wb_is_supported);
+	kfree(wb);
+}
+
+static ssize_t adios_wb_triggered_show(struct elevator_queue *e, char *page)
+{
+	struct adios_data *ad = e->elevator_data;
+	struct adios_wb_data *wb = ad->wb_data;
+
+	if (!wb)
+		return snprintf(page, PAGE_SIZE, "0\n");
+
+	return snprintf(page, PAGE_SIZE, "%d\n", atomic_read(&wb->wb_triggered));
+}
+#else
+static inline void adios_wb_ctrl(struct adios_data *ad) {}
+static inline void adios_wb_depth_updated(struct adios_data *ad,
+					  struct blk_mq_hw_ctx *hctx) {}
+static inline void adios_wb_init(struct adios_data *ad) {}
+static inline void adios_wb_exit(struct adios_data *ad) {}
+static ssize_t adios_wb_triggered_show(struct elevator_queue *e, char *page)
+{
+	return snprintf(page, PAGE_SIZE, "0\n");
+}
+#endif
+
 // The number of requests in the queue was notified from the block layer
 static void adios_depth_updated(struct blk_mq_hw_ctx *hctx) {
 	struct request_queue *q = hctx->queue;
@@ -841,6 +1125,7 @@ static void adios_depth_updated(struct blk_mq_hw_ctx *hctx) {
 	ad->async_depth = q->nr_requests;
 
 	sbitmap_queue_min_shallow_depth(tags->bitmap_tags, ad->async_depth);
+	adios_wb_depth_updated(ad, hctx);
 }
 
 // Handle request merging after a merge operation
@@ -1347,6 +1632,7 @@ found:
 		ad->head_pos = blk_rq_pos(rq) + blk_rq_sectors(rq);
 
 	rq->rq_flags |= RQF_STARTED;
+	adios_wb_ctrl(ad);
 	return rq;
 }
 
@@ -1583,6 +1869,7 @@ static int adios_init_sched(struct request_queue *q, struct elevator_type *e) {
 	blk_stat_enable_accounting(q);
 
 	q->elevator = eq;
+	adios_wb_init(ad);
 	return 0;
 
 free_buckets:
@@ -1613,6 +1900,7 @@ put_eq:
 static void adios_exit_sched(struct elevator_queue *e) {
 	struct adios_data *ad = e->elevator_data;
 
+	adios_wb_exit(ad);
 	del_timer_sync(&ad->update_timer);
 
 	for (int i = 0; i < 2; i++)
@@ -1979,6 +2267,7 @@ static struct elv_fs_entry adios_sched_attrs[] = {
 
 	AD_ATTR_WO(reset_bq_stats),
 	AD_ATTR_WO(reset_lat_model),
+	AD_ATTR_RO(wb_triggered),
 	AD_ATTR(adios_version, adios_version_show, NULL),
 
 	__ATTR_NULL
