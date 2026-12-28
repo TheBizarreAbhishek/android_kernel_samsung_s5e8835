@@ -2554,9 +2554,76 @@
       </div>
     </div>
 
-    <div class="sec">
-      <span>Power</span>
+    <div class="sec"><span>Responsiveness</span></div>
+    <div class="card">
+      <div class="row" id="smooth-tune-row">
+        <div class="lead">
+          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
+          <div class="txt">
+            <div class="t">Exynos 1380 Smooth</div>
+            <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle Exynos 1380 Smooth"><input type="checkbox" id="SMOOTH_TUNE" checked onchange="setOpt('SMOOTH_TUNE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row" id="bore-row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
+          <div class="txt">
+            <div class="t">BORE Scheduler</div>
+            <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openBackportsSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
+          <div class="txt">
+            <div class="t">Advanced Backports</div>
+            <div class="d" id="bp-summary">ADIOS+WB • PELT 16ms • Stage-3 ZRAM</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="bp-io-tag" style="font-family:var(--mono);">adios</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
     </div>
+
+    <div class="sec"><span>Memory</span></div>
+    <div class="card">
+      <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
+          <div class="txt">
+            <div class="t">ZRAM</div>
+            <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
+      <div class="row" id="mglru-ttl-row">
+        <div class="lead">
+          <div class="ic amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
+          <div class="txt">
+            <div class="t">MGLRU Keep-Alive</div>
+            <div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div>
+          </div>
+        </div>
+        <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
+          <option value="0">0 ms</option>
+          <option value="500">500 ms</option>
+          <option value="1000" selected>1000 ms</option>
+          <option value="2000">2000 ms</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec"><span>Power</span></div>
     <div class="card" id="uv-card">
       <div class="row">
         <div class="lead tap" onclick="openUvSheet()">
@@ -2580,67 +2647,6 @@
         <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw" aria-label="Toggle Wakelock Blocker"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
       </div>
-      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
-          <div class="txt">
-            <div class="t">ZRAM</div>
-            <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:none;">
-          <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
-          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
-        </div>
-      </button>
-      <div class="row" id="smooth-tune-row">
-        <div class="lead">
-          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
-          <div class="txt">
-            <div class="t">Exynos 1380 Smooth</div>
-            <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
-          </div>
-        </div>
-        <label class="sw" aria-label="Toggle Exynos 1380 Smooth"><input type="checkbox" id="SMOOTH_TUNE" checked onchange="setOpt('SMOOTH_TUNE', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row" id="bore-row">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
-          <div class="txt">
-            <div class="t">BORE Scheduler</div>
-            <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
-          </div>
-        </div>
-        <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row" id="mglru-ttl-row">
-        <div class="lead">
-          <div class="ic amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
-          <div class="txt">
-            <div class="t">MGLRU Keep-Alive</div>
-            <div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div>
-          </div>
-        </div>
-        <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
-          <option value="0">0 ms</option>
-          <option value="500">500 ms</option>
-          <option value="1000" selected>1000 ms</option>
-          <option value="2000">2000 ms</option>
-        </select>
-      </div>
-      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openBackportsSheet()">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
-          <div class="txt">
-            <div class="t">Advanced Backports</div>
-            <div class="d" id="bp-summary">ADIOS+WB • PELT 16ms • Stage-3 ZRAM</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:none;">
-          <span class="tag" id="bp-io-tag" style="font-family:var(--mono);">adios</span>
-          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
-        </div>
-      </button>
     </div>
   </main>
 
