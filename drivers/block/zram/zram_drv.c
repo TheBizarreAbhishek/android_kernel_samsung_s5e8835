@@ -484,7 +484,7 @@ static int init_lru_writeback(struct zram *zram)
 		goto out;
 	}
 
-	g_zram = zram;
+	WRITE_ONCE(g_zram, zram);
 	zram->wb_limit_enable = true;
 	sched_setscheduler(zram->wbd, SCHED_IDLE, &param);
 	zram->nr_lru_pages = (zram->nr_pages * LRU_LIMIT_RATIO / 10) & ZWBS_ALIGN_MASK;
@@ -511,7 +511,7 @@ out:
 static void stop_lru_writeback(struct zram *zram)
 {
 	if (!IS_ERR_OR_NULL(zram->wbd)) {
-		g_zram = NULL;
+		WRITE_ONCE(g_zram, NULL);
 		kthread_stop(zram->wbd);
 		zram->wbd = NULL;
 	}
@@ -1047,6 +1047,9 @@ static inline bool zram_throttle_writeback_size(struct zram *zram)
 
 static bool zram_wb_available(struct zram *zram)
 {
+	if (!zram)
+		return false;
+
 	if (!is_bdev_avail(zram))
 		return false;
 
@@ -1855,10 +1858,10 @@ static int zram_wbd(void *p)
 static void zram_add_to_writeback_list(void *priv, unsigned long index)
 {
 	struct list_head *list = priv;
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	unsigned long flags;
 
-	if (!zram_wb_available(zram))
+	if (!zram || !zram_wb_available(zram))
 		return;
 	if (index >= (zram->disksize >> PAGE_SHIFT))
 		return;
@@ -1891,10 +1894,13 @@ static void zram_add_to_writeback_list(void *priv, unsigned long index)
 
 static int zram_writeback_list(struct list_head *list)
 {
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	struct zram_table_entry *entry;
 	u32 index;
 	unsigned long flags;
+
+	if (!zram || !zram_wb_available(zram))
+		return -EINVAL;
 
 	while (!list_empty(list)) {
 		entry = list_first_entry(list, typeof(*entry), lru_list);
@@ -1922,9 +1928,12 @@ static int zram_writeback_list(struct list_head *list)
 
 static void zram_flush_writeback_buffer(struct list_head *list)
 {
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	struct zram_table_entry *entry;
 	u32 index;
+
+	if (!zram)
+		return;
 
 	if (list_empty(list) && zram->buf) {
 		mark_end_of_page(zram->buf->zwbs[zram->buf->idx]);
@@ -1951,10 +1960,10 @@ static void zram_flush_writeback_buffer(struct list_head *list)
 
 static int zram_get_entry_type(unsigned long index)
 {
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	int ret = 0;
 
-	if (index >= (zram->disksize >> PAGE_SHIFT))
+	if (!zram || !zram->table || index >= (zram->disksize >> PAGE_SHIFT))
 		return ret;
 
 	zram_slot_lock(zram, index);
@@ -1974,10 +1983,10 @@ static int zram_get_entry_type(unsigned long index)
 
 static void zram_mark_entry_non_lru(unsigned long index)
 {
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	unsigned long flags;
 
-	if (index >= (zram->disksize >> PAGE_SHIFT))
+	if (!zram || !zram->table || index >= (zram->disksize >> PAGE_SHIFT))
 		return;
 
 	zram_slot_lock(zram, index);
@@ -2000,12 +2009,15 @@ static int read_comp_from_bdev(struct zram *zram, struct bio_vec *bvec,
 
 static int zram_prefetch_entry(unsigned long index)
 {
-	struct zram *zram = g_zram;
+	struct zram *zram = READ_ONCE(g_zram);
 	unsigned long handle;
 	unsigned long chunk_idx;
 	unsigned long blk_idx;
 
-	if (index >= (zram->disksize >> PAGE_SHIFT))
+	if (!zram || !zram_wb_available(zram))
+		return -1;
+
+	if (!zram->table || index >= (zram->disksize >> PAGE_SHIFT))
 		return -1;
 
 	if (!zram_slot_trylock(zram, index))
