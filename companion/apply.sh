@@ -1185,16 +1185,29 @@ case "$1" in
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
                 apply_pair GPU_GOV Interactive "$MODE"
+                apply_pair CPU_LIT_GOV schedutil "$MODE"
+                apply_pair CPU_BIG_GOV schedutil "$MODE"
+                apply_pair SMOOTH_TUNE 0 "$MODE"
+                apply_pair BORE_ENABLED 1 "$MODE"
+                apply_pair MGLRU_MIN_TTL 1000 "$MODE"
+                apply_pair WL_BLOCK 0 "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 ;;
-            balanced)
+            smooth|balanced)
                 apply_pair OC 0 "$MODE"
                 [ "$MODE" != "test" ] && set_conf CPU_LIT_MAX "" && set_conf CPU_BIG_MAX "" && set_conf GPU_MAX "" && set_conf DSU_MAX ""
                 apply_pair GPU_OC 0 "$MODE"
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
                 apply_pair GPU_GOV Interactive "$MODE"
-                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -1 "$MODE"; done
+                apply_pair CPU_LIT_GOV energy_aware "$MODE"
+                apply_pair CPU_BIG_GOV energy_aware "$MODE"
+                apply_pair SMOOTH_TUNE 1 "$MODE"
+                apply_pair BORE_ENABLED 1 "$MODE"
+                apply_pair MGLRU_MIN_TTL 1000 "$MODE"
+                apply_pair IO_SCHED adios "$MODE"
+                apply_pair WL_BLOCK 0 "$MODE"
+                for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 if grep -qw bbr3 "$TCP_AVAIL_NODE" 2>/dev/null; then
                     apply_pair TCP_CC bbr3 "$MODE"
                 elif grep -qw bbr "$TCP_AVAIL_NODE" 2>/dev/null; then
@@ -1212,6 +1225,9 @@ case "$1" in
                 apply_pair DSU_MAX "$OC_DSU_SAFE" "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
+                apply_pair SMOOTH_TUNE 1 "$MODE"
+                apply_pair BORE_ENABLED 1 "$MODE"
+                apply_pair IO_SCHED adios "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 if grep -qw bbr3 "$TCP_AVAIL_NODE" 2>/dev/null; then
                     apply_pair TCP_CC bbr3 "$MODE"
@@ -1229,6 +1245,11 @@ case "$1" in
                 apply_pair DSU_OC 0 "$MODE"
                 apply_pair THERMAL_OC 0 "$MODE"
                 apply_pair GPU_GOV Interactive "$MODE"
+                apply_pair CPU_LIT_GOV energy_aware "$MODE"
+                apply_pair CPU_BIG_GOV energy_aware "$MODE"
+                apply_pair SMOOTH_TUNE 0 "$MODE"
+                apply_pair BORE_ENABLED 1 "$MODE"
+                apply_pair MGLRU_MIN_TTL 1000 "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" -1 "$MODE"; done
                 apply_pair KSM 0 "$MODE"
                 apply_pair WL_BLOCK 1 "$MODE"
@@ -1242,6 +1263,9 @@ case "$1" in
                 apply_pair DSU_MAX 1898000 "$MODE"
                 apply_pair THERMAL_OC 1 "$MODE"
                 apply_pair GPU_GOV Booster "$MODE"
+                apply_pair SMOOTH_TUNE 1 "$MODE"
+                apply_pair BORE_ENABLED 1 "$MODE"
+                apply_pair IO_SCHED adios "$MODE"
                 for k in UV_LIT UV_BIG UV_DSU UV_GPU; do apply_pair "$k" 0 "$MODE"; done
                 apply_pair SWAPPINESS 60 "$MODE"
                 apply_pair READ_AHEAD 1024 "$MODE"
