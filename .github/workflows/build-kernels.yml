@@ -877,6 +877,7 @@ jobs:
           name: Bizarre Kernel - ${{ steps.meta.outputs.DATE }}
           tag_name: ${{ steps.meta.outputs.DATE }}
           prerelease: ${{ github.event.inputs.prerelease == 'true' }}
+          make_latest: ${{ github.event.inputs.prerelease == 'true' && 'false' || 'true' }}
           overwrite_files: true
           body: |
             **Bizarre Kernel** (`s5e8835`)
