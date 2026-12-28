@@ -2554,76 +2554,7 @@
       </div>
     </div>
 
-    <div class="sec"><span>Responsiveness</span></div>
-    <div class="card">
-      <div class="row" id="smooth-tune-row">
-        <div class="lead">
-          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
-          <div class="txt">
-            <div class="t">Exynos 1380 Smooth</div>
-            <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
-          </div>
-        </div>
-        <label class="sw" aria-label="Toggle Exynos 1380 Smooth"><input type="checkbox" id="SMOOTH_TUNE" checked onchange="setOpt('SMOOTH_TUNE', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row" id="bore-row">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
-          <div class="txt">
-            <div class="t">BORE Scheduler</div>
-            <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
-          </div>
-        </div>
-        <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openBackportsSheet()">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
-          <div class="txt">
-            <div class="t">Advanced Backports</div>
-            <div class="d" id="bp-summary">ADIOS+WB • PELT 16ms • Stage-3 ZRAM</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:none;">
-          <span class="tag" id="bp-io-tag" style="font-family:var(--mono);">adios</span>
-          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
-        </div>
-      </button>
-    </div>
-
-    <div class="sec"><span>Memory</span></div>
-    <div class="card">
-      <button type="button" class="row" style="width:100%;border:none;background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
-        <div class="lead">
-          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
-          <div class="txt">
-            <div class="t">ZRAM</div>
-            <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:none;">
-          <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
-          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
-        </div>
-      </button>
-      <div class="row" id="mglru-ttl-row">
-        <div class="lead">
-          <div class="ic amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg></div>
-          <div class="txt">
-            <div class="t">MGLRU Keep-Alive</div>
-            <div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div>
-          </div>
-        </div>
-        <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
-          <option value="0">0 ms</option>
-          <option value="500">500 ms</option>
-          <option value="1000" selected>1000 ms</option>
-          <option value="2000">2000 ms</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="sec"><span>Power</span></div>
+    <div class="sec"><span>Power &amp; Memory</span></div>
     <div class="card" id="uv-card">
       <div class="row">
         <div class="lead tap" onclick="openUvSheet()">
@@ -2647,12 +2578,140 @@
         <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw" aria-label="Toggle Wakelock Blocker"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
       </div>
+      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
+          <div class="txt">
+            <div class="t">ZRAM</div>
+            <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
     </div>
   </main>
 
-  <!-- TAB 2: CORES (Row-wise Material 3 Hotplug & Telemetry) -->
+  <!-- TAB 2: ADVANCE (Power-User Backports, Cores & Telemetry) -->
   <main class="pane" id="tab-monitor">
-    <div class="sec first">
+    <div class="sec first"><span>Scheduler</span></div>
+    <div class="card">
+      <div class="row" id="smooth-tune-row">
+        <div class="lead">
+          <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
+          <div class="txt">
+            <div class="t">Exynos 1380 Smooth</div>
+            <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle Exynos 1380 Smooth"><input type="checkbox" id="SMOOTH_TUNE" checked onchange="setOpt('SMOOTH_TUNE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row" id="bore-row">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
+          <div class="txt">
+            <div class="t">BORE Scheduler</div>
+            <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
+          </div>
+        </div>
+        <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Top-App Uclamp Floor</div><div class="d" id="bp-uclamp-sub">Enforces 10% floor against PowerHAL resets</div></div></div>
+        <label class="sw" aria-label="Toggle Top-App Uclamp Floor"><input type="checkbox" id="UCLAMP_FLOOR" checked onchange="setOpt('UCLAMP_FLOOR', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">PELT Half-Life</div><div class="d" id="bp-pelt-sub">Frequency ramp speed (lower = snappier)</div></div></div>
+        <select id="sel-pelt-mult" aria-label="PELT Half-Life" style="flex:none;width:auto;min-width:108px;" onchange="setOpt('PELT_MULT', Number(this.value))">
+          <option value="1">32 ms (1)</option>
+          <option value="2" selected>16 ms (2)</option>
+          <option value="4">8 ms (4)</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">BORE Burst Scale</div><div class="d" id="bp-bore-scale-sub">Interactive burst boost strength</div></div></div>
+        <select id="sel-bore-scale" aria-label="BORE Burst Scale" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('BORE_SCALE', Number(this.value))">
+          <option value="640">Mild (640)</option>
+          <option value="1280" selected>Default (1280)</option>
+          <option value="1536">Strong (1536)</option>
+          <option value="2048">Max (2048)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec"><span>Storage &amp; I/O</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">I/O Scheduler <span class="tag" id="bp-wb-tag" style="display:none;margin-left:4px;">WB</span></div><div class="d" id="bp-io-sub">Active block scheduler</div></div></div>
+        <select id="sel-io-sched" aria-label="I/O Scheduler" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('IO_SCHED', this.value)"></select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">ADIOS Read Priority</div><div class="d" id="bp-rp-sub">Higher favors UI/app reads over writes</div></div></div>
+        <select id="sel-adios-rp" aria-label="ADIOS Read Priority" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('ADIOS_READ_PRIO', Number(this.value))">
+          <option value="1">1 (Equal)</option>
+          <option value="4">4</option>
+          <option value="8" selected>8 (Default)</option>
+          <option value="12">12 (Reads+)</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">ADIOS Boot Default</div><div class="d" id="bp-aov-sub">Redirects init.rc ssg write to adios</div></div></div>
+        <label class="sw" aria-label="Toggle ADIOS Boot Default"><input type="checkbox" id="ADIOS_INIT_OVERRIDE" checked onchange="setOpt('ADIOS_INIT_OVERRIDE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Read-Ahead</div><div class="d" id="bp-ra-sub">Block queue read-ahead buffer</div></div></div>
+        <select id="sel-ra" aria-label="Read-Ahead" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('READ_AHEAD', Number(this.value))">
+          <option value="128">128 KB</option>
+          <option value="256">256 KB</option>
+          <option value="512" selected>512 KB</option>
+          <option value="1024">1024 KB</option>
+          <option value="2048">2048 KB</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec"><span>Memory &amp; ZRAM</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">MGLRU</div><div class="d" id="bp-mglru-sub">Multi-Gen LRU memory management</div></div></div>
+        <label class="sw" aria-label="Toggle MGLRU"><input type="checkbox" id="MGLRU" checked onchange="setOpt('MGLRU', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row" id="mglru-ttl-row">
+        <div class="lead"><div class="txt"><div class="t">MGLRU Keep-Alive</div><div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div></div></div>
+        <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
+          <option value="0">0 ms</option>
+          <option value="500">500 ms</option>
+          <option value="1000" selected>1000 ms</option>
+          <option value="2000">2000 ms</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Stage-3 Writeback</div><div class="d" id="bp-wbrec-sub">Active when RAM Plus is ON (0 overhead off)</div></div></div>
+        <label class="sw" aria-label="Toggle Stage-3 ZRAM Writeback"><input type="checkbox" id="WB_RECOMP_ENABLED" checked onchange="setOpt('WB_RECOMP_ENABLED', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Writeback Cold Age</div><div class="d" id="bp-wbage-sub">Min idle age before zstd page moves to UFS</div></div></div>
+        <select id="sel-wb-age" aria-label="Writeback Cold Age" style="flex:none;width:auto;min-width:110px;" onchange="setOpt('WB_RECOMP_AGE', Number(this.value))">
+          <option value="900">15 min</option>
+          <option value="1800" selected>30 min</option>
+          <option value="3600">60 min</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Swappiness</div><div class="d" id="bp-swap-sub">ZRAM reclaim aggressiveness</div></div></div>
+        <select id="sel-swap" aria-label="Swappiness" style="flex:none;width:auto;min-width:96px;" onchange="setOpt('SWAPPINESS', Number(this.value))">
+          <option value="60">60</option>
+          <option value="80">80</option>
+          <option value="100" selected>100</option>
+          <option value="120">120</option>
+          <option value="160">160</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec">
       <span>Cores <span class="tag" id="cores-online">8/8 ON</span></span>
     </div>
 
@@ -3109,103 +3168,6 @@
     <div class="card" id="variant-sheet-list" style="max-height:56vh;overflow-y:auto;"></div>
   </aside>
 
-  <!-- Advanced Backports (Power-User) Bottom Sheet -->
-  <div class="sheet-backdrop" id="bp-backdrop" onclick="closeBackportsSheet()"></div>
-  <aside class="sheet" id="bp-sheet" role="dialog" aria-label="Advanced Backports" style="max-height:86vh;">
-    <div class="sheet-grab"></div>
-    <div class="sheet-head">
-      <div class="sheet-title">Advanced Backports</div>
-      <button class="sheet-close" type="button" onclick="closeBackportsSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-    </div>
-    <div class="d" style="margin:-4px 2px 10px;">Power-user controls for Bizarre Kernel backports (safe fallback on older kernels).</div>
-
-    <div class="sec first"><span>Scheduler (EEVDF / BORE / PELT)</span></div>
-    <div class="card">
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Top-App Uclamp Floor</div><div class="d" id="bp-uclamp-sub">Enforces 10% floor against PowerHAL resets</div></div></div>
-        <label class="sw" aria-label="Toggle Top-App Uclamp Floor"><input type="checkbox" id="UCLAMP_FLOOR" checked onchange="setOpt('UCLAMP_FLOOR', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">PELT Half-Life</div><div class="d" id="bp-pelt-sub">Frequency ramp speed (lower = snappier)</div></div></div>
-        <select id="sel-pelt-mult" aria-label="PELT Half-Life" style="flex:none;width:auto;min-width:108px;" onchange="setOpt('PELT_MULT', Number(this.value))">
-          <option value="1">32 ms (1)</option>
-          <option value="2" selected>16 ms (2)</option>
-          <option value="4">8 ms (4)</option>
-        </select>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">BORE Burst Scale</div><div class="d" id="bp-bore-scale-sub">Interactive burst boost strength</div></div></div>
-        <select id="sel-bore-scale" aria-label="BORE Burst Scale" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('BORE_SCALE', Number(this.value))">
-          <option value="640">Mild (640)</option>
-          <option value="1280" selected>Default (1280)</option>
-          <option value="1536">Strong (1536)</option>
-          <option value="2048">Max (2048)</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="sec"><span>Storage &amp; I/O (ADIOS 3.3.0 + UFS WB)</span></div>
-    <div class="card">
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">I/O Scheduler <span class="tag" id="bp-wb-tag" style="display:none;margin-left:4px;">WB</span></div><div class="d" id="bp-io-sub">Active block scheduler</div></div></div>
-        <select id="sel-io-sched" aria-label="I/O Scheduler" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('IO_SCHED', this.value)"></select>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">ADIOS Read Priority</div><div class="d" id="bp-rp-sub">Higher favors UI/app reads over writes</div></div></div>
-        <select id="sel-adios-rp" aria-label="ADIOS Read Priority" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('ADIOS_READ_PRIO', Number(this.value))">
-          <option value="1">1 (Equal)</option>
-          <option value="4">4</option>
-          <option value="8" selected>8 (Default)</option>
-          <option value="12">12 (Reads+)</option>
-        </select>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">ADIOS Boot Default</div><div class="d" id="bp-aov-sub">Redirects init.rc ssg write to adios</div></div></div>
-        <label class="sw" aria-label="Toggle ADIOS Boot Default"><input type="checkbox" id="ADIOS_INIT_OVERRIDE" checked onchange="setOpt('ADIOS_INIT_OVERRIDE', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Read-Ahead</div><div class="d" id="bp-ra-sub">Block queue read-ahead buffer</div></div></div>
-        <select id="sel-ra" aria-label="Read-Ahead" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('READ_AHEAD', Number(this.value))">
-          <option value="128">128 KB</option>
-          <option value="256">256 KB</option>
-          <option value="512" selected>512 KB</option>
-          <option value="1024">1024 KB</option>
-          <option value="2048">2048 KB</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="sec"><span>Memory &amp; Stage-3 ZRAM</span></div>
-    <div class="card">
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Stage-3 Writeback</div><div class="d" id="bp-wbrec-sub">Active when RAM Plus is ON (0 overhead off)</div></div></div>
-        <label class="sw" aria-label="Toggle Stage-3 ZRAM Writeback"><input type="checkbox" id="WB_RECOMP_ENABLED" checked onchange="setOpt('WB_RECOMP_ENABLED', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Writeback Cold Age</div><div class="d" id="bp-wbage-sub">Min idle age before zstd page moves to UFS</div></div></div>
-        <select id="sel-wb-age" aria-label="Writeback Cold Age" style="flex:none;width:auto;min-width:110px;" onchange="setOpt('WB_RECOMP_AGE', Number(this.value))">
-          <option value="900">15 min</option>
-          <option value="1800" selected>30 min</option>
-          <option value="3600">60 min</option>
-        </select>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Swappiness</div><div class="d" id="bp-swap-sub">ZRAM reclaim aggressiveness</div></div></div>
-        <select id="sel-swap" aria-label="Swappiness" style="flex:none;width:auto;min-width:96px;" onchange="setOpt('SWAPPINESS', Number(this.value))">
-          <option value="60">60</option>
-          <option value="80">80</option>
-          <option value="100" selected>100</option>
-          <option value="120">120</option>
-          <option value="160">160</option>
-        </select>
-      </div>
-      <div class="row">
-        <div class="lead"><div class="txt"><div class="t">MGLRU</div><div class="d" id="bp-mglru-sub">Multi-Gen LRU memory management</div></div></div>
-        <label class="sw" aria-label="Toggle MGLRU"><input type="checkbox" id="MGLRU" checked onchange="setOpt('MGLRU', this.checked ? 1 : 0)"><span></span></label>
-      </div>
-    </div>
-  </aside>
-
   <!-- User Manual Bottom Sheet -->
   <div class="sheet-backdrop" id="manual-backdrop" onclick="closeManualSheet()"></div>
   <aside class="sheet" id="manual-sheet" role="dialog" aria-label="User Manual" style="max-height:86vh;">
@@ -3232,10 +3194,10 @@
       <div class="row plain"><div class="txt"><div class="t">Exynos 1380 Smooth</div><div class="d">Toggleable smoothness profile: enforces a <b>10% top-app uclamp floor</b> via kernel sysctl (<code>sched_uclamp_floor</code>, survives PowerHAL resets), sets <b>PELT 16ms</b> half-life, tunes Mali-G68 DVFS (<b>50ms / 75%</b>), marks <b>top-app/foreground</b> latency-sensitive, and clamps background <code>uclamp.max</code>.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">BORE Scheduler (5.1.0)</div><div class="d">Burst-Oriented Response Enhancer layered on top of <b>EEVDF</b> (with Linux 6.8 lag/preemption fixes). Toggle live via <code>/proc/sys/kernel/sched_bore</code> to prioritize short interactive UI bursts over heavy background threads.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">MGLRU Keep-Alive (min_ttl_ms)</div><div class="d">Controls how long recently used app pages are protected from eviction (Linux 6.6 cold-page fast path). Default <b>1000 ms</b> reduces app reloads and scroll jank; set <b>0 ms</b> for aggressive reclaim or <b>2000 ms</b> for heavier multitasking.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Storage, Emulation &amp; Advanced Backports</div><div class="d">Includes <b>ADIOS 3.3.0</b> with dynamic Samsung <b>UFS Write Booster</b> binding (boot default via <code>init</code> PID 1 redirect; users can still pick <code>ssg</code>), <b>Stage-3 ZRAM</b> (<code>lz4kd → zstd 1.5.2 → RAM Plus</code>, LRU-first, PPR-safe), <b>futex_waitv</b> (<code>futex2</code>), <b>SLAB_MERGE_DEFAULT</b>, ARM64 <b>AES CE CCM/NEON</b>, and optional <code>.ko</code> modules. Tap <b>Advanced Backports</b> in the Tune tab to tweak every knob live.</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Storage, Emulation &amp; Advanced Backports</div><div class="d">Includes <b>ADIOS 3.3.0</b> with dynamic Samsung <b>UFS Write Booster</b> binding (boot default via <code>init</code> PID 1 redirect; users can still pick <code>ssg</code>), <b>Stage-3 ZRAM</b> (<code>lz4kd → zstd 1.5.2 → RAM Plus</code>, LRU-first, PPR-safe), <b>futex_waitv</b> (<code>futex2</code>), <b>SLAB_MERGE_DEFAULT</b>, ARM64 <b>AES CE CCM/NEON</b>, and optional <code>.ko</code> modules. All power-user knobs live directly in the <b>Advance</b> tab.</div></div></div>
     </div>
 
-    <div class="sec"><span>Cores Tab</span></div>
+    <div class="sec"><span>Advance Tab</span></div>
     <div class="card">
       <div class="row plain"><div class="txt"><div class="t">Core On / Off</div><div class="d">Each core (<b>CPU 0–7</b>) is shown as a full-width row with live frequency and load bar. Use the toggle on <b>CPU 1–7</b> to enable or offline cores (<b>CPU 0</b> stays locked ON).</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">Live Telemetry</div><div class="d">Row-wise live stats for CPU load, deep sleep, battery temp/current, RAM, ZRAM, and uptime.</div></div></div>
@@ -3346,7 +3308,7 @@
       <span class="nav-pill">
         <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
       </span>
-      <span>Cores</span>
+      <span>Advance</span>
     </button>
     <button class="nav-btn" data-tab="network" onclick="switchTab('network')">
       <span class="nav-pill">
@@ -3565,15 +3527,6 @@
       } finally {
         await refresh(true);
       }
-    }
-    function openBackportsSheet() {
-      document.getElementById("bp-backdrop")?.classList.add("open");
-      document.getElementById("bp-sheet")?.classList.add("open");
-      if (HAS_KSU()) refresh(true);
-    }
-    function closeBackportsSheet() {
-      document.getElementById("bp-backdrop")?.classList.remove("open");
-      document.getElementById("bp-sheet")?.classList.remove("open");
     }
     function openManualSheet() {
       document.getElementById("manual-backdrop")?.classList.add("open");
