@@ -866,7 +866,8 @@ apply_zram_size() {
         _rp_gb=$(( (_rp_mb + 512) / 1024 ))
     fi
     total_gb=$((gb + _rp_gb))
-    target=$((total_gb * 1073741824))
+    target="$(awk -v g="$total_gb" 'BEGIN{printf "%.0f", g * 1073741824}' 2>/dev/null)"
+    case "$target" in ''|*[!0-9]*) target=$((total_gb))G ;; esac
     read_num_v cur /sys/block/zram0/disksize 0
     _cur_algo=""
     [ -r /sys/block/zram0/comp_algorithm ] && _cur_algo="$(parse_bracket_active < /sys/block/zram0/comp_algorithm)"
