@@ -963,7 +963,14 @@ apply_all() {
     apply_one ADIOS_INIT_OVERRIDE "$ADIOS_INIT_OVERRIDE"
     [ -n "$KSM" ] && apply_one KSM "$KSM"
     [ -n "$SWAPPINESS" ] && apply_one SWAPPINESS "$SWAPPINESS"
-    [ -n "$ZRAM_SIZE" ] && apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
+    if [ -n "$ZRAM_SIZE" ]; then
+        _rp="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
+        _bd=""
+        [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bd < /sys/block/zram0/backing_dev 2>/dev/null || _bd=""
+        if { [ -z "$_rp" ] || [ "$_rp" = "0" ]; } && { [ -z "$_bd" ] || [ "$_bd" = "none" ]; }; then
+            apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
+        fi
+    fi
     [ -n "$DIRTY_RATIO" ] && apply_one DIRTY_RATIO "$DIRTY_RATIO"
     [ -n "$VFS_PRESSURE" ] && apply_one VFS_PRESSURE "$VFS_PRESSURE"
     [ -n "$IO_SCHED" ] && apply_one IO_SCHED "$IO_SCHED"

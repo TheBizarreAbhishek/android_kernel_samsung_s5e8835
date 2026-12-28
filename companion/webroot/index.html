@@ -5255,13 +5255,14 @@
         document.getElementById("mc-zram").textContent = d.zram_algo || (zt > 0 ? zp + "%" : "--");
         document.getElementById("b-zram").style.width = zp + "%";
         if (!zramDragging && zt > 0) {
-          const zGb = Math.max(2, Math.min(8, Math.round(zt / 1073741824)));
+          const realGb = Math.max(1, Math.round(zt / 1073741824));
+          const zGb = Math.max(2, Math.min(8, realGb));
           const zs = document.getElementById("zram-slider");
           if (zs) zs.value = String(zGb);
           const zTag = document.getElementById("zram-size-tag");
-          if (zTag) zTag.textContent = `${zGb} GB`;
+          if (zTag) zTag.textContent = `${realGb} GB`;
           const zVal = document.getElementById("zram-slider-val");
-          if (zVal) zVal.textContent = `${zGb} GB`;
+          if (zVal) zVal.textContent = `${realGb} GB`;
         }
         const zc = Number(d.zram_compr_b) || 0;
         const zm = Number(d.zram_mem_b) || zc;
