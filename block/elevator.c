@@ -775,6 +775,12 @@ static int __elevator_change(struct request_queue *q, const char *name)
 	return elevator_switch(q, e);
 }
 
+#ifdef CONFIG_MQ_IOSCHED_ADIOS
+static bool adios_init_override = true;
+module_param(adios_init_override, bool, 0644);
+MODULE_PARM_DESC(adios_init_override, "Redirect init (pid 1) ssg scheduler writes to adios (default: Y)");
+#endif
+
 ssize_t elv_iosched_store(struct request_queue *q, const char *name,
 			  size_t count)
 {
@@ -782,6 +788,19 @@ ssize_t elv_iosched_store(struct request_queue *q, const char *name,
 
 	if (!elv_support_iosched(q))
 		return count;
+
+#ifdef CONFIG_MQ_IOSCHED_ADIOS
+	/*
+	 * Samsung's /system/etc/init/hw/init.rc writes "ssg" on boot; redirect
+	 * only init (pid 1) so userspace tools/Companion can still pick ssg.
+	 */
+	if (READ_ONCE(adios_init_override) && current->pid == 1 &&
+	    sysfs_streq(name, "ssg")) {
+		ret = __elevator_change(q, "adios");
+		if (!ret)
+			return count;
+	}
+#endif
 
 	ret = __elevator_change(q, name);
 	if (!ret)

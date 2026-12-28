@@ -852,6 +852,9 @@ struct adios_wb_data {
 	struct module *wb_mod;
 	int (*ctrl_fn)(bool enable, int req_type);
 	bool (*supported_fn)(struct gendisk *gd);
+	bool unsupported;
+	unsigned int bind_attempts;
+	unsigned long next_bind_jiffies;
 
 	int on_rqs;
 	int off_rqs;
@@ -949,6 +952,62 @@ static void adios_wb_off_work(struct work_struct *work)
 		adios_call_wb_ctrl(wb->ctrl_fn, false);
 }
 
+static bool adios_wb_try_bind(struct adios_wb_data *wb)
+{
+	struct module *mod;
+	unsigned long ctrl_addr, sup_addr;
+	int (*ctrl_fn)(bool enable, int req_type);
+	bool (*supported_fn)(struct gendisk *gd);
+
+	if (READ_ONCE(wb->ctrl_fn))
+		return true;
+	if (READ_ONCE(wb->unsupported))
+		return false;
+	if (wb->bind_attempts && time_before(jiffies, wb->next_bind_jiffies))
+		return false;
+
+	wb->bind_attempts++;
+	wb->next_bind_jiffies = jiffies + HZ;
+
+	rcu_read_lock_sched();
+	mod = find_module("blk_sec_wb");
+	if (!mod || !try_module_get(mod))
+		mod = NULL;
+	rcu_read_unlock_sched();
+	if (!mod) {
+		if (wb->bind_attempts >= 60)
+			WRITE_ONCE(wb->unsupported, true);
+		return false;
+	}
+
+	/*
+	 * blk_sec_wb_ctrl and blk_sec_wb_is_supported use EXPORT_SYMBOL
+	 * (non-GPL), which __symbol_get() rejects on 5.15. Resolve them via
+	 * kallsyms while holding a module refcount on blk_sec_wb.
+	 */
+	ctrl_addr = kallsyms_lookup_name("blk_sec_wb_ctrl");
+	sup_addr = kallsyms_lookup_name("blk_sec_wb_is_supported");
+	if (!ctrl_addr || !sup_addr) {
+		module_put(mod);
+		WRITE_ONCE(wb->unsupported, true);
+		return false;
+	}
+
+	ctrl_fn = (int (*)(bool, int))ctrl_addr;
+	supported_fn = (bool (*)(struct gendisk *))sup_addr;
+
+	if (!adios_call_wb_supported(supported_fn, wb->queue->disk)) {
+		module_put(mod);
+		WRITE_ONCE(wb->unsupported, true);
+		return false;
+	}
+
+	wb->wb_mod = mod;
+	wb->supported_fn = supported_fn;
+	smp_store_release(&wb->ctrl_fn, ctrl_fn);
+	return true;
+}
+
 static void adios_wb_ctrl_work(struct work_struct *work)
 {
 	struct adios_wb_data *wb = container_of(to_delayed_work(work),
@@ -956,6 +1015,9 @@ static void adios_wb_ctrl_work(struct work_struct *work)
 						wb_ctrl_work);
 	struct adios_wb_io_amount io = { 0 };
 	bool may_on, may_off;
+
+	if (!adios_wb_try_bind(wb))
+		return;
 
 	adios_wb_get_io_amount(wb->queue, &io);
 	io.dirty_bytes = (global_node_page_state(NR_FILE_DIRTY) +
@@ -1007,7 +1069,11 @@ static void adios_wb_ctrl(struct adios_data *ad)
 {
 	struct adios_wb_data *wb = ad->wb_data;
 
-	if (!wb || atomic_read(&wb->wb_triggered))
+	if (!wb || READ_ONCE(wb->unsupported) || atomic_read(&wb->wb_triggered))
+		return;
+
+	if (!smp_load_acquire(&wb->ctrl_fn) &&
+	    wb->bind_attempts && time_before(jiffies, wb->next_bind_jiffies))
 		return;
 
 	if (!work_busy(&wb->wb_ctrl_work.work))
@@ -1031,53 +1097,16 @@ static void adios_wb_depth_updated(struct adios_data *ad,
 static void adios_wb_init(struct adios_data *ad)
 {
 	struct request_queue *q = ad->queue;
-	struct module *mod;
-	unsigned long ctrl_addr, sup_addr;
-	int (*ctrl_fn)(bool enable, int req_type);
-	bool (*supported_fn)(struct gendisk *gd);
 	struct adios_wb_data *wb;
 
 	if (!q || !q->disk)
 		return;
 
-	rcu_read_lock_sched();
-	mod = find_module("blk_sec_wb");
-	if (!mod || !try_module_get(mod))
-		mod = NULL;
-	rcu_read_unlock_sched();
-	if (!mod)
-		return;
-
-	/*
-	 * blk_sec_wb_ctrl and blk_sec_wb_is_supported use EXPORT_SYMBOL
-	 * (non-GPL), which __symbol_get() rejects on 5.15. Resolve them via
-	 * kallsyms while holding a module refcount on blk_sec_wb.
-	 */
-	ctrl_addr = kallsyms_lookup_name("blk_sec_wb_ctrl");
-	sup_addr = kallsyms_lookup_name("blk_sec_wb_is_supported");
-	if (!ctrl_addr || !sup_addr) {
-		module_put(mod);
-		return;
-	}
-
-	ctrl_fn = (int (*)(bool, int))ctrl_addr;
-	supported_fn = (bool (*)(struct gendisk *))sup_addr;
-
-	if (!adios_call_wb_supported(supported_fn, q->disk)) {
-		module_put(mod);
-		return;
-	}
-
 	wb = kzalloc(sizeof(*wb), GFP_KERNEL);
-	if (!wb) {
-		module_put(mod);
+	if (!wb)
 		return;
-	}
 
 	wb->queue = q;
-	wb->wb_mod = mod;
-	wb->ctrl_fn = ctrl_fn;
-	wb->supported_fn = supported_fn;
 	wb->on_rqs = q->nr_requests * ADIOS_WB_ON_RQS_RATIO / 100U;
 	wb->off_rqs = q->nr_requests * ADIOS_WB_OFF_RQS_RATIO / 100U;
 	wb->on_dirty_busy_written_pages = ADIOS_WB_ON_DIRTY_BUSY_BYTES / PAGE_SIZE;
@@ -1087,6 +1116,17 @@ static void adios_wb_init(struct adios_data *ad)
 
 	INIT_DELAYED_WORK(&wb->wb_ctrl_work, adios_wb_ctrl_work);
 	INIT_DELAYED_WORK(&wb->wb_deferred_off_work, adios_wb_off_work);
+
+	/*
+	 * Bind immediately when blk_sec_wb is already loaded (runtime switch);
+	 * if init.rc switched to adios at early boot before blk_sec_wb loaded,
+	 * adios_wb_ctrl_work() retries once per second (up to 60s).
+	 */
+	adios_wb_try_bind(wb);
+	if (READ_ONCE(wb->unsupported)) {
+		kfree(wb);
+		return;
+	}
 
 	ad->wb_data = wb;
 }
@@ -1102,10 +1142,11 @@ static void adios_wb_exit(struct adios_data *ad)
 	cancel_delayed_work_sync(&wb->wb_ctrl_work);
 	cancel_delayed_work_sync(&wb->wb_deferred_off_work);
 
-	if (atomic_read(&wb->wb_triggered))
+	if (wb->ctrl_fn && atomic_read(&wb->wb_triggered))
 		adios_call_wb_ctrl(wb->ctrl_fn, false);
 
-	module_put(wb->wb_mod);
+	if (wb->wb_mod)
+		module_put(wb->wb_mod);
 	kfree(wb);
 }
 
