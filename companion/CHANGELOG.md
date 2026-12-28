@@ -1,5 +1,11 @@
 # Bizarre Kernel Companion
 
+## v2.2.1 (2026-12-28)
+- **UI & Usability Redesign:** Reorganized Tune tab into clean groups, renamed `Cores` tab to **`Advance`** (with inline `Scheduler`, `Storage & I/O`, and `Memory & ZRAM` sections), added collapsible rounded-square **`Little` / `Big` / `Telemetry`** dropdown cards, offline Hero banner background, compact **`Governors`** bottom sheet, and universal swipe-down-to-dismiss gestures on all bottom sheets.
+- **Plain-English `(i)` Info Tags:** Added tappable info buttons across Tune, Advance, Network, Settings, and all 6 Profile Presets (`Stock`, `Smooth`, `Battery`, `Gaming`, `Benchmark MAX`, `Custom`); fixed `Governors` & `ZRAM` row alignment (removed invalid nested buttons).
+- **Updated Profiles:** Modernized presets (`Stock`, `Smooth`, `Battery`, `Gaming`, `Benchmark MAX`, `Custom`) wired with new backports and directly tappable cards.
+- **OTA Reliability Fixes:** Skips drafts/prereleases in API fallbacks, prevents CI test zips (`YYYY-MM-DD-<run_id>`) from overwriting `ota_tag`, checks kernel OTA silently on **every Companion launch**, and runs background `module.prop` badge refresh every **12 hours** (plus boot retry).
+
 ## v2.2.0 (2026-12-28)
 - **Advanced Backports Sheet (Power Users):** Added full live controls for `Top-App Uclamp Floor`, `PELT Half-Life` (`8/16/32 ms`), `BORE Burst Scale`, `I/O Scheduler` (with live `WB ON` badge), `ADIOS Read Priority`, `ADIOS Boot Default` (`init` PID 1 redirect), `Read-Ahead`, `Stage-3 ZRAM Writeback` + Cold Age (`15/30/60 min`), `Swappiness`, and `MGLRU` — with graceful fallback on older kernels.
 - **Tune Tab Backport Controls:** Added `Exynos 1380 Smooth` (`SMOOTH_TUNE`), `BORE Scheduler` (`BORE_ENABLED`), and `MGLRU Keep-Alive` (`MGLRU_MIN_TTL`).
