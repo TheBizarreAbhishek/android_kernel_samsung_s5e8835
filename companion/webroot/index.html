@@ -5762,6 +5762,66 @@
     } catch (_) {}
     window.addEventListener("resize", () => positionNmNavPill(true));
     requestAnimationFrame(() => positionNmNavPill(true));
+    /* Universal swipe-down-to-dismiss for all bottom sheets */
+    (() => {
+      document.querySelectorAll(".sheet").forEach(sheet => {
+        let startY = 0, curY = 0, startT = 0, dragging = false, allow = false;
+        sheet.addEventListener("touchstart", (e) => {
+          if (!sheet.classList.contains("open") || e.touches.length !== 1) return;
+          const t = e.target;
+          // Ignore drags starting on range sliders / selects / text inputs
+          if (t.closest && t.closest("input, select, textarea")) return;
+          const onHandle = !!(t.closest && t.closest(".sheet-grab, .sheet-head"));
+          // Check inner scrollable containers (e.g. sheet list cards)
+          let scrolled = sheet.scrollTop > 2;
+          if (!onHandle && !scrolled) {
+            let el = t;
+            while (el && el !== sheet) {
+              if (el.scrollTop > 2) { scrolled = true; break; }
+              el = el.parentElement;
+            }
+          }
+          allow = onHandle || !scrolled;
+          if (!allow) return;
+          startY = e.touches[0].clientY;
+          curY = startY;
+          startT = Date.now();
+          dragging = false;
+        }, { passive: true });
+        sheet.addEventListener("touchmove", (e) => {
+          if (!allow || e.touches.length !== 1) return;
+          const dy = e.touches[0].clientY - startY;
+          if (!dragging) {
+            if (dy > 8) dragging = true;
+            else if (dy < -8) { allow = false; return; }
+            else return;
+          }
+          curY = e.touches[0].clientY;
+          const y = Math.max(0, dy);
+          sheet.style.transition = "none";
+          sheet.style.transform = `translate3d(0, ${y}px, 0)`;
+          if (y > 0 && e.cancelable) e.preventDefault();
+        }, { passive: false });
+        const finish = () => {
+          if (!allow) return;
+          allow = false;
+          if (!dragging) return;
+          dragging = false;
+          const dy = Math.max(0, curY - startY);
+          const dt = Math.max(1, Date.now() - startT);
+          const vel = dy / dt;
+          sheet.style.transition = "";
+          sheet.style.transform = "";
+          if (dy > 85 || (dy > 38 && vel > 0.55)) {
+            const bd = sheet.previousElementSibling;
+            if (bd && bd.classList.contains("sheet-backdrop")) bd.click();
+            else sheet.classList.remove("open");
+          }
+        };
+        sheet.addEventListener("touchend", finish, { passive: true });
+        sheet.addEventListener("touchcancel", finish, { passive: true });
+      });
+    })();
     buildUvGroups();
     renderCores(coreState);
     try {
