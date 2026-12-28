@@ -1800,6 +1800,27 @@
     .cluster-pill.open .cp-chev { transform: rotate(180deg); color: var(--pri); }
     .cluster-drop { display: none; margin-bottom: 10px; }
     .cluster-drop.open { display: block; }
+    .info-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 17px;
+      height: 17px;
+      min-width: 17px;
+      padding: 0;
+      margin-left: 0;
+      border-radius: 50%;
+      border: 1px solid var(--outlv);
+      background: color-mix(in srgb, var(--muted) 14%, transparent);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      font-family: var(--sans, system-ui, sans-serif);
+      line-height: 1;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+    .info-btn:active { transform: scale(0.92); color: var(--pri); border-color: var(--pri); }
     .core-list { padding: 0; }
     .core-row {
       display: flex;
@@ -2518,7 +2539,7 @@
         <div class="lead tap" onclick="openFreqSheet(4)">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></div>
           <div class="txt">
-            <div class="t">CPU Overclock <span class="tag no" id="u-oc" style="display:none;">Unsupported</span></div>
+            <div class="t">CPU Overclock <button type="button" class="info-btn" onclick="openInfo(event,'oc')" aria-label="Info">i</button> <span class="tag no" id="u-oc" style="display:none;">Unsupported</span></div>
             <div class="d" id="cpu-oc-sub">2.11 / 2.59 GHz</div>
           </div>
         </div>
@@ -2530,7 +2551,7 @@
         <div class="lead tap" onclick="openDomainSheet('gpu')">
           <div class="ic"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>
           <div class="txt">
-            <div class="t">GPU Overclock <span class="tag no" id="u-gpu" style="display:none;">Unsupported</span></div>
+            <div class="t">GPU Overclock <button type="button" class="info-btn" onclick="openInfo(event,'gpu_oc')" aria-label="Info">i</button> <span class="tag no" id="u-gpu" style="display:none;">Unsupported</span></div>
             <div class="d" id="gpu-oc-sub">949 MHz</div>
           </div>
         </div>
@@ -2542,7 +2563,7 @@
         <div class="lead tap" onclick="openDomainSheet('dsu')">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M6 16H5a4 4 0 0 1 0-8h1"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
           <div class="txt">
-            <div class="t">DSU Overclock <span class="tag no" id="u-dsu" style="display:none;">Unsupported</span></div>
+            <div class="t">DSU Overclock <button type="button" class="info-btn" onclick="openInfo(event,'dsu_oc')" aria-label="Info">i</button> <span class="tag no" id="u-dsu" style="display:none;">Unsupported</span></div>
             <div class="d" id="dsu-oc-sub">1196 MHz</div>
           </div>
         </div>
@@ -2554,25 +2575,25 @@
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg></div>
           <div class="txt">
-            <div class="t">Thermal +5°C <span class="tag no" id="u-thermal" style="display:none;">Unsupported</span></div>
+            <div class="t">Thermal +5°C <button type="button" class="info-btn" onclick="openInfo(event,'thermal_oc')" aria-label="Info">i</button> <span class="tag no" id="u-thermal" style="display:none;">Unsupported</span></div>
             <div class="d">80 / 90 / 93°C</div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="THERMAL_OC" onchange="setOpt('THERMAL_OC', this.checked ? 1 : 0)"><span></span></label>
       </div>
 
-      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openGovSheet()">
+      <div class="row tap" role="button" tabindex="0" style="width:100%;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openGovSheet()">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></div>
           <div class="txt">
-            <div class="t">Governors</div>
+            <div class="t">Governors <button type="button" class="info-btn" onclick="openInfo(event,'governors')" aria-label="Info">i</button></div>
             <div class="d" id="gov-summary">schedutil / Interactive</div>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex:none;">
           <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
-      </button>
+      </div>
     </div>
 
     <div class="sec"><span>Power &amp; Memory</span></div>
@@ -2581,7 +2602,7 @@
         <div class="lead tap" onclick="openUvSheet()">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
           <div class="txt">
-            <div class="t">Undervolt</div>
+            <div class="t">Undervolt <button type="button" class="info-btn" onclick="openInfo(event,'undervolt')" aria-label="Info">i</button></div>
             <div class="d" id="uv-summary">Stock 0%</div>
           </div>
         </div>
@@ -2592,18 +2613,18 @@
         <div class="lead tap" onclick="openWlSheet()">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
           <div class="txt">
-            <div class="t">Wakelock Blocker <span class="tag" id="wl-ver-tag" style="display:none;">Boeffla</span></div>
+            <div class="t">Wakelock Blocker <button type="button" class="info-btn" onclick="openInfo(event,'wakelock')" aria-label="Info">i</button> <span class="tag" id="wl-ver-tag" style="display:none;">Boeffla</span></div>
             <div class="d" id="wl-status-desc">Off</div>
           </div>
         </div>
         <span class="oneui-sep" aria-hidden="true"></span>
         <label class="sw" aria-label="Toggle Wakelock Blocker"><input type="checkbox" id="WL_BLOCK" onchange="setOpt('WL_BLOCK', this.checked ? 1 : 0)"><span></span></label>
       </div>
-      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
+      <div class="row tap" role="button" tabindex="0" style="width:100%;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openZramSheet()">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><line x1="7" y1="9" x2="7" y2="15"/><line x1="11" y1="9" x2="11" y2="15"/><line x1="15" y1="9" x2="15" y2="15"/></svg></div>
           <div class="txt">
-            <div class="t">ZRAM</div>
+            <div class="t">ZRAM <button type="button" class="info-btn" onclick="openInfo(event,'zram')" aria-label="Info">i</button></div>
             <div class="d" id="zram-slider-sub">lz4kd + zstd</div>
           </div>
         </div>
@@ -2611,7 +2632,7 @@
           <span class="tag" id="zram-size-tag" style="font-family:var(--mono);">4 GB</span>
           <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
-      </button>
+      </div>
     </div>
   </main>
 
@@ -2642,7 +2663,7 @@
         <div class="lead">
           <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
           <div class="txt">
-            <div class="t">Exynos 1380 Smooth</div>
+            <div class="t">Exynos 1380 Smooth <button type="button" class="info-btn" onclick="openInfo(event,'smooth_tune')" aria-label="Info">i</button></div>
             <div class="d" id="smooth-tune-sub">10% uclamp floor • PELT 16ms • GPU DVFS</div>
           </div>
         </div>
@@ -2652,18 +2673,18 @@
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7l3-7z"/></svg></div>
           <div class="txt">
-            <div class="t">BORE Scheduler</div>
+            <div class="t">BORE Scheduler <button type="button" class="info-btn" onclick="openInfo(event,'bore')" aria-label="Info">i</button></div>
             <div class="d" id="bore-sub">Burst-oriented EEVDF responsiveness</div>
           </div>
         </div>
         <label class="sw" aria-label="Toggle BORE Scheduler"><input type="checkbox" id="BORE_ENABLED" checked onchange="setOpt('BORE_ENABLED', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Top-App Uclamp Floor</div><div class="d" id="bp-uclamp-sub">Enforces 10% floor against PowerHAL resets</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">Top-App Uclamp Floor <button type="button" class="info-btn" onclick="openInfo(event,'uclamp_floor')" aria-label="Info">i</button></div><div class="d" id="bp-uclamp-sub">Enforces 10% floor against PowerHAL resets</div></div></div>
         <label class="sw" aria-label="Toggle Top-App Uclamp Floor"><input type="checkbox" id="UCLAMP_FLOOR" checked onchange="setOpt('UCLAMP_FLOOR', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">PELT Half-Life</div><div class="d" id="bp-pelt-sub">Frequency ramp speed (lower = snappier)</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">PELT Half-Life <button type="button" class="info-btn" onclick="openInfo(event,'pelt')" aria-label="Info">i</button></div><div class="d" id="bp-pelt-sub">Frequency ramp speed (lower = snappier)</div></div></div>
         <select id="sel-pelt-mult" aria-label="PELT Half-Life" style="flex:none;width:auto;min-width:108px;" onchange="setOpt('PELT_MULT', Number(this.value))">
           <option value="1">32 ms (1)</option>
           <option value="2" selected>16 ms (2)</option>
@@ -2671,7 +2692,7 @@
         </select>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">BORE Burst Scale</div><div class="d" id="bp-bore-scale-sub">Interactive burst boost strength</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">BORE Burst Scale <button type="button" class="info-btn" onclick="openInfo(event,'bore_scale')" aria-label="Info">i</button></div><div class="d" id="bp-bore-scale-sub">Interactive burst boost strength</div></div></div>
         <select id="sel-bore-scale" aria-label="BORE Burst Scale" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('BORE_SCALE', Number(this.value))">
           <option value="640">Mild (640)</option>
           <option value="1280" selected>Default (1280)</option>
@@ -2684,11 +2705,11 @@
     <div class="sec"><span>Storage &amp; I/O</span></div>
     <div class="card">
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">I/O Scheduler <span class="tag" id="bp-wb-tag" style="display:none;margin-left:4px;">WB</span></div><div class="d" id="bp-io-sub">Active block scheduler</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">I/O Scheduler <button type="button" class="info-btn" onclick="openInfo(event,'io_sched')" aria-label="Info">i</button> <span class="tag" id="bp-wb-tag" style="display:none;margin-left:4px;">WB</span></div><div class="d" id="bp-io-sub">Active block scheduler</div></div></div>
         <select id="sel-io-sched" aria-label="I/O Scheduler" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('IO_SCHED', this.value)"></select>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">ADIOS Read Priority</div><div class="d" id="bp-rp-sub">Higher favors UI/app reads over writes</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">ADIOS Read Priority <button type="button" class="info-btn" onclick="openInfo(event,'adios_rp')" aria-label="Info">i</button></div><div class="d" id="bp-rp-sub">Higher favors UI/app reads over writes</div></div></div>
         <select id="sel-adios-rp" aria-label="ADIOS Read Priority" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('ADIOS_READ_PRIO', Number(this.value))">
           <option value="1">1 (Equal)</option>
           <option value="4">4</option>
@@ -2697,11 +2718,11 @@
         </select>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">ADIOS Boot Default</div><div class="d" id="bp-aov-sub">Redirects init.rc ssg write to adios</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">ADIOS Boot Default <button type="button" class="info-btn" onclick="openInfo(event,'adios_override')" aria-label="Info">i</button></div><div class="d" id="bp-aov-sub">Redirects init.rc ssg write to adios</div></div></div>
         <label class="sw" aria-label="Toggle ADIOS Boot Default"><input type="checkbox" id="ADIOS_INIT_OVERRIDE" checked onchange="setOpt('ADIOS_INIT_OVERRIDE', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Read-Ahead</div><div class="d" id="bp-ra-sub">Block queue read-ahead buffer</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">Read-Ahead <button type="button" class="info-btn" onclick="openInfo(event,'read_ahead')" aria-label="Info">i</button></div><div class="d" id="bp-ra-sub">Block queue read-ahead buffer</div></div></div>
         <select id="sel-ra" aria-label="Read-Ahead" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('READ_AHEAD', Number(this.value))">
           <option value="128">128 KB</option>
           <option value="256">256 KB</option>
@@ -2715,11 +2736,11 @@
     <div class="sec"><span>Memory &amp; ZRAM</span></div>
     <div class="card">
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">MGLRU</div><div class="d" id="bp-mglru-sub">Multi-Gen LRU memory management</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">MGLRU <button type="button" class="info-btn" onclick="openInfo(event,'mglru')" aria-label="Info">i</button></div><div class="d" id="bp-mglru-sub">Multi-Gen LRU memory management</div></div></div>
         <label class="sw" aria-label="Toggle MGLRU"><input type="checkbox" id="MGLRU" checked onchange="setOpt('MGLRU', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row" id="mglru-ttl-row">
-        <div class="lead"><div class="txt"><div class="t">MGLRU Keep-Alive</div><div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">MGLRU Keep-Alive <button type="button" class="info-btn" onclick="openInfo(event,'mglru_ttl')" aria-label="Info">i</button></div><div class="d" id="mglru-ttl-sub">Working-set TTL (min_ttl_ms)</div></div></div>
         <select id="sel-mglru-ttl" aria-label="MGLRU Keep-Alive" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('MGLRU_MIN_TTL', Number(this.value))">
           <option value="0">0 ms</option>
           <option value="500">500 ms</option>
@@ -2728,11 +2749,11 @@
         </select>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Stage-3 Writeback</div><div class="d" id="bp-wbrec-sub">Active when RAM Plus is ON (0 overhead off)</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">Stage-3 Writeback <button type="button" class="info-btn" onclick="openInfo(event,'wb_recomp')" aria-label="Info">i</button></div><div class="d" id="bp-wbrec-sub">Active when RAM Plus is ON (0 overhead off)</div></div></div>
         <label class="sw" aria-label="Toggle Stage-3 ZRAM Writeback"><input type="checkbox" id="WB_RECOMP_ENABLED" checked onchange="setOpt('WB_RECOMP_ENABLED', this.checked ? 1 : 0)"><span></span></label>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Writeback Cold Age</div><div class="d" id="bp-wbage-sub">Min idle age before zstd page moves to UFS</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">Writeback Cold Age <button type="button" class="info-btn" onclick="openInfo(event,'wb_age')" aria-label="Info">i</button></div><div class="d" id="bp-wbage-sub">Min idle age before zstd page moves to UFS</div></div></div>
         <select id="sel-wb-age" aria-label="Writeback Cold Age" style="flex:none;width:auto;min-width:110px;" onchange="setOpt('WB_RECOMP_AGE', Number(this.value))">
           <option value="900">15 min</option>
           <option value="1800" selected>30 min</option>
@@ -2740,7 +2761,7 @@
         </select>
       </div>
       <div class="row">
-        <div class="lead"><div class="txt"><div class="t">Swappiness</div><div class="d" id="bp-swap-sub">ZRAM reclaim aggressiveness</div></div></div>
+        <div class="lead"><div class="txt"><div class="t">Swappiness <button type="button" class="info-btn" onclick="openInfo(event,'swappiness')" aria-label="Info">i</button></div><div class="d" id="bp-swap-sub">ZRAM reclaim aggressiveness</div></div></div>
         <select id="sel-swap" aria-label="Swappiness" style="flex:none;width:auto;min-width:96px;" onchange="setOpt('SWAPPINESS', Number(this.value))">
           <option value="60">60</option>
           <option value="80">80</option>
@@ -2876,7 +2897,7 @@
     <div class="sec"><span>TCP</span></div>
     <div class="card">
       <div class="row col">
-        <div class="t">Fast Open <span class="tag" id="d-tfo">Both</span></div>
+        <div class="t">Fast Open <button type="button" class="info-btn" onclick="openInfo(event,'tfo')" aria-label="Info">i</button> <span class="tag" id="d-tfo">Both</span></div>
         <div class="seg g3" id="tfo-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_FO', 0)">Off</button>
           <button class="pill" data-v="1" onclick="setOpt('TCP_FO', 1)">Client</button>
@@ -2884,7 +2905,7 @@
         </div>
       </div>
       <div class="row col">
-        <div class="t">ECN <span class="tag" id="d-ecn">Auto</span></div>
+        <div class="t">ECN <button type="button" class="info-btn" onclick="openInfo(event,'ecn')" aria-label="Info">i</button> <span class="tag" id="d-ecn">Auto</span></div>
         <div class="seg g3" id="ecn-pills">
           <button class="pill" data-v="0" onclick="setOpt('TCP_ECN', 0)">Off</button>
           <button class="pill" data-v="2" onclick="setOpt('TCP_ECN', 2)">Auto</button>
@@ -2959,7 +2980,7 @@
         <div class="lead">
           <div class="ic green"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></div>
           <div class="txt">
-            <div class="t">Boot Save</div>
+            <div class="t">Boot Save <button type="button" class="info-btn" onclick="openInfo(event,'boot_save')" aria-label="Info">i</button></div>
           </div>
         </div>
         <label class="sw"><input type="checkbox" id="sw-persist" checked onchange="setPersist(this.checked)"><span></span></label>
@@ -2968,7 +2989,7 @@
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
           <div class="txt">
-            <div class="t">Bootloop Guard</div>
+            <div class="t">Bootloop Guard <button type="button" class="info-btn" onclick="openInfo(event,'bootloop_guard')" aria-label="Info">i</button></div>
             <div class="d">45s auto-rollback</div>
           </div>
         </div>
@@ -2996,7 +3017,7 @@
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
           <div class="txt">
-            <div class="t">USB Fast Charge</div>
+            <div class="t">USB Fast Charge <button type="button" class="info-btn" onclick="openInfo(event,'usb_fc')" aria-label="Info">i</button></div>
             <div class="d">900 mA</div>
           </div>
         </div>
@@ -3237,6 +3258,24 @@
           <option value="Static">Static</option>
           <option value="Default">Default</option>
         </select>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Info Helper Bottom Sheet -->
+  <div class="sheet-backdrop" id="info-backdrop" onclick="closeInfo()"></div>
+  <aside class="sheet" id="info-sheet" role="dialog" aria-label="Setting Info">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title" id="info-title">Info</div>
+      <button class="sheet-close" type="button" onclick="closeInfo()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="card">
+      <div class="row plain">
+        <div class="txt">
+          <div class="d" id="info-body" style="font-size:13.5px;line-height:1.5;color:var(--text);"></div>
+          <div style="margin-top:10px;"><span class="tag" id="info-rec" style="display:none;"></span></div>
+        </div>
       </div>
     </div>
   </aside>
@@ -3616,6 +3655,53 @@
       const big = document.getElementById("tune-sel-big-gov")?.value || lit;
       const gpu = document.getElementById("tune-sel-gpu-gov")?.value || uiState.gov || "Interactive";
       el.textContent = lit === big ? `${lit} / ${gpu}` : `${lit} • ${big} / ${gpu}`;
+    }
+    const INFO_HELP = {
+      oc: { t: "CPU Overclock", b: "Raises the max clock speed of the Little (A55) and Big (A78) CPU cores for extra burst speed in apps and games. Tap the left side to choose Safe OC (2.11 / 2.59 GHz) or Peak OC (2.21 / 2.70 GHz).", r: "Recommended: OFF for daily, Safe OC for gaming" },
+      gpu_oc: { t: "GPU Overclock", b: "Boosts the Mali-G68 GPU max clock from 949 MHz up to 1053 MHz for higher gaming FPS. May run slightly warmer under long sessions.", r: "Recommended: ON only while gaming" },
+      dsu_oc: { t: "DSU Overclock", b: "Speeds up the shared L3 cache & CPU cluster interconnect (1196 → 1536 / 1898 MHz). Reduces frame drops and memory latency.", r: "Recommended: 1536 MHz (Safe OC)" },
+      thermal_oc: { t: "Thermal +5°C", b: "Allows CPU and GPU to run 5°C warmer before throttling down. Helps sustain higher FPS in games, but makes the phone hotter.", r: "Recommended: OFF when charging or in hot weather" },
+      governors: { t: "Governors", b: "Controls how fast the CPU and GPU ramp clock speeds up and down. energy_aware balances smoothness and battery best; schedutil is stock; Booster boosts GPU aggressively for games.", r: "Recommended: energy_aware / Interactive" },
+      undervolt: { t: "Undervolt", b: "Reduces voltage slightly so the chip runs cooler and uses less battery. Too much UV can cause random reboots — test in small -1% steps. Auto-resets to 0% when CPU/DSU OC is enabled.", r: "Recommended: 0% or -1% (stock clocks only)" },
+      wakelock: { t: "Wakelock Blocker", b: "Stops noisy background kernel wake locks from keeping the phone awake in standby, cutting overnight battery drain. Never block core alarms, USB, or PowerManager wakelocks.", r: "Recommended: Default list (wlan_rx_wake;NETLINK)" },
+      zram: { t: "ZRAM", b: "Compressed swap inside RAM (no slow storage wear). Uses fast lz4kd for active apps and deeper zstd 1.5.2 when the screen turns off, keeping more apps open without reloads.", r: "Recommended: 6 GB (lz4kd + zstd)" },
+      smooth_tune: { t: "Exynos 1380 Smooth", b: "Applies a tuned daily smoothness bundle: 10% top-app uclamp floor (survives PowerHAL resets), 16 ms PELT ramp-up, faster Mali-G68 DVFS response (50ms / 75%), and background clamps.", r: "Recommended: ON" },
+      bore: { t: "BORE Scheduler", b: "Gives short interactive tasks (touch, scrolling, animations, app launches) higher priority over heavy background work on top of EEVDF.", r: "Recommended: ON" },
+      uclamp_floor: { t: "Top-App Uclamp Floor", b: "Locks a minimum 10% performance floor for the active app so Samsung PowerHAL cannot drop it to 1% and cause jitter after closing heavy apps.", r: "Recommended: ON" },
+      pelt: { t: "PELT Half-Life", b: "Controls how fast the scheduler measures rising CPU load. Lower = faster ramp-up (snappier UI, slightly more power); higher = calmer battery behavior.", r: "Recommended: 16 ms (2)" },
+      bore_scale: { t: "BORE Burst Scale", b: "Sets how strongly BORE boosts short interactive bursts. Higher feels snappier during heavy multitasking; lower behaves closer to stock EEVDF.", r: "Recommended: Default (1280)" },
+      io_sched: { t: "I/O Scheduler", b: "Orders storage reads and writes. ADIOS 3.3.0 favors low read latency while hooking Samsung's UFS Write Booster (WB) for fast 300–380 MB/s writes. ssg is Samsung's stock scheduler.", r: "Recommended: adios (with WB)" },
+      adios_rp: { t: "ADIOS Read Priority", b: "Higher values let app launches and UI reads jump ahead of background writes (downloads, updates, file copies).", r: "Recommended: 8 (Default)" },
+      adios_override: { t: "ADIOS Boot Default", b: "Overrides Samsung init.rc's boot-time write of ssg so the phone boots straight onto adios with UFS Write Booster. You can still switch to ssg manually anytime.", r: "Recommended: ON" },
+      read_ahead: { t: "Read-Ahead", b: "How much sequential data the kernel preloads from storage in advance. 512 KB is great for daily use; 1024 KB helps large file reads.", r: "Recommended: 512 KB" },
+      mglru: { t: "MGLRU", b: "Modern Multi-Gen LRU memory manager that tracks active vs cold pages far smarter than stock LRU, keeping more apps alive in RAM with less stutter.", r: "Recommended: ON" },
+      mglru_ttl: { t: "MGLRU Keep-Alive", b: "Protects recently used app pages from being evicted for this many milliseconds. Higher keeps more apps smooth; 0 ms reclaims aggressively.", r: "Recommended: 1000 ms" },
+      wb_recomp: { t: "Stage-3 ZRAM Writeback", b: "Moves very old zstd-compressed pages to Samsung RAM Plus storage (smaller writes, less wear, keeps apps alive longer). Has zero effect or overhead when RAM Plus is OFF.", r: "Recommended: ON (auto-active only with RAM Plus)" },
+      wb_age: { t: "Writeback Cold Age", b: "How long a zstd-compressed page must stay untouched before moving to RAM Plus storage. Shorter frees RAM sooner; longer reduces storage writes.", r: "Recommended: 30 min" },
+      swappiness: { t: "Swappiness", b: "How eagerly the kernel moves idle memory into fast ZRAM (lz4kd + zstd). Higher values suit ZRAM well by keeping more file cache hot.", r: "Recommended: 100" },
+      tfo: { t: "TCP Fast Open", b: "Allows sending data on the first connection packet, shaving a round-trip off repeat site and API connections.", r: "Recommended: Both" },
+      ecn: { t: "TCP ECN", b: "Lets routers signal network congestion before dropping packets, lowering lag spikes on busy Wi-Fi or 5G.", r: "Recommended: Auto" },
+      boot_save: { t: "Boot Save", b: "When ON, changes persist across reboots. Turn OFF for Test Mode so changes apply live only and revert safely on reboot.", r: "Recommended: OFF when testing new OC/UV" },
+      bootloop_guard: { t: "Bootloop Guard", b: "If unstable OC or UV causes a crash within 45 seconds of boot, Companion automatically resets clocks and voltages to stock on the next boot.", r: "Recommended: Always ON" },
+      usb_fc: { t: "USB Fast Charge", b: "Boosts slow PC/laptop USB port charging from 500 mA to 900 mA. Wall adapters already fast-charge normally.", r: "Recommended: Optional" },
+    };
+    function openInfo(ev, key) {
+      if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+      const item = INFO_HELP[key];
+      if (!item) return;
+      document.getElementById("info-title").textContent = item.t;
+      document.getElementById("info-body").textContent = item.b;
+      const rec = document.getElementById("info-rec");
+      if (rec) {
+        if (item.r) { rec.textContent = item.r; rec.style.display = "inline-block"; }
+        else rec.style.display = "none";
+      }
+      document.getElementById("info-backdrop")?.classList.add("open");
+      document.getElementById("info-sheet")?.classList.add("open");
+    }
+    function closeInfo() {
+      document.getElementById("info-backdrop")?.classList.remove("open");
+      document.getElementById("info-sheet")?.classList.remove("open");
     }
     function openManualSheet() {
       document.getElementById("manual-backdrop")?.classList.add("open");
