@@ -1,10 +1,14 @@
 # Bizarre Kernel Companion
 
-## Upcoming (Next Release)
+## v2.2.0 (2026-12-28)
 - **Advanced Backports Sheet (Power Users):** Added full live controls for `Top-App Uclamp Floor`, `PELT Half-Life` (`8/16/32 ms`), `BORE Burst Scale`, `I/O Scheduler` (with live `WB ON` badge), `ADIOS Read Priority`, `ADIOS Boot Default` (`init` PID 1 redirect), `Read-Ahead`, `Stage-3 ZRAM Writeback` + Cold Age (`15/30/60 min`), `Swappiness`, and `MGLRU` — with graceful fallback on older kernels.
 - **Tune Tab Backport Controls:** Added `Exynos 1380 Smooth` (`SMOOTH_TUNE`), `BORE Scheduler` (`BORE_ENABLED`), and `MGLRU Keep-Alive` (`MGLRU_MIN_TTL`).
 - **ZRAM `lz4kd` Auto-Upgrade:** Prefers `lz4kd` over `lz4` whenever supported by the running kernel, even when disksize is already at the selected GB value.
+- **Rust Backend Parity (122 Keys):** Full JSON schema sync between `apply.sh` and `bizarre-companion`.
 - **Updated User Manual:** Documents `ADIOS 3.3.0 + Samsung UFS Write Booster`, `Stage-3 ZRAM`, `BORE 5.1.0`, `PELT 16ms`, `sched_uclamp_floor`, and `MGLRU min_ttl_ms`.
+
+## v2.1.7 (2026-12-26)
+- **Maintenance & OTA Sync:** Synced Companion release with `2026-12-26` kernel baseline.
 
 ## v2.1.6 (2026-12-25)
 - **120Hz Liquid Glass Redesign (Light & Dark):** Removed per-card/full-page `backdrop-filter` blur thrashing for silky 120 FPS; added crystalline translucent glass surfaces with specular top rims and airy pastel mesh in Light mode.

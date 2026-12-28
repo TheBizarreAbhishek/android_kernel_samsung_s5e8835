@@ -12,7 +12,7 @@
 
 ---
 
-## Bizarre Kernel Companion (`v2.1.7`)
+## Bizarre Kernel Companion (`v2.2.0`)
 
 Flash the **`Bizarre-Companion-<DATE>.zip`** module from [Releases](https://github.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases) in **KernelSU / KernelSU-Next / Magisk** and open its WebUI (also supported in MMRL):
 
