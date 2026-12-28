@@ -3745,34 +3745,51 @@
     }
 
     let zramDragging = false;
+    function fmtZramLabel(baseGb) {
+      return ramPlusGb > 0 ? `${baseGb} + ${ramPlusGb} GB` : `${baseGb} GB`;
+    }
     function previewZram(v) {
       zramDragging = true;
       const g = Number(v);
       const zVal = document.getElementById("zram-slider-val");
-      if (zVal) zVal.textContent = `${g} GB`;
+      if (zVal) zVal.textContent = fmtZramLabel(g);
+      const rpNote = document.getElementById("zram-rp-note");
+      if (rpNote) {
+        if (ramPlusGb > 0) {
+          rpNote.textContent = `RAM Plus active: ${g} GB ZRAM + ${ramPlusGb} GB RAM Plus = ${g + ramPlusGb} GB total`;
+          rpNote.style.display = "block";
+        } else {
+          rpNote.style.display = "none";
+        }
+      }
       const zSub = document.getElementById("zram-slider-sub");
       if (zSub) zSub.textContent = g === 6 ? "Recommended" : (g === 4 ? "Stock" : "lz4kd + zstd");
     }
     async function applyZram(v) {
       const g = Math.max(2, Math.min(8, Math.round(Number(v) || 4)));
+      const lbl = fmtZramLabel(g);
       const mode = persistMode ? "persist" : "test";
       const zTag = document.getElementById("zram-size-tag");
+      const zVal = document.getElementById("zram-slider-val");
       const zSub = document.getElementById("zram-slider-sub");
       if (!HAS_KSU()) {
         zramDragging = false;
-        if (zTag) zTag.textContent = `${g} GB`;
-        toast(`Preview: ZRAM ${g} GB`);
+        if (zTag) zTag.textContent = lbl;
+        if (zVal) zVal.textContent = lbl;
+        toast(`Preview: ZRAM ${lbl}`);
         return;
       }
-      toast(`Resizing ZRAM to ${g} GB...`);
-      if (zSub) zSub.textContent = `Applying ${g} GB (draining swap)...`;
+      toast(`Resizing ZRAM to ${lbl}...`);
+      if (zSub) zSub.textContent = `Applying ${lbl} (draining swap)...`;
       try {
         const out = await execKsu(`sh ${APPLY} set_zram ${g} ${mode}`);
         const res = JSON.parse(String(out || "{}").trim());
         if (res.ok) {
-          if (zTag) zTag.textContent = `${g} GB`;
+          const outLbl = (res.rp_gb > 0) ? `${res.size_gb} + ${res.rp_gb} GB` : `${res.size_gb || g} GB`;
+          if (zTag) zTag.textContent = outLbl;
+          if (zVal) zVal.textContent = outLbl;
           if (zSub) zSub.textContent = g === 6 ? "Recommended" : "lz4kd + zstd";
-          toast(res.skipped ? `ZRAM already ${g} GB` : `ZRAM set to ${g} GB (lz4kd + zstd)`);
+          toast(res.skipped ? `ZRAM already ${outLbl}` : `ZRAM set to ${outLbl} (lz4kd + zstd)`);
         } else if (res.error === "low_ram") {
           toast(`Need ${res.need_mb} MB free RAM (have ${res.avail_mb} MB)`);
         } else {

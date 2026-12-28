@@ -852,25 +852,28 @@ apply_oc_cap() {
 }
 
 apply_zram_size() {
-    local gb="$1" target cur avail_kb compr_b compr_kb need_kb
+    local gb="$1" target cur avail_kb compr_b compr_kb need_kb _rp_mb _rp_gb total_gb _bdev _cur_algo _want_lz4kd
     case "$gb" in
-        2) target="2147483648" ;;
-        3) target="3221225472" ;;
-        4) target="4294967296" ;;
-        5) target="5368709120" ;;
-        6) target="6442450944" ;;
-        7) target="7516192768" ;;
-        8) target="8589934592" ;;
+        2|3|4|5|6|7|8) ;;
         *) return 1 ;;
     esac
     [ -e /dev/block/zram0 ] && [ -w /sys/block/zram0/disksize ] || { echo '{"ok":0,"error":"no_zram"}'; return 1; }
+    _bdev=""
+    [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bdev < /sys/block/zram0/backing_dev 2>/dev/null || _bdev=""
+    _rp_mb="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
+    _rp_gb=0
+    if [ -n "$_rp_mb" ] && [ "$_rp_mb" -gt 0 ]; then
+        _rp_gb=$(( (_rp_mb + 512) / 1024 ))
+    fi
+    total_gb=$((gb + _rp_gb))
+    target=$((total_gb * 1073741824))
     read_num_v cur /sys/block/zram0/disksize 0
     _cur_algo=""
     [ -r /sys/block/zram0/comp_algorithm ] && _cur_algo="$(parse_bracket_active < /sys/block/zram0/comp_algorithm)"
     _want_lz4kd=0
     grep -qw lz4kd /sys/block/zram0/comp_algorithm 2>/dev/null && _want_lz4kd=1
     if [ "$cur" = "$target" ] && { [ "$_want_lz4kd" = "0" ] || [ "$_cur_algo" = "lz4kd" ]; }; then
-        echo "{\"ok\":1,\"skipped\":1,\"size_gb\":$gb}"
+        echo "{\"ok\":1,\"skipped\":1,\"size_gb\":$gb,\"rp_gb\":$_rp_gb,\"total_gb\":$total_gb}"
         return 0
     fi
     # Check MemAvailable >= compressed_used + 512MB before swapoff to prevent OOM freeze
@@ -888,8 +891,6 @@ apply_zram_size() {
         echo "{\"ok\":0,\"error\":\"low_ram\",\"avail_mb\":$((avail_kb/1024)),\"need_mb\":$((need_kb/1024))}"
         return 1
     fi
-    _bdev=""
-    [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bdev < /sys/block/zram0/backing_dev 2>/dev/null || _bdev=""
     swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
     echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
     if [ -n "$_bdev" ] && [ "$_bdev" != "none" ] && [ -w /sys/block/zram0/backing_dev ]; then
@@ -907,7 +908,7 @@ apply_zram_size() {
     echo "$target" > /sys/block/zram0/disksize 2>/dev/null || { echo '{"ok":0,"error":"disksize_failed"}'; return 1; }
     mkswap /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"mkswap_failed"}'; return 1; }
     swapon /dev/block/zram0 >/dev/null 2>&1 || { echo '{"ok":0,"error":"swapon_failed"}'; return 1; }
-    echo "{\"ok\":1,\"size_gb\":$gb}"
+    echo "{\"ok\":1,\"size_gb\":$gb,\"rp_gb\":$_rp_gb,\"total_gb\":$total_gb}"
     return 0
 }
 
@@ -967,7 +968,8 @@ apply_all() {
         _rp="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
         _bd=""
         [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bd < /sys/block/zram0/backing_dev 2>/dev/null || _bd=""
-        if { [ -z "$_rp" ] || [ "$_rp" = "0" ]; } && { [ -z "$_bd" ] || [ "$_bd" = "none" ]; }; then
+        # Only apply when RAM Plus is OFF, or after Samsung has already attached backing_dev
+        if { [ -z "$_rp" ] || [ "$_rp" = "0" ]; } || { [ -n "$_bd" ] && [ "$_bd" != "none" ]; }; then
             apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
         fi
     fi
