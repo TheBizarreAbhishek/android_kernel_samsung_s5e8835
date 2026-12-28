@@ -38,6 +38,7 @@
 #include <linux/freezer.h>
 #include <linux/jiffies.h>
 #include <linux/statfs.h>
+#include <linux/topology.h>
 #include <linux/swap.h>
 #include <linux/swapops.h>
 #include <linux/compat.h>
@@ -61,9 +62,9 @@
 
 static atomic_t zram_screen_blanked = ATOMIC_INIT(0);
 static atomic_t zram_pm_suspending = ATOMIC_INIT(0);
-static unsigned int auto_recomp_delay_ms = 15000;
+static unsigned int auto_recomp_delay_ms = 30000;
 module_param(auto_recomp_delay_ms, uint, 0644);
-MODULE_PARM_DESC(auto_recomp_delay_ms, "Delay in ms before starting screen-off recompression (default: 15000)");
+MODULE_PARM_DESC(auto_recomp_delay_ms, "Delay in ms before starting screen-off recompression (default: 30000)");
 
 #if defined(CONFIG_ZRAM_MULTI_COMP) && defined(CONFIG_ZRAM_WRITEBACK) && defined(CONFIG_ZRAM_LRU_WRITEBACK)
 static bool wb_recomp_enabled = true;
@@ -3074,9 +3075,20 @@ out_free:
 static void zram_auto_recomp_work_fn(struct work_struct *work)
 {
 	struct zram *zram = container_of(to_delayed_work(work), struct zram, recomp_dwork);
+	cpumask_t saved_mask, little_mask;
+	bool aff_changed = false;
 
 	if (zram_auto_recomp_should_stop() || !zram->auto_recomp)
 		return;
+
+	/* Keep screen-off zstd recompression on efficiency (Little) cores to avoid Big-core heat spikes */
+	if (!(current->flags & PF_NO_SETAFFINITY)) {
+		cpumask_copy(&saved_mask, &current->cpus_mask);
+		cpumask_and(&little_mask, topology_core_cpumask(0), cpu_online_mask);
+		if (!cpumask_empty(&little_mask) &&
+		    !set_cpus_allowed_ptr(current, &little_mask))
+			aff_changed = true;
+	}
 
 	down_read(&zram->init_lock);
 	if (init_done(zram)) {
@@ -3116,6 +3128,9 @@ static void zram_auto_recomp_work_fn(struct work_struct *work)
 
 	up_read(&zram->init_lock);
 
+	if (aff_changed)
+		set_cpus_allowed_ptr(current, &saved_mask);
+
 	/*
 	 * One-shot screen-off sweep: Recompression has completed for this
 	 * screen-off cycle. We deliberately do NOT reschedule periodically
@@ -3146,8 +3161,9 @@ static void zram_set_screen_blanked(bool blanked)
 		mutex_lock(&zram_index_mutex);
 		idr_for_each_entry(&zram_index_idr, zram, id) {
 			if (zram->auto_recomp)
-				schedule_delayed_work(&zram->recomp_dwork,
-						      msecs_to_jiffies(auto_recomp_delay_ms));
+				queue_delayed_work(system_power_efficient_wq,
+						   &zram->recomp_dwork,
+						   msecs_to_jiffies(auto_recomp_delay_ms));
 		}
 		mutex_unlock(&zram_index_mutex);
 	}
