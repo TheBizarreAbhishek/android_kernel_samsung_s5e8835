@@ -2628,6 +2628,19 @@
           <option value="2000">2000 ms</option>
         </select>
       </div>
+      <button type="button" class="row" style="width:100%;border:none;border-top:1px solid var(--outlv);background:transparent;color:inherit;text-align:left;cursor:pointer;" onclick="openBackportsSheet()">
+        <div class="lead">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></div>
+          <div class="txt">
+            <div class="t">Advanced Backports</div>
+            <div class="d" id="bp-summary">ADIOS+WB • PELT 16ms • Stage-3 ZRAM</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex:none;">
+          <span class="tag" id="bp-io-tag" style="font-family:var(--mono);">adios</span>
+          <svg class="hero-chev" viewBox="0 0 24 24" style="width:16px;height:16px;"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </button>
     </div>
   </main>
 
@@ -3090,6 +3103,103 @@
     <div class="card" id="variant-sheet-list" style="max-height:56vh;overflow-y:auto;"></div>
   </aside>
 
+  <!-- Advanced Backports (Power-User) Bottom Sheet -->
+  <div class="sheet-backdrop" id="bp-backdrop" onclick="closeBackportsSheet()"></div>
+  <aside class="sheet" id="bp-sheet" role="dialog" aria-label="Advanced Backports" style="max-height:86vh;">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div class="sheet-title">Advanced Backports</div>
+      <button class="sheet-close" type="button" onclick="closeBackportsSheet()" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="d" style="margin:-4px 2px 10px;">Power-user controls for Bizarre Kernel backports (safe fallback on older kernels).</div>
+
+    <div class="sec first"><span>Scheduler (EEVDF / BORE / PELT)</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Top-App Uclamp Floor</div><div class="d" id="bp-uclamp-sub">Enforces 10% floor against PowerHAL resets</div></div></div>
+        <label class="sw" aria-label="Toggle Top-App Uclamp Floor"><input type="checkbox" id="UCLAMP_FLOOR" checked onchange="setOpt('UCLAMP_FLOOR', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">PELT Half-Life</div><div class="d" id="bp-pelt-sub">Frequency ramp speed (lower = snappier)</div></div></div>
+        <select id="sel-pelt-mult" aria-label="PELT Half-Life" style="flex:none;width:auto;min-width:108px;" onchange="setOpt('PELT_MULT', Number(this.value))">
+          <option value="1">32 ms (1)</option>
+          <option value="2" selected>16 ms (2)</option>
+          <option value="4">8 ms (4)</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">BORE Burst Scale</div><div class="d" id="bp-bore-scale-sub">Interactive burst boost strength</div></div></div>
+        <select id="sel-bore-scale" aria-label="BORE Burst Scale" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('BORE_SCALE', Number(this.value))">
+          <option value="640">Mild (640)</option>
+          <option value="1280" selected>Default (1280)</option>
+          <option value="1536">Strong (1536)</option>
+          <option value="2048">Max (2048)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec"><span>Storage &amp; I/O (ADIOS 3.3.0 + UFS WB)</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">I/O Scheduler <span class="tag" id="bp-wb-tag" style="display:none;margin-left:4px;">WB</span></div><div class="d" id="bp-io-sub">Active block scheduler</div></div></div>
+        <select id="sel-io-sched" aria-label="I/O Scheduler" style="flex:none;width:auto;min-width:118px;" onchange="setOpt('IO_SCHED', this.value)"></select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">ADIOS Read Priority</div><div class="d" id="bp-rp-sub">Higher favors UI/app reads over writes</div></div></div>
+        <select id="sel-adios-rp" aria-label="ADIOS Read Priority" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('ADIOS_READ_PRIO', Number(this.value))">
+          <option value="1">1 (Equal)</option>
+          <option value="4">4</option>
+          <option value="8" selected>8 (Default)</option>
+          <option value="12">12 (Reads+)</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">ADIOS Boot Default</div><div class="d" id="bp-aov-sub">Redirects init.rc ssg write to adios</div></div></div>
+        <label class="sw" aria-label="Toggle ADIOS Boot Default"><input type="checkbox" id="ADIOS_INIT_OVERRIDE" checked onchange="setOpt('ADIOS_INIT_OVERRIDE', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Read-Ahead</div><div class="d" id="bp-ra-sub">Block queue read-ahead buffer</div></div></div>
+        <select id="sel-ra" aria-label="Read-Ahead" style="flex:none;width:auto;min-width:104px;" onchange="setOpt('READ_AHEAD', Number(this.value))">
+          <option value="128">128 KB</option>
+          <option value="256">256 KB</option>
+          <option value="512" selected>512 KB</option>
+          <option value="1024">1024 KB</option>
+          <option value="2048">2048 KB</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sec"><span>Memory &amp; Stage-3 ZRAM</span></div>
+    <div class="card">
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Stage-3 Writeback</div><div class="d" id="bp-wbrec-sub">Active when RAM Plus is ON (0 overhead off)</div></div></div>
+        <label class="sw" aria-label="Toggle Stage-3 ZRAM Writeback"><input type="checkbox" id="WB_RECOMP_ENABLED" checked onchange="setOpt('WB_RECOMP_ENABLED', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Writeback Cold Age</div><div class="d" id="bp-wbage-sub">Min idle age before zstd page moves to UFS</div></div></div>
+        <select id="sel-wb-age" aria-label="Writeback Cold Age" style="flex:none;width:auto;min-width:110px;" onchange="setOpt('WB_RECOMP_AGE', Number(this.value))">
+          <option value="900">15 min</option>
+          <option value="1800" selected>30 min</option>
+          <option value="3600">60 min</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">Swappiness</div><div class="d" id="bp-swap-sub">ZRAM reclaim aggressiveness</div></div></div>
+        <select id="sel-swap" aria-label="Swappiness" style="flex:none;width:auto;min-width:96px;" onchange="setOpt('SWAPPINESS', Number(this.value))">
+          <option value="60">60</option>
+          <option value="80">80</option>
+          <option value="100" selected>100</option>
+          <option value="120">120</option>
+          <option value="160">160</option>
+        </select>
+      </div>
+      <div class="row">
+        <div class="lead"><div class="txt"><div class="t">MGLRU</div><div class="d" id="bp-mglru-sub">Multi-Gen LRU memory management</div></div></div>
+        <label class="sw" aria-label="Toggle MGLRU"><input type="checkbox" id="MGLRU" checked onchange="setOpt('MGLRU', this.checked ? 1 : 0)"><span></span></label>
+      </div>
+    </div>
+  </aside>
+
   <!-- User Manual Bottom Sheet -->
   <div class="sheet-backdrop" id="manual-backdrop" onclick="closeManualSheet()"></div>
   <aside class="sheet" id="manual-sheet" role="dialog" aria-label="User Manual" style="max-height:86vh;">
@@ -3116,7 +3226,7 @@
       <div class="row plain"><div class="txt"><div class="t">Exynos 1380 Smooth</div><div class="d">Toggleable smoothness profile: enforces a <b>10% top-app uclamp floor</b> via kernel sysctl (<code>sched_uclamp_floor</code>, survives PowerHAL resets), sets <b>PELT 16ms</b> half-life, tunes Mali-G68 DVFS (<b>50ms / 75%</b>), marks <b>top-app/foreground</b> latency-sensitive, and clamps background <code>uclamp.max</code>.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">BORE Scheduler (5.1.0)</div><div class="d">Burst-Oriented Response Enhancer layered on top of <b>EEVDF</b> (with Linux 6.8 lag/preemption fixes). Toggle live via <code>/proc/sys/kernel/sched_bore</code> to prioritize short interactive UI bursts over heavy background threads.</div></div></div>
       <div class="row plain"><div class="txt"><div class="t">MGLRU Keep-Alive (min_ttl_ms)</div><div class="d">Controls how long recently used app pages are protected from eviction (Linux 6.6 cold-page fast path). Default <b>1000 ms</b> reduces app reloads and scroll jank; set <b>0 ms</b> for aggressive reclaim or <b>2000 ms</b> for heavier multitasking.</div></div></div>
-      <div class="row plain"><div class="txt"><div class="t">Storage, Emulation &amp; Kernel Defaults</div><div class="d">Includes <b>ADIOS 3.3.0</b> I/O scheduler (selectable via sysfs alongside <code>ssg</code>, <code>mq-deadline</code>, <code>kyber</code>, <code>bfq</code>), <b>futex_waitv</b> (<code>futex2</code>) for Wine/Winlator, <b>SLAB_MERGE_DEFAULT</b>, ARM64 <b>AES CE CCM/NEON</b>, and optional <code>.ko</code> modules (<code>BTRFS</code>, <code>SQUASHFS</code>, <code>CIFS</code>, <code>macvlan</code>, USB serial, <code>joydev</code>, <code>usbtv</code>).</div></div></div>
+      <div class="row plain"><div class="txt"><div class="t">Storage, Emulation &amp; Advanced Backports</div><div class="d">Includes <b>ADIOS 3.3.0</b> with dynamic Samsung <b>UFS Write Booster</b> binding (boot default via <code>init</code> PID 1 redirect; users can still pick <code>ssg</code>), <b>Stage-3 ZRAM</b> (<code>lz4kd → zstd 1.5.2 → RAM Plus</code>, LRU-first, PPR-safe), <b>futex_waitv</b> (<code>futex2</code>), <b>SLAB_MERGE_DEFAULT</b>, ARM64 <b>AES CE CCM/NEON</b>, and optional <code>.ko</code> modules. Tap <b>Advanced Backports</b> in the Tune tab to tweak every knob live.</div></div></div>
     </div>
 
     <div class="sec"><span>Cores Tab</span></div>
@@ -3450,6 +3560,15 @@
         await refresh(true);
       }
     }
+    function openBackportsSheet() {
+      document.getElementById("bp-backdrop")?.classList.add("open");
+      document.getElementById("bp-sheet")?.classList.add("open");
+      if (HAS_KSU()) refresh(true);
+    }
+    function closeBackportsSheet() {
+      document.getElementById("bp-backdrop")?.classList.remove("open");
+      document.getElementById("bp-sheet")?.classList.remove("open");
+    }
     function openManualSheet() {
       document.getElementById("manual-backdrop")?.classList.add("open");
       document.getElementById("manual-sheet")?.classList.add("open");
@@ -3672,7 +3791,7 @@
       oc: false, gpu: false, dsu: false, th: false,
       uvLit: 0, uvBig: 0, uvDsu: 0, uvGpu: 0,
       gov: "Interactive", wl: false, wlList: "wlan_rx_wake;NETLINK",
-      ksm: 0, mglru: 1, mglruMinTtl: 1000, boreEnabled: 1, smoothTune: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
+      ksm: 0, mglru: 1, mglruMinTtl: 1000, boreEnabled: 1, boreScale: 1280, uclampFloor: 1, peltMult: 2, smoothTune: 1, wbRecomp: 1, wbRecompAge: 1800, adiosReadPrio: 8, adiosInitOverride: 1, ra: 512, swap: 100, dirty: 20, vfs: 100,
       io: "mq-deadline", tcp: "bbr3", qdisc: "fq",
       wifiTcp: "bbr3", wifiQdisc: "fq", cellTcp: "bbr3", cellQdisc: "cake",
       tfo: 3, ecn: 2, fastCharge: 0, otaVariant: "ksu-susfs", otaEnabled: 1, otaTag: "", bootloopGuard: 1, liquidGlass: 0,
@@ -3838,6 +3957,13 @@
         const sub = document.getElementById("smooth-tune-sub");
         if (sub) sub.textContent = uiState.smoothTune === 1 ? "Active • 10% floor • PELT 16ms • GPU DVFS" : "Off • Stock sched/GPU defaults";
       }
+      else if (key === "BORE_SCALE") uiState.boreScale = Number(val);
+      else if (key === "UCLAMP_FLOOR") uiState.uclampFloor = Number(val) === 1 ? 1 : 0;
+      else if (key === "PELT_MULT") uiState.peltMult = Number(val);
+      else if (key === "WB_RECOMP_ENABLED") uiState.wbRecomp = Number(val) === 1 ? 1 : 0;
+      else if (key === "WB_RECOMP_AGE") uiState.wbRecompAge = Number(val);
+      else if (key === "ADIOS_READ_PRIO") uiState.adiosReadPrio = Number(val);
+      else if (key === "ADIOS_INIT_OVERRIDE") uiState.adiosInitOverride = Number(val) === 1 ? 1 : 0;
       else if (key === "IO_SCHED") uiState.io = String(val);
       else if (key === "TCP_CC") uiState.tcp = String(val);
       else if (key === "QDISC") uiState.qdisc = String(val);
@@ -4757,7 +4883,14 @@
         mglru_cur: uiState.mglru,
         mglru_min_ttl_cur: uiState.mglruMinTtl,
         bore_cur: uiState.boreEnabled,
-        uclamp_floor_cur: uiState.smoothTune,
+        bore_scale_cur: uiState.boreScale,
+        uclamp_floor_cur: uiState.uclampFloor,
+        pelt_mult_cur: uiState.peltMult,
+        wb_recomp_cur: uiState.wbRecomp,
+        wb_recomp_age_cur: uiState.wbRecompAge,
+        io_wb_cur: 0,
+        adios_rp_cur: uiState.adiosReadPrio,
+        adios_override_cur: uiState.adiosInitOverride,
         ksm_cur: uiState.ksm,
         swappiness: uiState.swap,
         dirty_ratio: uiState.dirty,
@@ -4791,7 +4924,14 @@
         LIQUID_GLASS: uiState.liquidGlass,
         MGLRU_MIN_TTL: uiState.mglruMinTtl,
         BORE_ENABLED: uiState.boreEnabled,
+        BORE_SCALE: uiState.boreScale,
+        UCLAMP_FLOOR: uiState.uclampFloor,
+        PELT_MULT: uiState.peltMult,
         SMOOTH_TUNE: uiState.smoothTune,
+        WB_RECOMP_ENABLED: uiState.wbRecomp,
+        WB_RECOMP_AGE: uiState.wbRecompAge,
+        ADIOS_READ_PRIO: uiState.adiosReadPrio,
+        ADIOS_INIT_OVERRIDE: uiState.adiosInitOverride,
         WL_BLOCK: uiState.wl ? 1 : 0,
         WL_LIST: uiState.wlList,
       };
@@ -5135,6 +5275,79 @@
         } else if (ttlSel && document.activeElement !== ttlSel) {
           ttlSel.value = String(ttlCfg);
         }
+
+        // Advanced Backports sheet hydration (graceful fallback on older kernels)
+        const bpIoTag = document.getElementById("bp-io-tag");
+        if (bpIoTag) bpIoTag.textContent = d.io_cur || "--";
+        const bpSum = document.getElementById("bp-summary");
+        if (bpSum) {
+          const pTxt = Number(d.pelt_mult_cur) === 4 ? "8ms" : (Number(d.pelt_mult_cur) === 1 ? "32ms" : "16ms");
+          const s3Txt = Number(d.wb_recomp_cur) === 1 ? "Stage-3 ON" : (Number(d.wb_recomp_cur) === 0 ? "Stage-3 Off" : "Stage-3 N/A");
+          bpSum.textContent = `${d.io_cur || "--"}${Number(d.io_wb_cur) === 1 ? "+WB" : ""} • PELT ${pTxt} • ${s3Txt}`;
+        }
+        const ios = (d.io_avail || "").trim().split(/\s+/).filter(Boolean);
+        fillSelect("sel-io-sched", ios, d.io_cur);
+        const bpWbTag = document.getElementById("bp-wb-tag");
+        if (bpWbTag) {
+          const wbCur = Number(d.io_wb_cur);
+          if (wbCur >= 0) {
+            bpWbTag.style.display = "inline-block";
+            bpWbTag.textContent = wbCur === 1 ? "WB ON" : "WB Ready";
+          } else {
+            bpWbTag.style.display = "none";
+          }
+        }
+        const bpIoSub = document.getElementById("bp-io-sub");
+        if (bpIoSub) bpIoSub.textContent = d.io_cur ? `Live: ${d.io_cur}` : "Active block scheduler";
+
+        const bindSw = (id, liveVal, cfgVal, subId, onTxt, offTxt) => {
+          const el = document.getElementById(id);
+          const sub = document.getElementById(subId);
+          const lv = Number(liveVal);
+          if (Number.isFinite(lv) && lv >= 0) {
+            if (el) { el.disabled = false; el.checked = lv === 1; }
+            if (sub) sub.textContent = lv === 1 ? onTxt : offTxt;
+          } else if (liveVal !== undefined) {
+            if (el) { el.disabled = true; el.checked = false; }
+            if (sub) sub.textContent = "Not exposed by running kernel";
+          } else if (el) {
+            el.disabled = false;
+            el.checked = Number(cfgVal) !== 0;
+          }
+        };
+        const bindSel = (id, liveVal, subId, fmtFn) => {
+          const el = document.getElementById(id);
+          const sub = document.getElementById(subId);
+          const lv = Number(liveVal);
+          if (Number.isFinite(lv) && lv >= 0) {
+            if (el) {
+              el.disabled = false;
+              if (document.activeElement !== el) {
+                if (![...el.options].some(o => Number(o.value) === lv)) {
+                  const opt = document.createElement("option");
+                  opt.value = String(lv);
+                  opt.textContent = fmtFn ? fmtFn(lv) : String(lv);
+                  el.appendChild(opt);
+                }
+                el.value = String(lv);
+              }
+            }
+            if (sub && fmtFn) sub.textContent = `Live: ${fmtFn(lv)}`;
+          } else if (liveVal !== undefined) {
+            if (el) el.disabled = true;
+            if (sub) sub.textContent = "Not exposed by running kernel";
+          }
+        };
+        bindSw("UCLAMP_FLOOR", d.uclamp_floor_cur, d.UCLAMP_FLOOR, "bp-uclamp-sub", "Active • 10% top-app floor locked", "Off • PowerHAL controls uclamp");
+        bindSw("ADIOS_INIT_OVERRIDE", d.adios_override_cur, d.ADIOS_INIT_OVERRIDE, "bp-aov-sub", "Active • init.rc ssg → adios", "Off • Stock init.rc ssg");
+        bindSw("WB_RECOMP_ENABLED", d.wb_recomp_cur, d.WB_RECOMP_ENABLED, "bp-wbrec-sub", "Enabled (active when RAM Plus is ON)", "Off • Stock writeback only");
+        bindSw("MGLRU", d.mglru_cur, d.MGLRU, "bp-mglru-sub", "Active • Multi-Gen LRU enabled", "Disabled");
+        bindSel("sel-pelt-mult", d.pelt_mult_cur, "bp-pelt-sub", v => v === 4 ? "8 ms (4)" : v === 2 ? "16 ms (2)" : v === 1 ? "32 ms (1)" : `mult ${v}`);
+        bindSel("sel-bore-scale", d.bore_scale_cur, "bp-bore-scale-sub", v => String(v));
+        bindSel("sel-adios-rp", d.adios_rp_cur, "bp-rp-sub", v => String(v));
+        bindSel("sel-wb-age", d.wb_recomp_age_cur, "bp-wbage-sub", v => `${Math.round(v / 60)} min (${v}s)`);
+        bindSel("sel-ra", d.ra_cur, "bp-ra-sub", v => `${v} KB`);
+        bindSel("sel-swap", d.swappiness, "bp-swap-sub", v => String(v));
         const lgEl = document.getElementById("LIQUID_GLASS");
         if (lgEl) {
           uiState.liquidGlass = Number(d.LIQUID_GLASS) === 1 ? 1 : 0;

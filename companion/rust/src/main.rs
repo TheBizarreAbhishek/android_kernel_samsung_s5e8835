@@ -32,7 +32,12 @@ const TCP_ECN_NODE: &str = "/proc/sys/net/ipv4/tcp_ecn";
 const MGLRU_NODE: &str = "/sys/kernel/mm/lru_gen/enabled";
 const MGLRU_TTL_NODE: &str = "/sys/kernel/mm/lru_gen/min_ttl_ms";
 const BORE_NODE: &str = "/proc/sys/kernel/sched_bore";
+const BORE_SCALE_NODE: &str = "/proc/sys/kernel/sched_burst_penalty_scale";
 const UCLAMP_FLOOR_NODE: &str = "/proc/sys/kernel/sched_uclamp_floor";
+const PELT_MULT_NODE: &str = "/proc/sys/kernel/sched_pelt_multiplier";
+const WB_RECOMP_NODE: &str = "/sys/module/zram/parameters/wb_recomp_enabled";
+const WB_RECOMP_AGE_NODE: &str = "/sys/module/zram/parameters/wb_recomp_min_age_s";
+const ADIOS_OVERRIDE_NODE: &str = "/sys/module/elevator/parameters/adios_init_override";
 const KSM_NODE: &str = "/sys/kernel/mm/ksm/run";
 const SWAP_NODE: &str = "/proc/sys/vm/swappiness";
 const DIRTY_NODE: &str = "/proc/sys/vm/dirty_ratio";
@@ -516,17 +521,34 @@ fn cmd_status() -> ExitCode {
     };
     let mglru_min_ttl_cur = read_num(MGLRU_TTL_NODE, -1);
     let bore_cur = read_num(BORE_NODE, -1);
+    let bore_scale_cur = read_num(BORE_SCALE_NODE, -1);
     let uclamp_floor_cur = read_num(UCLAMP_FLOOR_NODE, -1);
+    let pelt_mult_cur = read_num(PELT_MULT_NODE, -1);
+    let wb_recomp_cur = match read_first_line(WB_RECOMP_NODE).as_deref().map(str::trim) {
+        Some("Y" | "y" | "1") => 1,
+        Some("N" | "n" | "0") => 0,
+        _ => -1,
+    };
+    let wb_recomp_age_cur = read_num(WB_RECOMP_AGE_NODE, -1);
+    let adios_override_cur = match read_first_line(ADIOS_OVERRIDE_NODE).as_deref().map(str::trim) {
+        Some("Y" | "y" | "1") => 1,
+        Some("N" | "n" | "0") => 0,
+        _ => -1,
+    };
     let ksm_cur = read_num(KSM_NODE, -1);
     let swappiness = read_num(SWAP_NODE, -1);
     let dirty_ratio = read_num(DIRTY_NODE, -1);
     let vfs_pressure = read_num(VFS_NODE, -1);
 
     let mut ra_cur = 0i64;
+    let mut io_wb_cur = -1i64;
+    let mut adios_rp_cur = -1i64;
     let mut io_cur = String::new();
     let mut io_avail = String::new();
     if let Some(qdir) = find_blk_queue() {
         ra_cur = read_num(&format!("{qdir}/read_ahead_kb"), 0);
+        io_wb_cur = read_num(&format!("{qdir}/iosched/wb_triggered"), -1);
+        adios_rp_cur = read_num(&format!("{qdir}/iosched/read_priority"), -1);
         if let Some(ios) = read_first_line(&format!("{qdir}/scheduler")) {
             io_cur = parse_bracket_active(&ios);
             io_avail = ios
@@ -627,10 +649,17 @@ fn cmd_status() -> ExitCode {
     let liquid_glass = conf_num(&conf, "LIQUID_GLASS", 0);
     let mglru_min_ttl = conf_num(&conf, "MGLRU_MIN_TTL", 1000);
     let bore_enabled = conf_num(&conf, "BORE_ENABLED", 1);
+    let bore_scale = conf_num(&conf, "BORE_SCALE", 1280);
+    let uclamp_floor = conf_num(&conf, "UCLAMP_FLOOR", 1);
+    let pelt_mult = conf_num(&conf, "PELT_MULT", 2);
     let smooth_tune = conf_num(&conf, "SMOOTH_TUNE", 1);
+    let wb_recomp_enabled = conf_num(&conf, "WB_RECOMP_ENABLED", 1);
+    let wb_recomp_age = conf_num(&conf, "WB_RECOMP_AGE", 1800);
+    let adios_read_prio = conf_num(&conf, "ADIOS_READ_PRIO", 8);
+    let adios_init_override = conf_num(&conf, "ADIOS_INIT_OVERRIDE", 1);
 
     println!(
-        "{{\"kernel\":\"{}\",\"rolled_back\":{},\"uptime_sec\":{},\"deep_sleep_sec\":{},\"cpu_stat_total\":{},\"cpu_stat_idle\":{},\"loadavg\":\"{}\",\"ram_total_kb\":{},\"ram_avail_kb\":{},\"zram_total_b\":{},\"zram_used_b\":{},\"zram_compr_b\":{},\"zram_mem_b\":{},\"zram_same_p\":{},\"zram_recomp_p\":{},\"zram_algo\":\"{}\",\"zram_recomp_algo\":\"{}\",\"zram_auto_recomp\":{},\"ZRAM_SIZE\":\"{}\",\"cpu_lit_max\":{},\"cpu_lit_max_cfg\":\"{}\",\"cpu_lit_min\":{},\"cpu_lit_cur\":{},\"cpu_lit_gov\":\"{}\",\"cpu_lit_govs\":\"{}\",\"cpu_lit_freqs\":\"{}\",\"cpu_big_max\":{},\"cpu_big_max_cfg\":\"{}\",\"cpu_big_min\":{},\"cpu_big_cur\":{},\"cpu_big_gov\":\"{}\",\"cpu_big_govs\":\"{}\",\"cpu_big_freqs\":\"{}\",\"cores\":[{}],\"gpu_max\":{},\"gpu_min\":{},\"gpu_cur\":{},\"gpu_gov_cur\":\"{}\",\"gpu_freqs\":\"{}\",\"dsu_max\":{},\"dsu_cur\":{},\"dsu_freqs\":\"{}\",\"t_big\":{},\"t_lit\":{},\"t_g3d\":{},\"bat_cap\":{},\"bat_temp\":{},\"bat_curr\":{},\"bat_stat\":\"{}\",\"oc_live\":{},\"gpu_live\":{},\"dsu_live\":{},\"thermal_live\":{},\"sup_oc\":{},\"sup_gpu\":{},\"sup_dsu\":{},\"sup_thermal\":{},\"uv_lit_cur\":{},\"uv_big_cur\":{},\"uv_dsu_cur\":{},\"uv_gpu_cur\":{},\"net_type\":\"{}\",\"tcp_cur\":\"{}\",\"tcp_avail\":\"{}\",\"qdisc_cur\":\"{}\",\"qdisc_avail\":\"{}\",\"wifi_tcp\":\"{}\",\"wifi_qdisc\":\"{}\",\"cell_tcp\":\"{}\",\"cell_qdisc\":\"{}\",\"tcp_fo_cur\":{},\"tcp_ecn_cur\":{},\"mglru_cur\":{},\"mglru_min_ttl_cur\":{},\"bore_cur\":{},\"uclamp_floor_cur\":{},\"ksm_cur\":{},\"swappiness\":{},\"dirty_ratio\":{},\"vfs_pressure\":{},\"io_cur\":\"{}\",\"io_avail\":\"{}\",\"ra_cur\":{},\"wl_live\":\"{}\",\"wl_ver\":\"{}\",\"wl_top\":[],\"custom_profiles\":[{}],\"OC\":{},\"GPU_OC\":{},\"DSU_OC\":{},\"THERMAL_OC\":{},\"GPU_GOV\":\"{}\",\"UV_LIT\":{},\"UV_BIG\":{},\"UV_DSU\":{},\"UV_GPU\":{},\"FAST_CHARGE\":{},\"WL_BLOCK\":{},\"WL_LIST\":\"{}\",\"OTA_VARIANT\":\"{}\",\"OTA_ENABLED\":{},\"OTA_TAG\":\"{}\",\"BOOT_SAVE\":{},\"BOOTLOOP_GUARD\":{},\"LIQUID_GLASS\":{},\"MGLRU_MIN_TTL\":{},\"BORE_ENABLED\":{},\"SMOOTH_TUNE\":{}}}",
+        "{{\"kernel\":\"{}\",\"rolled_back\":{},\"uptime_sec\":{},\"deep_sleep_sec\":{},\"cpu_stat_total\":{},\"cpu_stat_idle\":{},\"loadavg\":\"{}\",\"ram_total_kb\":{},\"ram_avail_kb\":{},\"zram_total_b\":{},\"zram_used_b\":{},\"zram_compr_b\":{},\"zram_mem_b\":{},\"zram_same_p\":{},\"zram_recomp_p\":{},\"zram_algo\":\"{}\",\"zram_recomp_algo\":\"{}\",\"zram_auto_recomp\":{},\"ZRAM_SIZE\":\"{}\",\"cpu_lit_max\":{},\"cpu_lit_max_cfg\":\"{}\",\"cpu_lit_min\":{},\"cpu_lit_cur\":{},\"cpu_lit_gov\":\"{}\",\"cpu_lit_govs\":\"{}\",\"cpu_lit_freqs\":\"{}\",\"cpu_big_max\":{},\"cpu_big_max_cfg\":\"{}\",\"cpu_big_min\":{},\"cpu_big_cur\":{},\"cpu_big_gov\":\"{}\",\"cpu_big_govs\":\"{}\",\"cpu_big_freqs\":\"{}\",\"cores\":[{}],\"gpu_max\":{},\"gpu_min\":{},\"gpu_cur\":{},\"gpu_gov_cur\":\"{}\",\"gpu_freqs\":\"{}\",\"dsu_max\":{},\"dsu_cur\":{},\"dsu_freqs\":\"{}\",\"t_big\":{},\"t_lit\":{},\"t_g3d\":{},\"bat_cap\":{},\"bat_temp\":{},\"bat_curr\":{},\"bat_stat\":\"{}\",\"oc_live\":{},\"gpu_live\":{},\"dsu_live\":{},\"thermal_live\":{},\"sup_oc\":{},\"sup_gpu\":{},\"sup_dsu\":{},\"sup_thermal\":{},\"uv_lit_cur\":{},\"uv_big_cur\":{},\"uv_dsu_cur\":{},\"uv_gpu_cur\":{},\"net_type\":\"{}\",\"tcp_cur\":\"{}\",\"tcp_avail\":\"{}\",\"qdisc_cur\":\"{}\",\"qdisc_avail\":\"{}\",\"wifi_tcp\":\"{}\",\"wifi_qdisc\":\"{}\",\"cell_tcp\":\"{}\",\"cell_qdisc\":\"{}\",\"tcp_fo_cur\":{},\"tcp_ecn_cur\":{},\"mglru_cur\":{},\"mglru_min_ttl_cur\":{},\"bore_cur\":{},\"bore_scale_cur\":{},\"uclamp_floor_cur\":{},\"pelt_mult_cur\":{},\"wb_recomp_cur\":{},\"wb_recomp_age_cur\":{},\"io_wb_cur\":{},\"adios_rp_cur\":{},\"adios_override_cur\":{},\"ksm_cur\":{},\"swappiness\":{},\"dirty_ratio\":{},\"vfs_pressure\":{},\"io_cur\":\"{}\",\"io_avail\":\"{}\",\"ra_cur\":{},\"wl_live\":\"{}\",\"wl_ver\":\"{}\",\"wl_top\":[],\"custom_profiles\":[{}],\"OC\":{},\"GPU_OC\":{},\"DSU_OC\":{},\"THERMAL_OC\":{},\"GPU_GOV\":\"{}\",\"UV_LIT\":{},\"UV_BIG\":{},\"UV_DSU\":{},\"UV_GPU\":{},\"FAST_CHARGE\":{},\"WL_BLOCK\":{},\"WL_LIST\":\"{}\",\"OTA_VARIANT\":\"{}\",\"OTA_ENABLED\":{},\"OTA_TAG\":\"{}\",\"BOOT_SAVE\":{},\"BOOTLOOP_GUARD\":{},\"LIQUID_GLASS\":{},\"MGLRU_MIN_TTL\":{},\"BORE_ENABLED\":{},\"BORE_SCALE\":{},\"UCLAMP_FLOOR\":{},\"PELT_MULT\":{},\"SMOOTH_TUNE\":{},\"WB_RECOMP_ENABLED\":{},\"WB_RECOMP_AGE\":{},\"ADIOS_READ_PRIO\":{},\"ADIOS_INIT_OVERRIDE\":{}}}",
         json_esc(&kver),
         rolled_back,
         uptime_sec,
@@ -706,7 +735,14 @@ fn cmd_status() -> ExitCode {
         mglru_cur,
         mglru_min_ttl_cur,
         bore_cur,
+        bore_scale_cur,
         uclamp_floor_cur,
+        pelt_mult_cur,
+        wb_recomp_cur,
+        wb_recomp_age_cur,
+        io_wb_cur,
+        adios_rp_cur,
+        adios_override_cur,
         ksm_cur,
         swappiness,
         dirty_ratio,
@@ -737,7 +773,14 @@ fn cmd_status() -> ExitCode {
         liquid_glass,
         mglru_min_ttl,
         bore_enabled,
+        bore_scale,
+        uclamp_floor,
+        pelt_mult,
         smooth_tune,
+        wb_recomp_enabled,
+        wb_recomp_age,
+        adios_read_prio,
+        adios_init_override,
     );
     ExitCode::SUCCESS
 }
