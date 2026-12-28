@@ -3193,6 +3193,7 @@
       <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);font-family:var(--mono);">
         <span>2G</span><span>3G</span><span>4G</span><span>5G</span><span>6G</span><span>7G</span><span>8G</span>
       </div>
+      <div class="d" id="zram-rp-note" style="display:none;font-size:11.5px;color:var(--muted);"></div>
       <div class="zram-stats">
         <div><div class="zram-stat-k">Pipeline</div><div id="zr-pipe" class="zram-stat-v">--</div></div>
         <div><div class="zram-stat-k">Ratio</div><div id="zr-ratio" class="zram-stat-v">--</div></div>
@@ -5256,13 +5257,25 @@
         document.getElementById("b-zram").style.width = zp + "%";
         if (!zramDragging && zt > 0) {
           const realGb = Math.max(1, Math.round(zt / 1073741824));
-          const zGb = Math.max(2, Math.min(8, realGb));
+          const hasRp = ramPlusGb > 0 && realGb > ramPlusGb;
+          const baseGb = hasRp ? (realGb - ramPlusGb) : realGb;
+          const zGb = Math.max(2, Math.min(8, baseGb));
+          const label = hasRp ? `${baseGb} + ${ramPlusGb} GB` : `${realGb} GB`;
           const zs = document.getElementById("zram-slider");
           if (zs) zs.value = String(zGb);
           const zTag = document.getElementById("zram-size-tag");
-          if (zTag) zTag.textContent = `${realGb} GB`;
+          if (zTag) zTag.textContent = label;
           const zVal = document.getElementById("zram-slider-val");
-          if (zVal) zVal.textContent = `${realGb} GB`;
+          if (zVal) zVal.textContent = label;
+          const rpNote = document.getElementById("zram-rp-note");
+          if (rpNote) {
+            if (hasRp) {
+              rpNote.textContent = `RAM Plus active: ${baseGb} GB ZRAM + ${ramPlusGb} GB RAM Plus = ${realGb} GB total`;
+              rpNote.style.display = "block";
+            } else {
+              rpNote.style.display = "none";
+            }
+          }
         }
         const zc = Number(d.zram_compr_b) || 0;
         const zm = Number(d.zram_mem_b) || zc;
@@ -5918,11 +5931,19 @@
     })();
     buildUvGroups();
     renderCores(coreState);
+    let ramPlusGb = 0;
     try {
       const cached = localStorage.getItem("bizarre_last_status");
       if (cached) renderStatus(JSON.parse(cached));
     } catch (_) {}
     (async () => {
+      if (HAS_KSU()) {
+        try {
+          const rpOut = await execKsu("getprop persist.sys.zram.ram_expand_size");
+          const mb = parseInt(String(rpOut || "").trim(), 10);
+          if (Number.isFinite(mb) && mb > 0) ramPlusGb = Math.round(mb / 1024);
+        } catch (_) {}
+      }
       await refresh();
       setTimeout(() => {
         if (uiState.otaEnabled === 0 || otaCheckedOnce) return;
