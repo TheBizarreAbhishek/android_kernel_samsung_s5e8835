@@ -3790,6 +3790,8 @@
           if (zVal) zVal.textContent = outLbl;
           if (zSub) zSub.textContent = g === 6 ? "Recommended" : "lz4kd + zstd";
           toast(res.skipped ? `ZRAM already ${outLbl}` : `ZRAM set to ${outLbl} (lz4kd + zstd)`);
+        } else if (res.error === "ramplus_active") {
+          toast("RAM Plus is ON — turn RAM Plus OFF to resize ZRAM");
         } else if (res.error === "low_ram") {
           toast(`Need ${res.need_mb} MB free RAM (have ${res.avail_mb} MB)`);
         } else {
@@ -5274,20 +5276,27 @@
         document.getElementById("b-zram").style.width = zp + "%";
         if (!zramDragging && zt > 0) {
           const realGb = Math.max(1, Math.round(zt / 1073741824));
-          const hasRp = ramPlusGb > 0 && realGb > ramPlusGb;
-          const baseGb = hasRp ? (realGb - ramPlusGb) : realGb;
+          const rpActive = ramPlusGb > 0;
+          const hasRpSplit = rpActive && realGb > ramPlusGb;
+          const baseGb = hasRpSplit ? (realGb - ramPlusGb) : realGb;
           const zGb = Math.max(2, Math.min(8, baseGb));
-          const label = hasRp ? `${baseGb} + ${ramPlusGb} GB` : `${realGb} GB`;
+          const label = hasRpSplit ? `${baseGb} + ${ramPlusGb} GB` : `${realGb} GB`;
           const zs = document.getElementById("zram-slider");
-          if (zs) zs.value = String(zGb);
+          if (zs) {
+            zs.value = String(zGb);
+            zs.disabled = rpActive;
+            zs.style.opacity = rpActive ? "0.42" : "1";
+          }
           const zTag = document.getElementById("zram-size-tag");
           if (zTag) zTag.textContent = label;
           const zVal = document.getElementById("zram-slider-val");
           if (zVal) zVal.textContent = label;
           const rpNote = document.getElementById("zram-rp-note");
           if (rpNote) {
-            if (hasRp) {
-              rpNote.textContent = `RAM Plus active: ${baseGb} GB ZRAM + ${ramPlusGb} GB RAM Plus = ${realGb} GB total`;
+            if (rpActive) {
+              rpNote.textContent = hasRpSplit
+                ? `RAM Plus active (${baseGb} + ${ramPlusGb} GB = ${realGb} GB). Managed by Samsung to keep Stage-3 UFS writeback intact — turn RAM Plus OFF to resize.`
+                : `RAM Plus active (${realGb} GB). Managed by Samsung to keep Stage-3 UFS writeback intact — turn RAM Plus OFF to resize.`;
               rpNote.style.display = "block";
             } else {
               rpNote.style.display = "none";

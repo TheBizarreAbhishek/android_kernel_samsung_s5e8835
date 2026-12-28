@@ -861,11 +861,12 @@ apply_zram_size() {
     _bdev=""
     [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bdev < /sys/block/zram0/backing_dev 2>/dev/null || _bdev=""
     _rp_mb="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
-    _rp_gb=0
-    if [ -n "$_rp_mb" ] && [ "$_rp_mb" -gt 0 ]; then
-        _rp_gb=$(( (_rp_mb + 512) / 1024 ))
+    if { [ -n "$_bdev" ] && [ "$_bdev" != "none" ]; } || { [ -n "$_rp_mb" ] && [ "$_rp_mb" -gt 0 ]; }; then
+        echo '{"ok":0,"error":"ramplus_active"}'
+        return 1
     fi
-    total_gb=$((gb + _rp_gb))
+    _rp_gb=0
+    total_gb="$gb"
     target="$(awk -v g="$total_gb" 'BEGIN{printf "%.0f", g * 1073741824}' 2>/dev/null)"
     case "$target" in ''|*[!0-9]*) target=$((total_gb))G ;; esac
     read_num_v cur /sys/block/zram0/disksize 0
@@ -971,8 +972,8 @@ apply_all() {
         _rp="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
         _bd=""
         [ -r /sys/block/zram0/backing_dev ] && IFS= read -r _bd < /sys/block/zram0/backing_dev 2>/dev/null || _bd=""
-        # Only apply when RAM Plus is OFF, or after Samsung has already attached backing_dev
-        if { [ -z "$_rp" ] || [ "$_rp" = "0" ]; } || { [ -n "$_bd" ] && [ "$_bd" != "none" ]; }; then
+        # Never reset zram0 when RAM Plus is active: LO_FLAGS_AUTOCLEAR destroys backing_dev loop on reset
+        if { [ -z "$_rp" ] || [ "$_rp" = "0" ]; } && { [ -z "$_bd" ] || [ "$_bd" = "none" ]; }; then
             apply_zram_size "$ZRAM_SIZE" >/dev/null 2>&1 || true
         fi
     fi
