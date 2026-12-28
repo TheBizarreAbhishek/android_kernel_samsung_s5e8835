@@ -11,6 +11,20 @@ done
 
 mkdir -p "$DATA_DIR/profiles"
 
+# Let Samsung init.ramplus.rc (swapon_all /vendor/etc/fstab.ramplus) finish attaching
+# zram0 backing_dev before Companion applies ZRAM_SIZE, avoiding a boot-time race.
+_ram_exp="$(getprop persist.sys.zram.ram_expand_size 2>/dev/null | tr -cd '0-9')"
+if [ -n "$_ram_exp" ] && [ "$_ram_exp" -gt 0 ] && [ -r /sys/block/zram0/backing_dev ]; then
+    _w=0
+    while [ "$_w" -lt 15 ]; do
+        IFS= read -r _bd < /sys/block/zram0/backing_dev 2>/dev/null || _bd=""
+        [ -n "$_bd" ] && [ "$_bd" != "none" ] && break
+        _w=$((_w + 1))
+        sleep 1
+    done
+    sleep 2
+fi
+
 set_conf_key() {
     if grep -q "^$1=" "$CONF"; then
         sed -i "s|^$1=.*|$1=$2|" "$CONF"
