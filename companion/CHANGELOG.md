@@ -1,5 +1,11 @@
 # Bizarre Kernel Companion
 
+## v2.2.2 (2026-12-28)
+- 🎉 **Get Ready for the Massive New Year Kernel Update (Jan 1, 2027)!** This Companion prepares full controls for our biggest Bizarre Kernel drop yet — **ADIOS 3.3.0 + Samsung UFS Write Booster (boot default)**, **3-Stage ZRAM (`lz4kd` + `zstd 1.5.2` on Little cores + compressed Stage-3 writeback)**, **BORE 5.1.0**, **PELT 16 ms**, **Top-App Uclamp Floor**, **MGLRU Keep-Alive**, and a critical **Samsung `smaps` NULL-pointer panic fix**!
+- **RAM Plus Safety Fix:** Preserves Samsung's `backing_dev` across ZRAM resize/reset operations so Stage-3 writeback stays intact.
+- **Full Companion Redesign:** Clean Tune tab groups, new **`Advance`** tab with inline backport controls, rounded-square **`Little` / `Big` / `Telemetry`** collapsible cards, offline Hero banner, compact **`Governors`** sheet, swipe-down dismiss for all sheets, and plain-English **`(i)` info tags** across every tab and all 6 Profiles (`Stock`, `Smooth`, `Battery`, `Gaming`, `Benchmark MAX`, `Custom`).
+- **Smarter OTA:** Skips drafts/prereleases, protects `ota_tag` from CI test zips, checks kernel updates silently on **every launch**, and refreshes the KSU description badge every **12 hours** (plus boot retry).
+
 ## v2.2.1 (2026-12-28)
 - **UI & Usability Redesign:** Reorganized Tune tab into clean groups, renamed `Cores` tab to **`Advance`** (with inline `Scheduler`, `Storage & I/O`, and `Memory & ZRAM` sections), added collapsible rounded-square **`Little` / `Big` / `Telemetry`** dropdown cards, offline Hero banner background, compact **`Governors`** bottom sheet, and universal swipe-down-to-dismiss gestures on all bottom sheets.
 - **Plain-English `(i)` Info Tags:** Added tappable info buttons across Tune, Advance, Network, Settings, and all 6 Profile Presets (`Stock`, `Smooth`, `Battery`, `Gaming`, `Benchmark MAX`, `Custom`); fixed `Governors` & `ZRAM` row alignment (removed invalid nested buttons).
