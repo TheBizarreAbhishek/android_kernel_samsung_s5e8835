@@ -892,7 +892,9 @@ apply_zram_size() {
         echo "{\"ok\":0,\"error\":\"low_ram\",\"avail_mb\":$((avail_kb/1024)),\"need_mb\":$((need_kb/1024))}"
         return 1
     fi
-    swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
+    if grep -q '^/dev/block/zram0[[:space:]]' /proc/swaps 2>/dev/null; then
+        swapoff /dev/block/zram0 2>/dev/null || { echo '{"ok":0,"error":"swapoff_failed"}'; return 1; }
+    fi
     echo 1 > /sys/block/zram0/reset 2>/dev/null || { swapon /dev/block/zram0 2>/dev/null || true; echo '{"ok":0,"error":"reset_failed"}'; return 1; }
     if [ -n "$_bdev" ] && [ "$_bdev" != "none" ] && [ -w /sys/block/zram0/backing_dev ]; then
         printf '%s\n' "$_bdev" > /sys/block/zram0/backing_dev 2>/dev/null || true
