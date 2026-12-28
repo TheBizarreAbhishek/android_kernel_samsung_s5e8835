@@ -3063,37 +3063,37 @@
       <div class="prof-card" id="pc-stock" style="cursor:pointer;" onclick="applyProfile('stock')">
         <div class="lead">
           <div class="ic neutral"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
-          <div class="txt"><div class="t">Stock <span class="tag" id="pc-stock-tag" style="display:none;">Active</span></div><div class="d">Factory defaults • safe baseline</div></div>
+          <div class="txt"><div class="t">Stock <button type="button" class="info-btn" onclick="openInfo(event,'prof_stock')" aria-label="Info">i</button> <span class="tag" id="pc-stock-tag" style="display:none;">Active</span></div><div class="d">Factory defaults • safe baseline</div></div>
         </div>
       </div>
       <div class="prof-card" id="pc-smooth" style="cursor:pointer;" onclick="applyProfile('smooth')">
         <div class="lead">
           <div class="ic green"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-8"/></svg></div>
-          <div class="txt"><div class="t">Smooth <span class="tag" id="pc-smooth-tag" style="display:none;">Active</span></div><div class="d">Cool &amp; snappy daily use • 120Hz</div></div>
+          <div class="txt"><div class="t">Smooth <button type="button" class="info-btn" onclick="openInfo(event,'prof_smooth')" aria-label="Info">i</button> <span class="tag" id="pc-smooth-tag" style="display:none;">Active</span></div><div class="d">Cool &amp; snappy daily use • 120Hz</div></div>
         </div>
       </div>
       <div class="prof-card" id="pc-battery" style="cursor:pointer;" onclick="applyProfile('battery')">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 12h6"/></svg></div>
-          <div class="txt"><div class="t">Battery <span class="tag" id="pc-battery-tag" style="display:none;">Active</span></div><div class="d">Longer standby • cool temps</div></div>
+          <div class="txt"><div class="t">Battery <button type="button" class="info-btn" onclick="openInfo(event,'prof_battery')" aria-label="Info">i</button> <span class="tag" id="pc-battery-tag" style="display:none;">Active</span></div><div class="d">Longer standby • cool temps</div></div>
         </div>
       </div>
       <div class="prof-card" id="pc-gaming" style="cursor:pointer;" onclick="applyProfile('gaming')">
         <div class="lead">
           <div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
-          <div class="txt"><div class="t">Gaming <span class="tag" id="pc-gaming-tag" style="display:none;">Active</span></div><div class="d">High FPS • Safe OC &amp; ADIOS</div></div>
+          <div class="txt"><div class="t">Gaming <button type="button" class="info-btn" onclick="openInfo(event,'prof_gaming')" aria-label="Info">i</button> <span class="tag" id="pc-gaming-tag" style="display:none;">Active</span></div><div class="d">High FPS • Safe OC &amp; ADIOS</div></div>
         </div>
       </div>
       <div class="prof-card" id="pc-max" style="cursor:pointer;" onclick="applyProfile('max')">
         <div class="lead">
           <div class="ic rose"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 4 6 4 10a4 4 0 1 1-8 0c0-2 1-4 2-6 0 2 1 3 2 3 0-3 0-5 0-7z"/></svg></div>
-          <div class="txt"><div class="t">Benchmark MAX <span class="tag" id="pc-max-tag" style="display:none;">Active</span></div><div class="d">Peak clocks • short bursts only</div></div>
+          <div class="txt"><div class="t">Benchmark MAX <button type="button" class="info-btn" onclick="openInfo(event,'prof_max')" aria-label="Info">i</button> <span class="tag" id="pc-max-tag" style="display:none;">Active</span></div><div class="d">Peak clocks • short bursts only</div></div>
         </div>
       </div>
       <div class="prof-card" id="pc-custom">
         <div class="lead">
           <div class="ic amber"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
-          <div class="txt"><div class="t">Custom <span class="tag" id="pc-custom-tag" style="display:none;">Active</span></div><div class="d" id="pc-custom-desc">Custom</div></div>
+          <div class="txt"><div class="t">Custom <button type="button" class="info-btn" onclick="openInfo(event,'prof_custom')" aria-label="Info">i</button> <span class="tag" id="pc-custom-tag" style="display:none;">Active</span></div><div class="d" id="pc-custom-desc">Custom</div></div>
         </div>
         <button class="btn" onclick="focusCustomSave()">Save</button>
       </div>
@@ -3684,6 +3684,12 @@
       boot_save: { t: "Boot Save", b: "When ON, changes persist across reboots. Turn OFF for Test Mode so changes apply live only and revert safely on reboot.", r: "Recommended: OFF when testing new OC/UV" },
       bootloop_guard: { t: "Bootloop Guard", b: "If unstable OC or UV causes a crash within 45 seconds of boot, Companion automatically resets clocks and voltages to stock on the next boot.", r: "Recommended: Always ON" },
       usb_fc: { t: "USB Fast Charge", b: "Boosts slow PC/laptop USB port charging from 500 mA to 900 mA. Wall adapters already fast-charge normally.", r: "Recommended: Optional" },
+      prof_stock: { t: "Stock Profile", b: "Factory clocks, 0% UV, Thermal stock, schedutil / Interactive governors, Smooth Tune OFF, and Wakelock Blocker OFF. Keeps BORE and MGLRU 1000 ms for a safe, stable baseline.", r: "Best for: Troubleshooting or stock feel" },
+      prof_smooth: { t: "Smooth Profile", b: "Stock clocks with energy_aware / Interactive governors, Exynos 1380 Smooth Tune ON, BORE ON, MGLRU 1000 ms, ADIOS I/O scheduler, 0% UV, and BBR networking. Cool, responsive daily driver.", r: "Recommended for everyday use" },
+      prof_battery: { t: "Battery Profile", b: "Stock clocks, energy_aware / Interactive governors, -1% light undervolt, Wakelock Blocker ON, KSM OFF, Smooth Tune OFF, BORE ON, and MGLRU 1000 ms for cooler temps and longer standby.", r: "Best for: Light days & travel" },
+      prof_gaming: { t: "Gaming Profile", b: "Safe OC (CPU 2.11 / 2.59 GHz, GPU 1053 MHz, DSU 1536 MHz), Thermal +5°C, Booster GPU governor, Smooth Tune ON, BORE ON, ADIOS I/O, 0% UV, and BBR networking.", r: "Best for: Heavy gaming sessions" },
+      prof_max: { t: "Benchmark MAX Profile", b: "Peak OC (CPU 2.21 / 2.70 GHz, GPU 1053 MHz, DSU 1898 MHz), Thermal +5°C, Booster GPU governor, Smooth Tune ON, BORE ON, ADIOS I/O, Read-Ahead 1024 KB, and Swappiness 60.", r: "Caution: Runs hot — short runs only" },
+      prof_custom: { t: "Custom Profile", b: "Your own mix of settings. Use Save below to snapshot your current configuration under a custom name so you can re-apply it anytime.", r: "Tip: Test new OC/UV with Boot Save OFF first" },
     };
     function openInfo(ev, key) {
       if (ev) { ev.stopPropagation(); ev.preventDefault(); }
