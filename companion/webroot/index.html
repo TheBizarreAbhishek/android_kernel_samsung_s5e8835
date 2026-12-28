@@ -5925,11 +5925,7 @@
       await refresh();
       setTimeout(() => {
         if (uiState.otaEnabled === 0 || otaCheckedOnce) return;
-        let lastChk = 0;
-        try { lastChk = Number(localStorage.getItem("bizarre_ota_last_check")) || 0; } catch (_) {}
-        if (Date.now() - lastChk < 6 * 3600 * 1000) return;
         otaCheckedOnce = true;
-        try { localStorage.setItem("bizarre_ota_last_check", String(Date.now())); } catch (_) {}
         checkOta(true);
       }, 4500);
     })();

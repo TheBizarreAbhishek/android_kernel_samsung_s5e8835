@@ -101,7 +101,7 @@ if [ "${BOOT_SAVE:-1}" != "0" ]; then
     fi
 fi
 
-# Background OTA check — waits for network, retries every 60s until success, then every 6h.
+# Background OTA check — waits for network, retries every 60s until success, then every 12h.
 # Updates module.prop description automatically so KSU shows kernel updates without opening Companion.
 (
     sleep 15
@@ -112,7 +112,7 @@ fi
             [ "$_oe" = "0" ] && OTA_ON=0
         fi
         if [ "$OTA_ON" = "0" ]; then
-            sleep 21600
+            sleep 43200
             continue
         fi
         # Wait briefly for an active route after boot before hitting GitHub
@@ -124,7 +124,7 @@ fi
             sleep 5
         done
         if sh "$MODDIR/apply.sh" ota_refresh_badge >/dev/null 2>&1; then
-            sleep 21600
+            sleep 43200
         else
             sleep 60
         fi
