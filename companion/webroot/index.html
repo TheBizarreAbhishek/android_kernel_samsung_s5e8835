@@ -1768,6 +1768,38 @@
     .ic.neutral { background: var(--sc-hi) !important; color: var(--onv) !important; }
 
     /* Row-wise Material 3 Core & Telemetry rows */
+    .cluster-pills {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 2px 0 8px;
+    }
+    .cluster-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--outlv);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .cluster-pill:active { transform: scale(0.985); }
+    .cluster-pill.open {
+      border-color: var(--pri);
+      background: color-mix(in srgb, var(--pri) 12%, var(--card));
+    }
+    .cluster-pill-txt { display: flex; flex-direction: column; min-width: 0; }
+    .cluster-pill-title { font-size: 14px; font-weight: 600; line-height: 1.2; }
+    .cluster-pill-sub { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; white-space: nowrap; }
+    .cluster-pill .cp-chev { width: 16px; height: 16px; flex: none; color: var(--muted); stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.18s ease; }
+    .cluster-pill.open .cp-chev { transform: rotate(180deg); color: var(--pri); }
+    .cluster-drop { display: none; margin-bottom: 10px; }
+    .cluster-drop.open { display: block; }
     .core-list { padding: 0; }
     .core-row {
       display: flex;
@@ -2596,7 +2628,26 @@
 
   <!-- TAB 2: ADVANCE (Power-User Backports, Cores & Telemetry) -->
   <main class="pane" id="tab-monitor">
-    <div class="sec first"><span>Scheduler</span></div>
+    <div class="cluster-pills" style="margin-top:4px;">
+      <button type="button" class="cluster-pill" id="cp-lit" onclick="toggleClusterPill('lit')" aria-expanded="false">
+        <span class="cluster-pill-txt">
+          <span class="cluster-pill-title">Little</span>
+          <span class="cluster-pill-sub"><span id="lit-cnt-tag">4/4</span> • <span id="lit-temp-tag">--</span></span>
+        </span>
+        <svg class="cp-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <button type="button" class="cluster-pill" id="cp-big" onclick="toggleClusterPill('big')" aria-expanded="false">
+        <span class="cluster-pill-txt">
+          <span class="cluster-pill-title">Big</span>
+          <span class="cluster-pill-sub"><span id="big-cnt-tag">4/4</span> • <span id="big-temp-tag">--</span></span>
+        </span>
+        <svg class="cp-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+    </div>
+    <div class="card core-list cluster-drop" id="cores-lit"></div>
+    <div class="card core-list cluster-drop" id="cores-big"></div>
+
+    <div class="sec"><span>Scheduler</span></div>
     <div class="card">
       <div class="row" id="smooth-tune-row">
         <div class="lead">
@@ -2710,22 +2761,6 @@
         </select>
       </div>
     </div>
-
-    <div class="sec">
-      <span>Cores <span class="tag" id="cores-online">8/8 ON</span></span>
-    </div>
-
-    <div class="sec" style="margin-top:4px;">
-      <span>Little • A55</span>
-      <span id="lit-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
-    </div>
-    <div class="card core-list" id="cores-lit"></div>
-
-    <div class="sec" style="margin-top:6px;">
-      <span>Big • A78</span>
-      <span id="big-temp-tag" style="font-family:var(--mono);color:var(--muted);">--</span>
-    </div>
-    <div class="card core-list" id="cores-big"></div>
 
     <div class="sec"><span>Telemetry</span></div>
     <div class="card">
@@ -3604,10 +3639,31 @@
       }
     }
 
+    let openCluster = "";
+    function toggleClusterPill(which) {
+      openCluster = openCluster === which ? "" : which;
+      ["lit", "big"].forEach(k => {
+        const isOpen = openCluster === k;
+        const pill = document.getElementById("cp-" + k);
+        const drop = document.getElementById("cores-" + k);
+        if (pill) {
+          pill.classList.toggle("open", isOpen);
+          pill.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        }
+        if (drop) drop.classList.toggle("open", isOpen);
+      });
+    }
+
     let coresMounted = false;
     function renderCores(list) {
       const cores = Array.isArray(list) && list.length === 8 ? list : coreState;
       const onlineCnt = cores.filter(c => Number(c.on) === 1).length;
+      const litOn = cores.slice(0, 4).filter(c => Number(c.on) === 1).length;
+      const bigOn = cores.slice(4, 8).filter(c => Number(c.on) === 1).length;
+      const litCntEl = document.getElementById("lit-cnt-tag");
+      const bigCntEl = document.getElementById("big-cnt-tag");
+      if (litCntEl && litCntEl.textContent !== `${litOn}/4`) litCntEl.textContent = `${litOn}/4`;
+      if (bigCntEl && bigCntEl.textContent !== `${bigOn}/4`) bigCntEl.textContent = `${bigOn}/4`;
       const badge = document.getElementById("cores-online");
       if (badge) {
         const txt = `${onlineCnt}/8 ON`;
