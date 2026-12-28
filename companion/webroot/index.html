@@ -4635,6 +4635,7 @@
           const list = await r.json();
           let assetUrl = "";
           for (const rel of list) {
+            if (rel.draft || rel.prerelease) continue;
             const found = (rel.assets || []).find(a => a.name === "ota.json");
             if (found) { assetUrl = found.browser_download_url; break; }
           }

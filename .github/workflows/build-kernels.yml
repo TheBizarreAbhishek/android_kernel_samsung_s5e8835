@@ -186,7 +186,7 @@ jobs:
           BUMP: ${{ github.event.inputs.bump_companion }}
         run: |
           set -euo pipefail
-          TAG="$(gh release list -R "$REPO" -L 1 --json tagName --jq '.[0].tagName')"
+          TAG="$(gh release list -R "$REPO" --exclude-pre-releases --exclude-drafts -L 1 --json tagName --jq '.[0].tagName')"
           [ -n "$TAG" ] || { echo "::error::No target release found"; exit 1; }
           export TAG
           echo "Target release tag: $TAG"

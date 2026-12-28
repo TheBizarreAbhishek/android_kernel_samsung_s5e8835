@@ -351,10 +351,20 @@ fetch_ota_manifest() {
     case "$body" in
         *'"tag"'*) printf '%s\n' "$body"; return 0 ;;
     esac
-    # Fallback: scan recent releases via GitHub API for newest release containing ota.json
+    # Fallback: scan recent releases via GitHub API, skipping drafts and prereleases
     url="$(http_get "https://api.github.com/repos/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases?per_page=15" \
-        | grep -oE 'https://github\.com/TheBizarreAbhishek/android_kernel_samsung_s5e8835/releases/download/[^"]+/ota\.json' \
-        | head -n 1)"
+        | awk '
+            /"draft"[[:space:]]*:[[:space:]]*true/ { skip=1 }
+            /"prerelease"[[:space:]]*:[[:space:]]*true/ { skip=1 }
+            /"tag_name"[[:space:]]*:/ { skip=0 }
+            /"browser_download_url"[[:space:]]*:[[:space:]]*"https:\/\/github\.com\/TheBizarreAbhishek\/android_kernel_samsung_s5e8835\/releases\/download\/[^"]+\/ota\.json"/ {
+                if (!skip) {
+                    sub(/.*"browser_download_url"[[:space:]]*:[[:space:]]*"/, "")
+                    sub(/".*/, "")
+                    print; exit
+                }
+            }
+        ')"
     [ -n "$url" ] || return 2
     body="$(http_get "$url" || true)"
     [ -n "$body" ] || return 3
@@ -1118,7 +1128,10 @@ run_local_worker() {
     tag=""
     case "$(printf '%s' "$base" | tr 'A-Z' 'a-z')" in
         *bizarre*)
-            tag="$(printf '%s' "$base" | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | head -n 1)"
+            # Do not mark CI/prerelease zips (YYYY-MM-DD-<run_id>) as the final release tag
+            if ! printf '%s' "$base" | grep -qE '20[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{6,}'; then
+                tag="$(printf '%s' "$base" | grep -oE '20[0-9]{2}-[0-9]{2}-[0-9]{2}' | head -n 1)"
+            fi
             ;;
     esac
     if [ -n "$tag" ]; then
