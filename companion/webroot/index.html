@@ -2762,8 +2762,14 @@
       </div>
     </div>
 
-    <div class="sec"><span>Telemetry</span></div>
-    <div class="card">
+    <button type="button" class="cluster-pill" id="cp-tele" style="width:100%;margin:12px 0 8px;" onclick="toggleTelePill()" aria-expanded="false">
+      <span class="cluster-pill-txt">
+        <span class="cluster-pill-title">Telemetry</span>
+        <span class="cluster-pill-sub">Load • Deep Sleep • Battery • RAM • ZRAM</span>
+      </span>
+      <svg class="cp-chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+    <div class="card cluster-drop" id="tele-drop">
       <div class="tele-row">
         <div class="tele-main">
           <div class="tele-head"><span class="tele-name">Load</span><span class="mchip" id="mc-cpu-load">--</span></div>
@@ -3637,6 +3643,16 @@
         zramDragging = false;
         await refresh(true);
       }
+    }
+
+    function toggleTelePill() {
+      const pill = document.getElementById("cp-tele");
+      const drop = document.getElementById("tele-drop");
+      if (!pill || !drop) return;
+      const isOpen = !drop.classList.contains("open");
+      pill.classList.toggle("open", isOpen);
+      pill.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      drop.classList.toggle("open", isOpen);
     }
 
     let openCluster = "";
