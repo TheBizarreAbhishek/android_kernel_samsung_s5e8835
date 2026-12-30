@@ -34,7 +34,7 @@ on:
         default: false
         type: boolean
       build_ksunext_susfs:
-        description: "Build: ksunext-susfs (KernelSU-Next v3.4.2 + SUSFS, UAPI 5)"
+        description: "Build: ksunext-susfs (KernelSU-Next latest stable + SUSFS)"
         required: false
         default: false
         type: boolean
@@ -431,10 +431,19 @@ if p.is_file():
           elif [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
             if [[ "${{ matrix.variant }}" == "ksunext-dev-susfs" ]]; then
               curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
-            elif [[ "${{ matrix.susfs }}" == "true" ]]; then
-              curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/next-susfs/kernel/setup.sh" | bash -s v3.4.2
             else
-              curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/v3.4.2/kernel/setup.sh" | bash -s v3.4.2
+              KSUN_STABLE=$(curl -sfL "https://api.github.com/repos/KernelSU-Next/KernelSU-Next/releases/latest" | jq -r '.tag_name // empty' || true)
+              [[ -n "$KSUN_STABLE" ]] || KSUN_STABLE="v3.4.2"
+              echo "Resolved KernelSU-Next latest stable tag: $KSUN_STABLE"
+              if [[ "${{ matrix.susfs }}" == "true" ]]; then
+                if ! git ls-remote --exit-code --tags https://github.com/pershoot/KernelSU-Next.git "refs/tags/$KSUN_STABLE" >/dev/null 2>&1; then
+                  KSUN_STABLE="v3.4.2"
+                  echo "Tag not yet mirrored on pershoot; falling back to $KSUN_STABLE"
+                fi
+                curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/next-susfs/kernel/setup.sh" | bash -s "$KSUN_STABLE"
+              else
+                curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/${KSUN_STABLE}/kernel/setup.sh" | bash -s "$KSUN_STABLE"
+              fi
             fi
           else
             curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s 6f02d30148555d8bed2ac4a2da8e8063013bfa59
@@ -916,7 +925,7 @@ if p.is_file():
             | `ksu` / `ksu+susfs` | `7` | [KernelSU (Latest Release)](https://github.com/tiann/KernelSU/releases/latest) |
             | `bakasu` / `bakasu+susfs` | `7` | [BakaSU (Latest Release)](https://github.com/Baka-SU/BakaSU/releases/latest) — *multi-manager includes KernelSU, KOWSU & SukiSU-Nova* |
             | `sukisu` / `sukisu+susfs` | `7` | [SukiSU-Nova Manager CI](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/manager-ci) |
-            | `ksunext` / `ksunext+susfs` | `5` | [KernelSU-Next v3.4.2 (Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2) |
+            | `ksunext` / `ksunext+susfs` | `stable` | [KernelSU-Next (Latest Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest) |
             | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
