@@ -446,7 +446,7 @@ jobs:
               fi
             fi
           else
-            curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s 6f02d30148555d8bed2ac4a2da8e8063013bfa59
+            curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s main
           fi
 
           if [[ "${{ matrix.kernelsu }}" == "ksu" && "${{ matrix.susfs }}" == "true" ]]; then
