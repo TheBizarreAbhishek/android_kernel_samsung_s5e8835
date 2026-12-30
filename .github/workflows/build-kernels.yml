@@ -405,19 +405,25 @@ jobs:
             SUKISU_BRANCH=$([[ "${{ matrix.susfs }}" == "true" ]] && echo "builtin" || echo "main")
             rm -rf KernelSU drivers/kernelsu
             git clone -b "$SUKISU_BRANCH" https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
-            # Fix version detection in SukiSU-Nova Makefile/Kbuild (avoids 13000 fallback when
-            # GitHub API rate-limits or REPO_BRANCH=main is missing on the builtin branch).
+            # Future-proof offline+release version resolver (avoids 13000 fallback & stale hardcoded numbers):
+            # 1) Read real commit count offline from local HEAD (never hits API rate-limits).
+            # 2) Compute branch offset from SukiSU-Nova's own Makefile/Kbuild (+996 on main, -4001 on legacy builtin).
+            # 3) On builtin, ensure we match at least the latest published SukiSU-Nova Manager APK versionCode.
             SUKISU_COMMITS=$(git -C KernelSU rev-list --count HEAD)
+            SUKISU_CALC=$(( 30000 + SUKISU_COMMITS + 996 ))
             if [[ "$SUKISU_BRANCH" == "builtin" ]]; then
-              SUKISU_VER=35000
+              SUKISU_CALC=$(( 30000 + SUKISU_COMMITS - 4001 ))
+              SUKISU_MGR_VER=$(curl -sfL "https://api.github.com/repos/SukiSU-Nova/SukiSU-Nova/releases/latest" | python3 -c 'import json,re,sys; d=json.load(sys.stdin); print(next((m.group(1) for a in d.get("assets",[]) if (m:=re.search(r"SukiSU_Nova_v[0-9.]+_([0-9]+)-arm64",a.get("name","")))), ""))' 2>/dev/null || true)
+              [[ "$SUKISU_MGR_VER" =~ ^[0-9]+$ ]] || SUKISU_MGR_VER=35000
+              SUKISU_VER=$(( SUKISU_CALC > SUKISU_MGR_VER ? SUKISU_CALC : SUKISU_MGR_VER ))
             else
-              SUKISU_VER=$(( 30000 + SUKISU_COMMITS + 996 ))
+              SUKISU_VER="$SUKISU_CALC"
             fi
             for mf in KernelSU/kernel/Makefile KernelSU/kernel/Kbuild; do
               [[ -f "$mf" ]] || continue
               sed -i -E "s|^KSU_VERSION[[:space:]]*:=.*|KSU_VERSION := $SUKISU_VER|" "$mf" || true
             done
-            echo "SukiSU ($SUKISU_BRANCH) version forced to: $SUKISU_VER (commits=$SUKISU_COMMITS)"
+            echo "SukiSU ($SUKISU_BRANCH) version resolved to: $SUKISU_VER (commits=$SUKISU_COMMITS, calc=$SUKISU_CALC)"
             ln -sf "../KernelSU/kernel" drivers/kernelsu
             grep -q "kernelsu" drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
             grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
