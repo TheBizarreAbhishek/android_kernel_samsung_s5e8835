@@ -34,7 +34,12 @@ on:
         default: false
         type: boolean
       build_ksunext_susfs:
-        description: "Build: ksunext-susfs (KernelSU-Next + SUSFS)"
+        description: "Build: ksunext-susfs (KernelSU-Next v3.4.2 + SUSFS, UAPI 5)"
+        required: false
+        default: false
+        type: boolean
+      build_ksunext_dev_susfs:
+        description: "Build: ksunext-dev-susfs (KernelSU-Next pershoot dev + SUSFS, UAPI 7)"
         required: false
         default: false
         type: boolean
@@ -118,7 +123,7 @@ jobs:
           SELECTED=()
           DO_COMP="${{ github.event.inputs.build_companion }}"
           if [[ "${{ github.event.inputs.build_all }}" == "true" || -z "${{ github.event.inputs.build_all }}" ]]; then
-            SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
+            SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "ksunext-dev-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
             [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
             DO_COMP="true"
           else
@@ -128,6 +133,7 @@ jobs:
             [[ "${{ github.event.inputs.build_ksunext }}" == "true" ]] && SELECTED+=("ksunext")
             [[ "${{ github.event.inputs.build_ksu_susfs }}" == "true" ]] && SELECTED+=("ksu-susfs")
             [[ "${{ github.event.inputs.build_ksunext_susfs }}" == "true" ]] && SELECTED+=("ksunext-susfs")
+            [[ "${{ github.event.inputs.build_ksunext_dev_susfs }}" == "true" ]] && SELECTED+=("ksunext-dev-susfs")
             [[ "${{ github.event.inputs.build_bakasu }}" == "true" ]] && SELECTED+=("bakasu")
             [[ "${{ github.event.inputs.build_bakasu_susfs }}" == "true" ]] && SELECTED+=("bakasu-susfs")
             [[ "${{ github.event.inputs.build_sukisu }}" == "true" ]] && SELECTED+=("sukisu")
@@ -135,7 +141,7 @@ jobs:
             [[ "${{ github.event.inputs.build_apatch }}" == "true" ]] && SELECTED+=("apatch")
           fi
           if [[ ${#SELECTED[@]} -eq 0 && "$DO_COMP" != "true" ]]; then
-            SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
+            SELECTED=("clean" "permissive" "ksu" "ksunext" "ksu-susfs" "ksunext-susfs" "ksunext-dev-susfs" "bakasu" "bakasu-susfs" "sukisu" "sukisu-susfs")
             DO_COMP="true"
           fi
           if [[ ${#SELECTED[@]} -gt 0 ]]; then
@@ -147,17 +153,18 @@ jobs:
           fi
           [[ "$DO_COMP" == "true" ]] || DO_COMP="false"
           VARIANTS_JSON='[
-            {"variant": "clean",         "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-clean"},
-            {"variant": "permissive",    "kernelsu": "none",    "susfs": "false", "permissive": "true",  "apatch": "false", "localversion": "-bizarrekernel-permissive"},
-            {"variant": "apatch",        "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "true",  "localversion": "-bizarrekernel-apatch"},
-            {"variant": "ksu",           "kernelsu": "ksu",     "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu"},
-            {"variant": "ksunext",       "kernelsu": "ksunext", "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext"},
-            {"variant": "ksu-susfs",     "kernelsu": "ksu",     "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu+susfs"},
-            {"variant": "ksunext-susfs", "kernelsu": "ksunext", "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext+susfs"},
-            {"variant": "bakasu",        "kernelsu": "bakasu",  "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-bakasu"},
-            {"variant": "bakasu-susfs",  "kernelsu": "bakasu",  "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-bakasu+susfs"},
-            {"variant": "sukisu",        "kernelsu": "sukisu",  "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-sukisu"},
-            {"variant": "sukisu-susfs",  "kernelsu": "sukisu",  "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-sukisu+susfs"}
+            {"variant": "clean",             "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-clean"},
+            {"variant": "permissive",        "kernelsu": "none",    "susfs": "false", "permissive": "true",  "apatch": "false", "localversion": "-bizarrekernel-permissive"},
+            {"variant": "apatch",            "kernelsu": "none",    "susfs": "false", "permissive": "false", "apatch": "true",  "localversion": "-bizarrekernel-apatch"},
+            {"variant": "ksu",               "kernelsu": "ksu",     "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu"},
+            {"variant": "ksunext",           "kernelsu": "ksunext", "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext"},
+            {"variant": "ksu-susfs",         "kernelsu": "ksu",     "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksu+susfs"},
+            {"variant": "ksunext-susfs",     "kernelsu": "ksunext", "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext+susfs"},
+            {"variant": "ksunext-dev-susfs", "kernelsu": "ksunext", "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-ksunext-dev+susfs"},
+            {"variant": "bakasu",            "kernelsu": "bakasu",  "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-bakasu"},
+            {"variant": "bakasu-susfs",      "kernelsu": "bakasu",  "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-bakasu+susfs"},
+            {"variant": "sukisu",            "kernelsu": "sukisu",  "susfs": "false", "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-sukisu"},
+            {"variant": "sukisu-susfs",      "kernelsu": "sukisu",  "susfs": "true",  "permissive": "false", "apatch": "false", "localversion": "-bizarrekernel-sukisu+susfs"}
           ]'
           MATRIX=$(echo "$VARIANTS_JSON" | jq --argjson sel "$SEL_JSON" -c '{include: map(select(.variant as $v | $sel | index($v)))}')
           echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
@@ -422,10 +429,12 @@ if p.is_file():
             echo "SukiSU ($SUKISU_BRANCH) setup complete: $(git -C KernelSU rev-parse --short=8 HEAD)"
             exit 0
           elif [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
-            if [[ "${{ matrix.susfs }}" == "true" ]]; then
+            if [[ "${{ matrix.variant }}" == "ksunext-dev-susfs" ]]; then
               curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
+            elif [[ "${{ matrix.susfs }}" == "true" ]]; then
+              curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/next-susfs/kernel/setup.sh" | bash -s v3.4.2
             else
-              curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/dev/kernel/setup.sh" | bash -s dev
+              curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/v3.4.2/kernel/setup.sh" | bash -s v3.4.2
             fi
           else
             curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s 6f02d30148555d8bed2ac4a2da8e8063013bfa59
@@ -844,6 +853,7 @@ if p.is_file():
           variants = {}
           companion = None
           order = [
+              ("ksunext-dev-susfs", "ksunext-dev-susfs"),
               ("ksunext-susfs", "ksunext-susfs"),
               ("bakasu-susfs", "bakasu-susfs"),
               ("sukisu-susfs", "sukisu-susfs"),
@@ -896,9 +906,18 @@ if p.is_file():
             **Bizarre Kernel** (`s5e8835`)
 
             - **Base:** `android13-${{ steps.meta.outputs.KVER }}` (GKI) | **Targets:** One UI 6–9 (Android 14–17)
-            - **Variants:** `clean`, `permissive`, `ksu`, `ksunext`, `ksu+susfs`, `ksunext+susfs`, `bakasu`, `bakasu+susfs`, `sukisu`, `sukisu+susfs`
+            - **Variants:** `clean`, `permissive`, `ksu`, `ksu+susfs`, `ksunext`, `ksunext+susfs`, `ksunext-dev+susfs`, `bakasu`, `bakasu+susfs`, `sukisu`, `sukisu+susfs`
             - **Flash:** Flash the matching `.zip` in TWRP / OrangeFox or FKM
             - **Source:** https://github.com/${{ github.repository }}
+
+            ### Recommended Manager Apps
+            | Kernel Variant | UAPI | Manager Download |
+            |---|---|---|
+            | `ksu` / `ksu+susfs` | `7` | [KernelSU (Latest Release)](https://github.com/tiann/KernelSU/releases/latest) |
+            | `bakasu` / `bakasu+susfs` | `7` | [BakaSU (Latest Release)](https://github.com/Baka-SU/BakaSU/releases/latest) — *multi-manager includes KernelSU, KOWSU & SukiSU-Nova* |
+            | `sukisu` / `sukisu+susfs` | `7` | [SukiSU-Nova Manager CI](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/manager-ci) |
+            | `ksunext` / `ksunext+susfs` | `5` | [KernelSU-Next v3.4.2 (Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/tag/v3.4.2) |
+            | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
