@@ -931,7 +931,7 @@ jobs:
             |---|---|---|
             | `ksu` / `ksu+susfs` | `7` | [KernelSU (Latest Release)](https://github.com/tiann/KernelSU/releases/latest) |
             | `bakasu` / `bakasu+susfs` | `7` | [BakaSU (Latest Release)](https://github.com/Baka-SU/BakaSU/releases/latest) — *multi-manager includes KernelSU, KOWSU & SukiSU-Nova* |
-            | `sukisu` / `sukisu+susfs` | `7` / `builtin` | [SukiSU-Nova v3.0.0 (Latest Release)](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/latest) |
+            | `sukisu` / `sukisu+susfs` | `7` / `6` | [SukiSU-Nova v3.0.0 (Latest Release)](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/latest) |
             | `ksunext` / `ksunext+susfs` | `stable` | [KernelSU-Next (Latest Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest) |
             | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
         env:
