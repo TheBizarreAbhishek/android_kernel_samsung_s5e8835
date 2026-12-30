@@ -404,7 +404,7 @@ jobs:
             # Clone directly from GitHub (main's setup.sh points to a third-party mirror).
             SUKISU_BRANCH=$([[ "${{ matrix.susfs }}" == "true" ]] && echo "builtin" || echo "main")
             rm -rf KernelSU drivers/kernelsu
-            git clone --depth=1 -b "$SUKISU_BRANCH" https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
+            git clone -b "$SUKISU_BRANCH" https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
             ln -sf "../KernelSU/kernel" drivers/kernelsu
             grep -q "kernelsu" drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
             grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
@@ -912,7 +912,7 @@ jobs:
             |---|---|---|
             | `ksu` / `ksu+susfs` | `7` | [KernelSU (Latest Release)](https://github.com/tiann/KernelSU/releases/latest) |
             | `bakasu` / `bakasu+susfs` | `7` | [BakaSU (Latest Release)](https://github.com/Baka-SU/BakaSU/releases/latest) — *multi-manager includes KernelSU, KOWSU & SukiSU-Nova* |
-            | `sukisu` / `sukisu+susfs` | `7` | [SukiSU-Nova Manager CI](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/tag/manager-ci) |
+            | `sukisu` / `sukisu+susfs` | `7` / `builtin` | [SukiSU-Nova v3.0.0 (Latest Release)](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/latest) |
             | `ksunext` / `ksunext+susfs` | `stable` | [KernelSU-Next (Latest Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest) |
             | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
         env:
