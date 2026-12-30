@@ -5502,20 +5502,67 @@ index 8b535de32d04..5dd9f9e8d6cf 100644
  
  /* SECMARK reference count */
  static atomic_t selinux_secmark_refcount = ATOMIC_INIT(0);
-@@ -6563,6 +6567,12 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+@@ -3331,6 +3331,17 @@ static int selinux_inode_setxattr(struct user_namespace *mnt_userns,
+ 	if (rc)
+ 		return rc;
+ 
++#ifdef CONFIG_KSU_SUSFS
++	if (likely((current_uid().val % 100000) >= 10000 &&
++		   ksu_selinux_hide_running &&
++		   selinux_initialized(&fake_state))) {
++		u32 tmp_sid = 0;
++		int fake_rc = security_context_to_sid(&fake_state, value, size,
++						      &tmp_sid, GFP_KERNEL);
++		if (fake_rc)
++			return fake_rc;
++	}
++#endif // #ifdef CONFIG_KSU_SUSFS
+ 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
+ 				     GFP_KERNEL);
+ 	if (rc == -EINVAL) {
+@@ -3575,6 +3586,17 @@ static int selinux_inode_setsecurity(struct inode *inode, const char *name,
+ 	if (!value || !size)
+ 		return -EACCES;
+ 
++#ifdef CONFIG_KSU_SUSFS
++	if (likely((current_uid().val % 100000) >= 10000 &&
++		   ksu_selinux_hide_running &&
++		   selinux_initialized(&fake_state))) {
++		u32 tmp_sid = 0;
++		int fake_rc = security_context_to_sid(&fake_state, value, size,
++						      &tmp_sid, GFP_KERNEL);
++		if (fake_rc)
++			return fake_rc;
++	}
++#endif // #ifdef CONFIG_KSU_SUSFS
+ 	rc = security_context_to_sid(&selinux_state, value, size, &newsid,
+ 				     GFP_KERNEL);
+ 	if (rc)
+@@ -6611,6 +6633,12 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
  	u32 mysid = current_sid(), sid = 0, ptsid;
  	int error;
  	char *str = value;
 +#ifdef CONFIG_KSU_SUSFS
 +	bool should_check_current = (likely(!strcmp(name, "current") &&
-+								 current_uid().val >= 10000 &&
-+								 ksu_selinux_hide_running &&
-+								 selinux_initialized(&fake_state)));
++					    (current_uid().val % 100000) >= 10000 &&
++					    ksu_selinux_hide_running &&
++					    selinux_initialized(&fake_state)));
 +#endif // #ifdef CONFIG_KSU_SUSFS
  
  	/*
  	 * Basic control over ability to set these attributes at all.
-@@ -6598,6 +6607,15 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+@@ -6638,6 +6666,9 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 	if (size && str[0] && str[0] != '\n' &&
+ 	    !strcmp(name, "current") &&
+ 	    (current_uid().val % 100000) >= 10000 &&
++#ifdef CONFIG_KSU_SUSFS
++	    !should_check_current &&
++#endif // #ifdef CONFIG_KSU_SUSFS
+ 	    selinux_is_hidden_ctx_probe(str, size))
+ 		return -EINVAL;
+ 
+@@ -6646,6 +6677,15 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+ 		if (str[size-1] == '\n') {
  			str[size-1] = 0;
  			size--;
  		}
