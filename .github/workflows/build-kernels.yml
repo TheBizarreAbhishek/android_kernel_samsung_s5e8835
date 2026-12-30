@@ -409,9 +409,9 @@ jobs:
             exit 0
           elif [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
             if [[ "${{ matrix.susfs }}" == "true" ]]; then
-              curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/next-susfs/kernel/setup.sh" | bash -s v3.4.2
+              curl -LSs "https://raw.githubusercontent.com/pershoot/KernelSU-Next/dev-susfs/kernel/setup.sh" | bash -s dev-susfs
             else
-              curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+              curl -LSs "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/dev/kernel/setup.sh" | bash -s dev
             fi
           else
             curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -s 6f02d30148555d8bed2ac4a2da8e8063013bfa59
@@ -420,6 +420,9 @@ jobs:
           if [[ "${{ matrix.kernelsu }}" == "ksu" && "${{ matrix.susfs }}" == "true" ]]; then
             patch -p1 -d KernelSU < scripts/patches/ksu/tiann/0001-susfs-hook-tiann.patch
             python3 scripts/patch_selinux_hide.py KernelSU
+          elif [[ "${{ matrix.kernelsu }}" == "ksunext" && "${{ matrix.susfs }}" == "true" ]]; then
+            KSU_PATCH_DIR=$([[ -d "KernelSU-Next" ]] && echo "KernelSU-Next" || echo "KernelSU")
+            python3 scripts/patch_selinux_hide.py "$KSU_PATCH_DIR"
           fi
 
           KSU_DIR=$([[ -d "KernelSU-Next" ]] && echo "KernelSU-Next" || echo "KernelSU")
@@ -461,10 +464,6 @@ jobs:
           for f in drivers/kernelsu/compat/samsung_kdp.c drivers/kernelsu/kernel/compat/samsung_kdp.c; do
             [[ -f "$f" ]] && sed -i 's/enum rlimit_type/enum ucount_type/g' "$f" || true
           done
-
-          if [[ "${{ matrix.kernelsu }}" == "ksunext" ]]; then
-            find drivers/kernelsu -name "supercall.h" -exec sed -i 's/KERNEL_SU_UAPI_VERSION = 6/KERNEL_SU_UAPI_VERSION = 5/g' {} + || true
-          fi
 
       - name: Apply SUSFS patches
         if: matrix.susfs == 'true'

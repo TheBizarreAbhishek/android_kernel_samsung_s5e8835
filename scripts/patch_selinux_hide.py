@@ -85,9 +85,17 @@ def patch_standard_variant(p: pathlib.Path) -> None:
         "\n"
         "    return 0;\n"
     )
-    if old_ret not in txt:
+    alt_ret = (
+        "        pr_err(\"no backup sepolicy available, please save feature and reboot to retry!\\n\");\n"
+        "        return -EAGAIN;\n"
+        "    }\n"
+    )
+    if old_ret in txt:
+        txt = txt.replace(old_ret, new_ret, 1)
+    elif alt_ret in txt:
+        txt = txt.replace(alt_ret, alt_ret + "    ksu_bind_fake_state_to_backup();\n", 1)
+    else:
         raise SystemExit(f"ksu_selinux_hide_enable() return pattern not found in {p}")
-    txt = txt.replace(old_ret, new_ret, 1)
 
     old_disable = "        if (ksu_selinux_hide_running) {\n            ksu_selinux_hide_running = false;\n        }"
     new_disable = "        if (ksu_selinux_hide_running) {\n            ksu_selinux_hide_running = false;\n            ksu_clear_fake_state();\n        }"
