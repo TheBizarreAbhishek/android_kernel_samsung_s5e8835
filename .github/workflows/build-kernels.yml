@@ -339,7 +339,7 @@ jobs:
 
       - name: Set build date & kernel version
         run: |
-          echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
+          echo "DATE=$(TZ=Asia/Kolkata date +'%Y-%m-%d')" >> "$GITHUB_ENV"
           KVER=$(awk '/^VERSION =/{v=$3} /^PATCHLEVEL =/{p=$3} /^SUBLEVEL =/{s=$3} END{printf "%s.%s.%s",v,p,s}' Makefile)
           echo "KVER=$KVER" >> "$GITHUB_ENV"
           echo "Build date: $(date +'%Y-%m-%d %H:%M:%S UTC') | Kernel: $KVER"
@@ -737,7 +737,7 @@ jobs:
 
       - id: meta
         run: |
-          echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+          echo "DATE=$(TZ=Asia/Kolkata date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
           KVER=$(awk '/^VERSION =/{v=$3} /^PATCHLEVEL =/{p=$3} /^SUBLEVEL =/{s=$3} END{printf "%s.%s.%s",v,p,s}' Makefile)
           echo "KVER=$KVER" >> "$GITHUB_OUTPUT"
 
@@ -919,12 +919,43 @@ jobs:
           make_latest: ${{ github.event.inputs.prerelease == 'true' && 'false' || 'true' }}
           overwrite_files: true
           body: |
-            **Bizarre Kernel** (`s5e8835`)
+            # 🎉 Happy New Year 2027 — Major Backport & Stability Release
+
+            **Bizarre Kernel** (`s5e8835` — Galaxy M35 / A35 / A54 / M54 / F54 / Tab S9 FE)
 
             - **Base:** `android13-${{ steps.meta.outputs.KVER }}` (GKI) | **Targets:** One UI 6–9 (Android 14–17)
-            - **Variants:** `clean`, `permissive`, `ksu`, `ksu+susfs`, `ksunext`, `ksunext+susfs`, `ksunext-dev+susfs`, `bakasu`, `bakasu+susfs`, `sukisu`, `sukisu+susfs`
-            - **Flash:** Flash the matching `.zip` in TWRP / OrangeFox or FKM
+            - **Variants (12):** `clean`, `permissive`, `apatch` *(experimental)*, `ksu`, `ksu+susfs`, `ksunext`, `ksunext+susfs`, `ksunext-dev+susfs`, `bakasu`, `bakasu+susfs`, `sukisu`, `sukisu+susfs`
+            - **Flash:** Flash the matching `.zip` in TWRP / OrangeFox or FKM *(for Magisk, patch `clean`)*
+            - **Companion:** `Bizarre-Companion-v2.2.2.zip` included
             - **Source:** https://github.com/${{ github.repository }}
+
+            ### Major Changelog
+            #### Memory & 3-Stage ZRAM
+            - Backported **LZ4KD** (new default ZRAM compressor) and upgraded **Zstd to 1.5.2** (Linux 6.12)
+            - Enabled **Stage-3 compressed ZRAM writeback** (`ZRAM_WB_RECOMP`) with oldest `zram->list` LRU priority & Samsung PPR LRU leak fix
+            - Moved screen-off ZRAM recompression to **Little cores** via `power_efficient_wq` (30s delay)
+            - Fixed `smaps` kernel panic by guarding NULL `g_zram` in OEM writeback callbacks
+            - Backported **MGLRU** cold-page fast path (Linux 6.6, `min_ttl_ms=1000`) and enabled `ZRAM_MEMORY_TRACKING`
+
+            #### Scheduler, I/O & Core Backports
+            - Backported **BORE 5.1.0** on **EEVDF** (KABI-safe, runtime sysctl knobs) with lag-overflow fix & earlier-deadline preemption
+            - Backported **ADIOS 3.3.0** I/O scheduler (default) with dynamic Samsung `blk_sec_wb` UFS Write Booster hook & `init` `ssg` redirect
+            - Backported **`futex_waitv` (futex2)** syscall (Linux 5.16)
+            - Added `16ms` PELT half-life default, toggleable `10%` top-app `uclamp` floor, `SLAB_MERGE_DEFAULT`, and ARM64 AES CE CCM/NEON
+
+            #### Root, SELinux & Stealth
+            - Rebased **tiann/KernelSU** (`main`, `UAPI 7`) + **SUSFS v2.4.0** hook patch (32/32 clean) & enabled `HIDE_KSU_SUSFS_SYMBOLS`
+            - Fixed **Netlink socket SELinux context recognition** by routing `selinux_inode_setxattr()` & `selinux_inode_setsecurity()` through `fake_state`
+            - Fixed `selinux_setprocattr()` timing asymmetry by skipping the early shortcut when `fake_state` is active
+            - Bound `fake_state` to `backup_sepolicy` across all KSU+SUSFS variants
+            - Added **SukiSU-Nova** cert to **BakaSU** built-in multi-manager list
+            - **KernelSU-Next:** `ksunext` / `ksunext+susfs` now auto-resolve the latest stable release tag; added **`ksunext-dev+susfs`** (`pershoot dev-susfs`, `UAPI 7`)
+            - **SukiSU-Nova:** Fixed `13000` fallback version (`main` uses offline commit count; `builtin` dynamically matches latest release APK)
+            - Added optional **`apatch`** variant *(experimental: `UH`/`RKP`/`KDP`/`CFI` disabled, `KALLSYMS_ALL=y`)*
+
+            #### Modules & Companion v2.2.2
+            - Packaged optional AK3 modules: `BTRFS`, `SQUASHFS`, `CIFS`, `macvlan`, USB serial, `joydev`, `usbtv`
+            - Companion `v2.2.2`: locks ZRAM slider when RAM Plus is ON (prevents `LO_FLAGS_AUTOCLEAR` loop wipe), fixes 32-bit `mksh` overflow with `awk`, and checks kernel OTA on every launch
 
             ### Recommended Manager Apps
             | Kernel Variant | UAPI | Manager Download |
@@ -934,6 +965,8 @@ jobs:
             | `sukisu` / `sukisu+susfs` | `7` / `6` | [SukiSU-Nova v3.0.0 (Latest Release)](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/latest) |
             | `ksunext` / `ksunext+susfs` | `stable` | [KernelSU-Next (Latest Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest) |
             | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
+            | `apatch` *(experimental)* | `KP` | [APatch (Latest Release)](https://github.com/bmax121/APatch/releases/latest) — *reduced hardening (`UH`/`RKP`/`KDP`/`CFI` off)* |
+            | `clean` *(Magisk)* | — | Patch `boot.img` from `clean` zip using Magisk |
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -953,7 +986,7 @@ jobs:
     if: github.event.inputs.notifications == 'true' && needs.publish-release.result == 'success'
     steps:
       - id: date
-        run: echo "DATE=$(date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
+        run: echo "DATE=$(TZ=Asia/Kolkata date +'%Y-%m-%d')" >> "$GITHUB_OUTPUT"
 
       - name: Send Telegram release notification
         run: |
