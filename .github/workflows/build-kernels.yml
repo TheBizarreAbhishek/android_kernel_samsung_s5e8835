@@ -401,29 +401,27 @@ jobs:
             echo "BakaSU setup complete: $(git -C KernelSU rev-parse --short=8 HEAD)"
             exit 0
           elif [[ "${{ matrix.kernelsu }}" == "sukisu" ]]; then
-            # Clone directly from GitHub (main's setup.sh points to a third-party mirror).
+            # Clone directly from active upstream Forgejo (GitHub mirror's builtin branch is stale at UAPI 6).
             SUKISU_BRANCH=$([[ "${{ matrix.susfs }}" == "true" ]] && echo "builtin" || echo "main")
             rm -rf KernelSU drivers/kernelsu
-            git clone -b "$SUKISU_BRANCH" https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
-            # Future-proof offline+release version resolver (avoids 13000 fallback & stale hardcoded numbers):
-            # 1) Read real commit count offline from local HEAD (never hits API rate-limits).
-            # 2) Compute branch offset from SukiSU-Nova's own Makefile/Kbuild (+996 on main, -4001 on legacy builtin).
-            # 3) On builtin, ensure we match at least the latest published SukiSU-Nova Manager APK versionCode.
+            if ! git clone -b "$SUKISU_BRANCH" https://git.nya.shirkneko.top:20003/shirkneko/SukiSU.git KernelSU; then
+              echo "::warning::Forgejo clone failed; falling back to GitHub SukiSU-Nova mirror"
+              git clone -b "$SUKISU_BRANCH" https://github.com/SukiSU-Nova/SukiSU-Nova.git KernelSU
+            fi
+            # Future-proof offline+release version resolver:
+            # 1) Read real commit count offline from local HEAD (matches Forgejo version.mk: 30000 + count + 996).
+            # 2) Ensure we match at least the latest published SukiSU-Nova Manager APK versionCode from Forgejo.
             SUKISU_COMMITS=$(git -C KernelSU rev-list --count HEAD)
             SUKISU_CALC=$(( 30000 + SUKISU_COMMITS + 996 ))
-            if [[ "$SUKISU_BRANCH" == "builtin" ]]; then
-              SUKISU_CALC=$(( 30000 + SUKISU_COMMITS - 4001 ))
-              SUKISU_MGR_VER=$(curl -sfL "https://api.github.com/repos/SukiSU-Nova/SukiSU-Nova/releases/latest" | python3 -c 'import json,re,sys; d=json.load(sys.stdin); print(next((m.group(1) for a in d.get("assets",[]) if (m:=re.search(r"SukiSU_Nova_v[0-9.]+_([0-9]+)-arm64",a.get("name","")))), ""))' 2>/dev/null || true)
-              [[ "$SUKISU_MGR_VER" =~ ^[0-9]+$ ]] || SUKISU_MGR_VER=35000
-              SUKISU_VER=$(( SUKISU_CALC > SUKISU_MGR_VER ? SUKISU_CALC : SUKISU_MGR_VER ))
-            else
-              SUKISU_VER="$SUKISU_CALC"
-            fi
-            for mf in KernelSU/kernel/Makefile KernelSU/kernel/Kbuild; do
+            SUKISU_MGR_VER=$(curl -sfL "https://git.nya.shirkneko.top:20003/api/v1/repos/shirkneko/SukiSU/releases?limit=5" | python3 -c 'import json,re,sys; rs=json.load(sys.stdin); print(next((m.group(1) for r in rs if not r.get("prerelease") for a in r.get("assets",[]) if (m:=re.search(r"SukiSU_Nova_v[0-9.]+_([0-9]+)-(?:arm64-v8a-)?release\.apk",a.get("name","")))), ""))' 2>/dev/null || true)
+            [[ "$SUKISU_MGR_VER" =~ ^[0-9]+$ ]] || SUKISU_MGR_VER=35203
+            SUKISU_VER=$(( SUKISU_CALC > SUKISU_MGR_VER ? SUKISU_CALC : SUKISU_MGR_VER ))
+            for mf in KernelSU/kernel/Makefile KernelSU/kernel/Kbuild KernelSU/kernel/kbuild-config/version.mk; do
               [[ -f "$mf" ]] || continue
               sed -i -E "s|^KSU_VERSION[[:space:]]*:=.*|KSU_VERSION := $SUKISU_VER|" "$mf" || true
+              sed -i -E "s|^REPO_BRANCH[[:space:]]*:=.*|REPO_BRANCH := $SUKISU_BRANCH|" "$mf" || true
             done
-            echo "SukiSU ($SUKISU_BRANCH) version resolved to: $SUKISU_VER (commits=$SUKISU_COMMITS, calc=$SUKISU_CALC)"
+            echo "SukiSU ($SUKISU_BRANCH) version resolved to: $SUKISU_VER (commits=$SUKISU_COMMITS, calc=$SUKISU_CALC, mgr=$SUKISU_MGR_VER)"
             ln -sf "../KernelSU/kernel" drivers/kernelsu
             grep -q "kernelsu" drivers/Makefile || printf '\nobj-$(CONFIG_KSU) += kernelsu/\n' >> drivers/Makefile
             grep -q 'source "drivers/kernelsu/Kconfig"' drivers/Kconfig || sed -i '/endmenu/i\source "drivers/kernelsu/Kconfig"' drivers/Kconfig
@@ -931,7 +929,7 @@ jobs:
             |---|---|---|
             | `ksu` / `ksu+susfs` | `7` | [KernelSU (Latest Release)](https://github.com/tiann/KernelSU/releases/latest) |
             | `bakasu` / `bakasu+susfs` | `7` | [BakaSU (Latest Release)](https://github.com/Baka-SU/BakaSU/releases/latest) — *multi-manager includes KernelSU, KOWSU & SukiSU-Nova* |
-            | `sukisu` / `sukisu+susfs` | `7` / `6` | [SukiSU-Nova v3.0.0 (Latest Release)](https://github.com/SukiSU-Nova/SukiSU-Nova/releases/latest) |
+            | `sukisu` / `sukisu+susfs` | `7` | [SukiSU-Nova v3.0.1 (Forgejo Latest)](https://git.nya.shirkneko.top:20003/shirkneko/SukiSU/releases/latest) |
             | `ksunext` / `ksunext+susfs` | `stable` | [KernelSU-Next (Latest Stable)](https://github.com/KernelSU-Next/KernelSU-Next/releases/latest) |
             | `ksunext-dev+susfs` *(pershoot)* | `7` | [KernelSU-Next Dev Manager (Nightly)](https://nightly.link/KernelSU-Next/KernelSU-Next/workflows/build-manager-ci/dev/manager) |
             | `apatch` *(experimental)* | `KP` | [APatch (Latest Release)](https://github.com/bmax121/APatch/releases/latest) — *reduced hardening (`UH`/`RKP`/`KDP`/`CFI` off)* |
