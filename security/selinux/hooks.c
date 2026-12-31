@@ -6570,9 +6570,14 @@ static bool selinux_is_hidden_ctx_probe(const char *ctx, size_t len)
 		"ksu_file",
 		"magisk",
 		"magisk_file",
+		"lsposed",
+		"lsposed_data",
 		"lsposed_file",
 		"xposed_data",
 		"xposed_file",
+		"zygisk",
+		"zygisk_file",
+		"rezygisk",
 		"apatch",
 		"droidspacesd",
 	};
@@ -6603,6 +6608,14 @@ static bool selinux_is_hidden_ctx_probe(const char *ctx, size_t len)
 		p++;
 	}
 	return false;
+}
+
+bool selinux_is_unpriv_hidden_ctx(const char *ctx, size_t len)
+{
+	if ((current_uid().val % 100000) < 10000)
+		return false;
+
+	return selinux_is_hidden_ctx_probe(ctx, len);
 }
 
 static int selinux_setprocattr(const char *name, void *value, size_t size)
@@ -6642,9 +6655,7 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 		return error;
 
 	if (size && str[0] && str[0] != '\n' &&
-	    !strcmp(name, "current") &&
-	    (current_uid().val % 100000) >= 10000 &&
-	    selinux_is_hidden_ctx_probe(str, size))
+	    selinux_is_unpriv_hidden_ctx(str, size))
 		return -EINVAL;
 
 	/* Obtain a SID for the context, if one was specified. */

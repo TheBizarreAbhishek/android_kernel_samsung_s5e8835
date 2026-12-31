@@ -112,6 +112,8 @@ void selinux_avc_init(struct selinux_avc **avc);
 
 extern struct selinux_state selinux_state;
 
+bool selinux_is_unpriv_hidden_ctx(const char *ctx, size_t len);
+
 static inline bool selinux_initialized(const struct selinux_state *state)
 {
 	/* do a synchronized load to avoid race conditions */
