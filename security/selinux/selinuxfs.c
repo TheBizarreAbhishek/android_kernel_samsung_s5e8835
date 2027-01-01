@@ -688,14 +688,14 @@ static ssize_t sel_write_context(struct file *file, char *buf, size_t size)
 	if (length)
 		goto out;
 
+	length = security_context_to_sid(state, buf, size, &sid, GFP_KERNEL);
+	if (length)
+		goto out;
+
 	if (selinux_is_unpriv_hidden_ctx(buf, size)) {
 		length = -EINVAL;
 		goto out;
 	}
-
-	length = security_context_to_sid(state, buf, size, &sid, GFP_KERNEL);
-	if (length)
-		goto out;
 
 	length = security_sid_to_context(state, sid, &canon, &len);
 	if (length)
@@ -831,13 +831,6 @@ static ssize_t sel_write_validatetrans(struct file *file,
 	if (sscanf(req, "%s %s %hu %s", oldcon, newcon, &tclass, taskcon) != 4)
 		goto out;
 
-	if (selinux_is_unpriv_hidden_ctx(oldcon, strlen(oldcon)) ||
-	    selinux_is_unpriv_hidden_ctx(newcon, strlen(newcon)) ||
-	    selinux_is_unpriv_hidden_ctx(taskcon, strlen(taskcon))) {
-		rc = -EINVAL;
-		goto out;
-	}
-
 	rc = security_context_str_to_sid(state, oldcon, &osid, GFP_KERNEL);
 	if (rc)
 		goto out;
@@ -849,6 +842,13 @@ static ssize_t sel_write_validatetrans(struct file *file,
 	rc = security_context_str_to_sid(state, taskcon, &tsid, GFP_KERNEL);
 	if (rc)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(oldcon, strlen(oldcon)) ||
+	    selinux_is_unpriv_hidden_ctx(newcon, strlen(newcon)) ||
+	    selinux_is_unpriv_hidden_ctx(taskcon, strlen(taskcon))) {
+		rc = -EINVAL;
+		goto out;
+	}
 
 	rc = security_validate_transition_user(state, osid, nsid, tsid, tclass);
 	if (!rc)
@@ -948,10 +948,6 @@ static ssize_t sel_write_access(struct file *file, char *buf, size_t size)
 	if (sscanf(buf, "%s %s %hu", scon, tcon, &tclass) != 3)
 		goto out;
 
-	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
-	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon)))
-		goto out;
-
 	length = security_context_str_to_sid(state, scon, &ssid, GFP_KERNEL);
 	if (length)
 		goto out;
@@ -959,6 +955,12 @@ static ssize_t sel_write_access(struct file *file, char *buf, size_t size)
 	length = security_context_str_to_sid(state, tcon, &tsid, GFP_KERNEL);
 	if (length)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
+	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon))) {
+		length = -EINVAL;
+		goto out;
+	}
 
 	security_compute_av_user(state, ssid, tsid, tclass, &avd);
 
@@ -1043,12 +1045,6 @@ static ssize_t sel_write_create(struct file *file, char *buf, size_t size)
 		objname = namebuf;
 	}
 
-	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
-	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon))) {
-		length = -EINVAL;
-		goto out;
-	}
-
 	length = security_context_str_to_sid(state, scon, &ssid, GFP_KERNEL);
 	if (length)
 		goto out;
@@ -1056,6 +1052,12 @@ static ssize_t sel_write_create(struct file *file, char *buf, size_t size)
 	length = security_context_str_to_sid(state, tcon, &tsid, GFP_KERNEL);
 	if (length)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
+	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon))) {
+		length = -EINVAL;
+		goto out;
+	}
 
 	length = security_transition_sid_user(state, ssid, tsid, tclass,
 					      objname, &newsid);
@@ -1115,10 +1117,6 @@ static ssize_t sel_write_relabel(struct file *file, char *buf, size_t size)
 	if (sscanf(buf, "%s %s %hu", scon, tcon, &tclass) != 3)
 		goto out;
 
-	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
-	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon)))
-		goto out;
-
 	length = security_context_str_to_sid(state, scon, &ssid, GFP_KERNEL);
 	if (length)
 		goto out;
@@ -1126,6 +1124,12 @@ static ssize_t sel_write_relabel(struct file *file, char *buf, size_t size)
 	length = security_context_str_to_sid(state, tcon, &tsid, GFP_KERNEL);
 	if (length)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
+	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon))) {
+		length = -EINVAL;
+		goto out;
+	}
 
 	length = security_change_sid(state, ssid, tsid, tclass, &newsid);
 	if (length)
@@ -1180,12 +1184,14 @@ static ssize_t sel_write_user(struct file *file, char *buf, size_t size)
 	if (sscanf(buf, "%s %s", con, user) != 2)
 		goto out;
 
-	if (selinux_is_unpriv_hidden_ctx(con, strlen(con)))
-		goto out;
-
 	length = security_context_str_to_sid(state, con, &sid, GFP_KERNEL);
 	if (length)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(con, strlen(con))) {
+		length = -EINVAL;
+		goto out;
+	}
 
 	length = security_get_user_sids(state, sid, user, &sids, &nsids);
 	if (length)
@@ -1248,10 +1254,6 @@ static ssize_t sel_write_member(struct file *file, char *buf, size_t size)
 	if (sscanf(buf, "%s %s %hu", scon, tcon, &tclass) != 3)
 		goto out;
 
-	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
-	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon)))
-		goto out;
-
 	length = security_context_str_to_sid(state, scon, &ssid, GFP_KERNEL);
 	if (length)
 		goto out;
@@ -1259,6 +1261,12 @@ static ssize_t sel_write_member(struct file *file, char *buf, size_t size)
 	length = security_context_str_to_sid(state, tcon, &tsid, GFP_KERNEL);
 	if (length)
 		goto out;
+
+	if (selinux_is_unpriv_hidden_ctx(scon, strlen(scon)) ||
+	    selinux_is_unpriv_hidden_ctx(tcon, strlen(tcon))) {
+		length = -EINVAL;
+		goto out;
+	}
 
 	length = security_member_sid(state, ssid, tsid, tclass, &newsid);
 	if (length)

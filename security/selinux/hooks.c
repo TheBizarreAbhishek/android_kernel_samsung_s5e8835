@@ -6654,10 +6654,6 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 	if (error)
 		return error;
 
-	if (size && str[0] && str[0] != '\n' &&
-	    selinux_is_unpriv_hidden_ctx(str, size))
-		return -EINVAL;
-
 	/* Obtain a SID for the context, if one was specified. */
 	if (size && str[0] && str[0] != '\n') {
 		if (str[size-1] == '\n') {
@@ -6666,6 +6662,10 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
 		}
 		error = security_context_to_sid(&selinux_state, value, size,
 						&sid, GFP_KERNEL);
+		if (!error && selinux_is_unpriv_hidden_ctx(str, size)) {
+			sid = 0;
+			error = -EINVAL;
+		}
 		if (error == -EINVAL && !strcmp(name, "fscreate")) {
 			if (!has_cap_mac_admin(true)) {
 				struct audit_buffer *ab;
